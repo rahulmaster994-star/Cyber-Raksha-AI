@@ -50,6 +50,7 @@ class UserProfileResponse(BaseModel):
     is_email_verified: bool
     consent_given: bool
     role: str
+    last_login: Optional[str] = None
     created_at: str
 
 

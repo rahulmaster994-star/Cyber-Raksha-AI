@@ -298,3 +298,35 @@ def dispute_number(payload: DisputeNumberRequest, request: Request, db: Session 
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=result.get("message"))
 
     return DisputeNumberResponse(**result)
+
+
+@router.get(
+    "/latest-release",
+    status_code=status.HTTP_200_OK,
+    summary="Get Latest Active APK Release",
+    description="Returns the latest active Android APK release metadata for update verification."
+)
+def get_latest_apk_release(db: Session = Depends(get_db)):
+    from app.models.apk_release import ApkRelease
+    release = (
+        db.query(ApkRelease)
+        .filter(ApkRelease.status == "ACTIVE")
+        .order_by(desc(ApkRelease.version_code), desc(ApkRelease.created_at))
+        .first()
+    )
+    if not release:
+        return {"available": False, "release": None}
+    return {
+        "available": True,
+        "release": {
+            "id": release.id,
+            "version_name": release.version_name,
+            "version_code": release.version_code,
+            "release_notes": release.release_notes,
+            "download_url": release.download_url,
+            "sha256_checksum": release.sha256_checksum,
+            "file_size_mb": release.file_size_mb,
+            "is_mandatory_update": release.is_mandatory_update,
+            "released_at": release.created_at.isoformat()
+        }
+    }

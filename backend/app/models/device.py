@@ -3,7 +3,7 @@ Cyber Raksha AI - Mobile Device Database Model
 Phase B1 & B2.1: Native Android Foundation & Device Authentication
 """
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, String, Text, Boolean, DateTime
+from sqlalchemy import Column, Integer, String, Text, Boolean, DateTime, ForeignKey
 from app.database.base import Base
 
 
@@ -12,7 +12,10 @@ class Device(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     device_id = Column(String(64), unique=True, index=True, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     device_name = Column(String(100), nullable=False)
+    manufacturer = Column(String(100), nullable=True)
+    android_version = Column(String(50), nullable=True)
     app_version = Column(String(20), default="1.0.0", nullable=False)
     status = Column(String(20), default="ACTIVE", nullable=False)  # ACTIVE, INACTIVE, REVOKED
     security_posture = Column(String(20), default="PROTECTED", nullable=False)  # PROTECTED, AT_RISK, UNKNOWN

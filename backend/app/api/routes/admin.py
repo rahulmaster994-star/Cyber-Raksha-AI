@@ -8,6 +8,7 @@ model monitoring, and audit logging.
 import hmac
 import json
 import time
+from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 from typing import Optional, List, Dict, Any
 
@@ -15,17 +16,18 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, s
 from fastapi.responses import StreamingResponse, JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-from sqlalchemy import desc, func, or_
+from sqlalchemy import desc, asc, func, or_
 
 from app.core.config import settings
 from app.core.feature_flags import feature_flags
 from app.core.alert_manager import alert_manager
 from app.core.observability import metrics_tracker, get_detailed_health_status
 from app.core.job_manager import job_manager
-from app.core.auth_utils import create_access_token, verify_access_token, verify_password
+from app.core.auth_utils import create_access_token, verify_access_token, verify_password, hash_password
 from app.services.model_monitor import model_monitor
 from app.services.threat_intel_ops import threat_intel_ops
 from app.services.notification_service import notification_service
+from app.services.email_service import email_service
 from app.database.session import get_db
 
 from app.models.user import User
@@ -36,6 +38,14 @@ from app.models.threat_intel import ThreatIndicator, ThreatFeedLog
 from app.models.feedback import AnalysisFeedback
 from app.models.admin_audit import AdminAuditLog
 from app.models.phone_reputation import PhoneReputation
+from app.models.sms_analysis import SmsAnalysis
+from app.models.complaint import CybercrimeComplaint
+from app.models.notification import Notification
+from app.models.apk_release import ApkRelease
+from app.models.community_report import CommunityReport
+from app.models.analysis_history import AnalysisHistory
+from app.models.system_config import SystemConfig
+from app.schemas.notification import NotificationCreate
 
 router = APIRouter(tags=["Private Admin SOC Operations"])
 
@@ -141,6 +151,55 @@ class ReviewUpdateRequest(BaseModel):
     model_config = {"str_strip_whitespace": True}
 
 
+class AdminPasswordChangeRequest(BaseModel):
+    current_password: str = Field(..., min_length=1)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+
+class AdminComplaintUpdateRequest(BaseModel):
+    status: Optional[str] = Field(None, max_length=50)
+    assigned_admin: Optional[str] = Field(None, max_length=100)
+    official_notes: Optional[str] = None
+    resolution_details: Optional[str] = None
+
+
+class AdminNotificationSendRequest(BaseModel):
+    title: str = Field(..., min_length=2, max_length=200)
+    message: str = Field(..., min_length=2, max_length=2000)
+    severity: str = Field("INFO", max_length=32)  # INFO, LOW, MEDIUM, HIGH, CRITICAL
+    category: str = Field("SYSTEM_ALERT", max_length=64)  # ANNOUNCEMENT, SECURITY_ALERT, APP_UPDATE, SYSTEM_ALERT
+    target_device_id: Optional[str] = None
+    recommended_action: Optional[str] = None
+
+
+class ApkReleaseCreateRequest(BaseModel):
+    version_name: str = Field(..., min_length=1, max_length=32)
+    version_code: int = Field(..., ge=1)
+    release_notes: str = Field(..., min_length=2)
+    download_url: str = Field(..., min_length=5, max_length=512)
+    sha256_checksum: Optional[str] = Field(None, max_length=128)
+    file_size_mb: Optional[float] = Field(None, ge=0.0)
+    status: str = Field("ACTIVE", max_length=32)
+    is_mandatory_update: bool = False
+
+
+class ApkReleaseUpdateRequest(BaseModel):
+    status: Optional[str] = Field(None, max_length=32)
+    release_notes: Optional[str] = None
+    download_url: Optional[str] = Field(None, max_length=512)
+    is_mandatory_update: Optional[bool] = None
+
+
+class AdminSettingsUpdateRequest(BaseModel):
+    settings: Dict[str, str]
+
+
+# In-memory login failure rate limiter: ip -> list of timestamps
+_admin_login_failures: Dict[str, List[float]] = defaultdict(list)
+ADMIN_LOGIN_WINDOW_SEC = 300
+MAX_ADMIN_LOGIN_FAILURES = 10
+
+
 # ---------------------------------------------------------------------------
 # Section 0: Administrator Authentication Routes
 # ---------------------------------------------------------------------------
@@ -157,10 +216,18 @@ def admin_login(
     db: Session = Depends(get_db)
 ):
     ip = request.client.host if request.client else "unknown"
+    now_ts = time.time()
+    _admin_login_failures[ip] = [t for t in _admin_login_failures[ip] if now_ts - t < ADMIN_LOGIN_WINDOW_SEC]
+    if len(_admin_login_failures[ip]) >= MAX_ADMIN_LOGIN_FAILURES:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed login attempts. Please wait 5 minutes before trying again."
+        )
 
     # Authenticate via master key
     if payload.admin_key and settings.ADMIN_SECRET_KEY:
         if hmac.compare_digest(payload.admin_key.strip(), settings.ADMIN_SECRET_KEY):
+            _admin_login_failures[ip].clear()
             token = create_access_token(
                 {"sub": "master_admin", "username": "admin", "role": "admin", "is_admin": True},
                 expires_minutes=240
@@ -190,6 +257,8 @@ def admin_login(
             User.is_active == True
         ).first()
         if user and verify_password(payload.password, user.hashed_password):
+            _admin_login_failures[ip].clear()
+            user.last_login = datetime.now(timezone.utc)
             token = create_access_token(
                 {"sub": str(user.id), "username": user.username, "role": user.role, "is_admin": True},
                 expires_minutes=240
@@ -211,10 +280,88 @@ def admin_login(
                 "message": "Administrator authenticated successfully."
             }
 
+    # Record failed login attempt in rate limiter and audit log
+    _admin_login_failures[ip].append(now_ts)
+    try:
+        db.add(AdminAuditLog(
+            admin_identifier=payload.username.strip() if payload.username else "unknown",
+            action="ADMIN_LOGIN_FAILED",
+            target_type="SYSTEM",
+            details=json.dumps({"ip": ip, "method": "KEY" if payload.admin_key else "CREDENTIALS"}),
+            ip_address=ip
+        ))
+        db.commit()
+    except Exception:
+        db.rollback()
+
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Invalid administrator credentials or secret key."
     )
+
+
+@router.post(
+    "/admin/auth/logout",
+    status_code=status.HTTP_200_OK,
+    summary="Admin Logout",
+    description="Records administrator session termination in audit log."
+)
+def admin_logout(
+    request: Request,
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    ip = request.client.host if request.client else "unknown"
+    db.add(AdminAuditLog(
+        admin_identifier=auth.admin_id,
+        action="ADMIN_LOGOUT",
+        target_type="SYSTEM",
+        details=json.dumps({"method": auth.auth_method, "ip": ip}),
+        ip_address=ip
+    ))
+    db.commit()
+    return {"status": "LOGGED_OUT", "message": "Administrator session terminated."}
+
+
+@router.post(
+    "/admin/auth/change-password",
+    status_code=status.HTTP_200_OK,
+    summary="Change Admin Password",
+    description="Updates password for the authenticated administrator account."
+)
+def admin_change_password(
+    payload: AdminPasswordChangeRequest,
+    request: Request,
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    user = db.query(User).filter(
+        User.username == auth.admin_id,
+        User.role.in_(["admin", "superadmin"])
+    ).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password change is only supported when logged in with database SOC Operator Credentials."
+        )
+    if not verify_password(payload.current_password, user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Current password is incorrect."
+        )
+
+    user.hashed_password = hash_password(payload.new_password)
+    user.updated_at = datetime.now(timezone.utc)
+    db.add(AdminAuditLog(
+        admin_identifier=auth.admin_id,
+        action="ADMIN_PASSWORD_CHANGED",
+        target_type="USER",
+        target_id=str(user.id),
+        details=json.dumps({"username": user.username}),
+        ip_address=request.client.host if request.client else None
+    ))
+    db.commit()
+    return {"status": "UPDATED", "message": "Administrator password updated successfully."}
 
 
 @router.get(
@@ -294,6 +441,78 @@ def admin_overview(
     total_phone_reputations = db.query(PhoneReputation).count()
     last_feed = db.query(ThreatFeedLog).order_by(desc(ThreatFeedLog.fetched_at)).first()
 
+    # 5b. Complaints & Scams Prevented (strictly DB-backed)
+    total_complaints = db.query(CybercrimeComplaint).count()
+    new_complaints = db.query(CybercrimeComplaint).filter(
+        CybercrimeComplaint.status.in_(["NEW", "DRAFT", "OFFICIALLY_SUBMITTED"])
+    ).count()
+    threats_detected_count = db.query(SecurityEvent).filter(
+        SecurityEvent.severity.in_(["MEDIUM", "HIGH", "CRITICAL"])
+    ).count()
+    scams_prevented_count = db.query(SecurityEvent).filter(
+        or_(
+            SecurityEvent.is_resolved == True,
+            SecurityEvent.event_type.in_(["BROWSER_BLOCKED_URL", "SCAM_BLOCKED"])
+        )
+    ).count()
+
+    # 5c. User Growth (last 14 days daily, weekly, monthly)
+    daily_growth = []
+    for days_ago in range(13, -1, -1):
+        day_start = (now - timedelta(days=days_ago)).replace(hour=0, minute=0, second=0, microsecond=0)
+        day_end = day_start + timedelta(days=1)
+        reg_count = db.query(User).filter(User.created_at >= day_start, User.created_at < day_end).count()
+        cum_count = db.query(User).filter(User.created_at < day_end).count()
+        daily_growth.append({
+            "date": day_start.strftime("%Y-%m-%d"),
+            "label": day_start.strftime("%d %b"),
+            "registrations": reg_count,
+            "total_users": cum_count
+        })
+
+    weekly_registrations = db.query(User).filter(User.created_at >= now - timedelta(days=7)).count()
+    monthly_registrations = db.query(User).filter(User.created_at >= now - timedelta(days=30)).count()
+
+    # 5d. Recent Activity Feed (aggregated from real DB tables)
+    recent_activity = []
+    for u in db.query(User).order_by(desc(User.created_at)).limit(5).all():
+        recent_activity.append({
+            "type": "USER_REGISTERED",
+            "title": f"User registered: {u.username}",
+            "detail": f"Role: {u.role} | Consent: {'Yes' if u.consent_given else 'No'}",
+            "timestamp": u.created_at.isoformat()
+        })
+    for d in db.query(Device).order_by(desc(Device.registered_at)).limit(5).all():
+        recent_activity.append({
+            "type": "DEVICE_REGISTERED",
+            "title": f"Device enrolled: {d.device_name}",
+            "detail": f"ID: {d.device_id[:12]}... | v{d.app_version}",
+            "timestamp": d.registered_at.isoformat()
+        })
+    for ev in db.query(SecurityEvent).filter(SecurityEvent.severity.in_(["MEDIUM", "HIGH", "CRITICAL"])).order_by(desc(SecurityEvent.created_at)).limit(5).all():
+        recent_activity.append({
+            "type": "THREAT_DETECTED",
+            "title": f"[{ev.severity}] {ev.event_type}",
+            "detail": ev.description[:120],
+            "timestamp": ev.created_at.isoformat()
+        })
+    for cmp_item in db.query(CybercrimeComplaint).order_by(desc(CybercrimeComplaint.created_at)).limit(5).all():
+        recent_activity.append({
+            "type": "COMPLAINT_RECEIVED",
+            "title": f"Complaint {cmp_item.complaint_id}",
+            "detail": f"{cmp_item.complaint_category} | Status: {cmp_item.status}",
+            "timestamp": cmp_item.created_at.isoformat()
+        })
+    for lg in db.query(AdminAuditLog).order_by(desc(AdminAuditLog.created_at)).limit(5).all():
+        recent_activity.append({
+            "type": "ADMIN_ACTION",
+            "title": f"Admin {lg.action}",
+            "detail": f"By {lg.admin_identifier}" + (f" on {lg.target_id}" if lg.target_id else ""),
+            "timestamp": lg.created_at.isoformat()
+        })
+    recent_activity.sort(key=lambda x: x["timestamp"], reverse=True)
+    recent_activity = recent_activity[:15]
+
     # 6. Observability & Subsystem Health
     health = get_detailed_health_status()
     metrics = metrics_tracker.get_metrics_summary()
@@ -309,7 +528,10 @@ def admin_overview(
         "subsystems": health["services"],
         "users": {
             "total": total_users,
-            "active": active_users
+            "active": active_users,
+            "weekly_registrations": weekly_registrations,
+            "monthly_registrations": monthly_registrations,
+            "growth_series": daily_growth
         },
         "devices": {
             "total_registered": total_devices,
@@ -320,9 +542,15 @@ def admin_overview(
         "events": {
             "total": total_events,
             "today": events_today,
+            "threats_detected": threats_detected_count,
+            "scams_prevented": scams_prevented_count,
             "critical": critical_events,
             "high": high_events,
             "by_component": events_by_component
+        },
+        "complaints": {
+            "total": total_complaints,
+            "open": new_complaints
         },
         "incidents": {
             "total": total_incidents,
@@ -343,6 +571,7 @@ def admin_overview(
             "uptime_seconds": metrics["uptime_seconds"]
         },
         "alerts": alerts_summary,
+        "recent_activity": recent_activity,
         "ai_models": model_monitor.get_models_overview(),
         "feature_flags": feature_flags.get_all_flags()
     }
@@ -359,9 +588,13 @@ def admin_overview(
     description="Lists registered platform accounts with search, role filter, pagination, and privacy masking."
 )
 def admin_list_users(
-    search: Optional[str] = Query(None, description="Search by username or email"),
+    search: Optional[str] = Query(None, description="Search by name, username, email or mobile"),
     role: Optional[str] = Query(None, description="Filter by role: citizen, analyst, admin"),
     is_active: Optional[bool] = Query(None),
+    date_from: Optional[str] = Query(None, description="ISO date filter YYYY-MM-DD"),
+    date_to: Optional[str] = Query(None, description="ISO date filter YYYY-MM-DD"),
+    sort_by: str = Query("created_at", description="created_at | last_login | username"),
+    sort_order: str = Query("desc", description="asc | desc"),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
     auth: AdminAuthContext = Depends(require_admin_access),
@@ -369,26 +602,62 @@ def admin_list_users(
 ):
     query = db.query(User)
     if search:
-        s = f"%{search.strip().lower()}%"
-        query = query.filter(or_(User.username.ilike(s), User.email.ilike(s)))
+        s = f"%{search.strip()}%"
+        query = query.filter(or_(
+            User.username.ilike(s),
+            User.email.ilike(s),
+            User.full_name.ilike(s),
+            User.mobile_number.ilike(s)
+        ))
     if role:
         query = query.filter(User.role == role.lower())
     if is_active is not None:
         query = query.filter(User.is_active == is_active)
+    if date_from:
+        try:
+            dt_from = datetime.fromisoformat(date_from.replace("Z", "+00:00"))
+            query = query.filter(User.created_at >= dt_from)
+        except ValueError:
+            pass
+    if date_to:
+        try:
+            dt_to = datetime.fromisoformat(date_to.replace("Z", "+00:00"))
+            if len(date_to) <= 10:
+                dt_to = dt_to + timedelta(days=1)
+            query = query.filter(User.created_at < dt_to)
+        except ValueError:
+            pass
+
+    sort_col = {
+        "username": User.username,
+        "last_login": User.last_login,
+        "created_at": User.created_at
+    }.get(sort_by, User.created_at)
+    order_expr = asc(sort_col) if sort_order.lower() == "asc" else desc(sort_col)
 
     total = query.count()
     offset = (page - 1) * limit
-    users = query.order_by(desc(User.created_at)).offset(offset).limit(limit).all()
+    users = query.order_by(order_expr).offset(offset).limit(limit).all()
 
     items = []
     for u in users:
-        # Mask sensitive PII
+        # Mask sensitive PII in directory list
         email_parts = u.email.split("@")
         masked_email = f"{email_parts[0][:2]}***@{email_parts[1]}" if len(email_parts) == 2 else u.email
         masked_mobile = f"{u.mobile_number[:4]}****{u.mobile_number[-2:]}" if u.mobile_number and len(u.mobile_number) >= 8 else u.mobile_number
 
+        user_devices = db.query(Device).filter(Device.user_id == u.id).all()
+        device_ids = [d.device_id for d in user_devices]
+        threat_count = 0
+        if device_ids:
+            threat_count = db.query(SecurityEvent).filter(
+                SecurityEvent.device_id.in_(device_ids),
+                SecurityEvent.severity.in_(["MEDIUM", "HIGH", "CRITICAL"])
+            ).count()
+
         items.append({
             "id": u.id,
+            "full_name": u.full_name,
             "username": u.username,
             "email_masked": masked_email,
             "mobile_masked": masked_mobile,
@@ -397,6 +666,9 @@ def admin_list_users(
             "is_email_verified": u.is_email_verified,
             "is_mobile_verified": u.is_mobile_verified,
             "consent_given": u.consent_given,
+            "device_count": len(user_devices),
+            "threat_count": threat_count,
+            "last_login": u.last_login.isoformat() if u.last_login else None,
             "created_at": u.created_at.isoformat(),
             "updated_at": u.updated_at.isoformat()
         })
@@ -406,6 +678,112 @@ def admin_list_users(
         "page": page,
         "limit": limit,
         "users": items
+    }
+
+
+@router.get(
+    "/admin/users/{user_id}",
+    status_code=status.HTTP_200_OK,
+    summary="Admin Detailed User Inspection",
+    description="Returns full authorized user profile (excluding secrets/hashes/OTPs), registered devices, security events, and complaints. Audited."
+)
+def admin_get_user_detail(
+    user_id: int,
+    request: Request,
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"User ID {user_id} not found.")
+
+    devices = db.query(Device).filter(Device.user_id == user.id).order_by(desc(Device.last_seen_at)).all()
+    device_ids = [d.device_id for d in devices]
+
+    events = []
+    if device_ids:
+        events = (
+            db.query(SecurityEvent)
+            .filter(SecurityEvent.device_id.in_(device_ids))
+            .order_by(desc(SecurityEvent.created_at))
+            .limit(30)
+            .all()
+        )
+
+    complaints = (
+        db.query(CybercrimeComplaint)
+        .filter(CybercrimeComplaint.user_id == user.id)
+        .order_by(desc(CybercrimeComplaint.created_at))
+        .limit(20)
+        .all()
+    )
+
+    # Audit sensitive user detail access
+    db.add(AdminAuditLog(
+        admin_identifier=auth.admin_id,
+        action="ADMIN_VIEW_USER_DETAIL",
+        target_type="USER",
+        target_id=str(user.id),
+        details=json.dumps({"username": user.username}),
+        ip_address=request.client.host if request.client else None
+    ))
+    db.commit()
+
+    return {
+        "user": {
+            "id": user.id,
+            "full_name": user.full_name,
+            "username": user.username,
+            "email": user.email,
+            "mobile_number": user.mobile_number,
+            "role": user.role,
+            "is_active": user.is_active,
+            "is_email_verified": user.is_email_verified,
+            "is_mobile_verified": user.is_mobile_verified,
+            "consent_given": user.consent_given,
+            "consent_timestamp": user.consent_timestamp.isoformat() if user.consent_timestamp else None,
+            "last_login": user.last_login.isoformat() if user.last_login else None,
+            "created_at": user.created_at.isoformat(),
+            "updated_at": user.updated_at.isoformat(),
+        },
+        "devices": [
+            {
+                "device_id": d.device_id,
+                "device_name": d.device_name,
+                "manufacturer": d.manufacturer,
+                "android_version": d.android_version,
+                "app_version": d.app_version,
+                "status": d.status,
+                "security_posture": d.security_posture,
+                "registered_at": d.registered_at.isoformat(),
+                "last_seen_at": d.last_seen_at.isoformat()
+            }
+            for d in devices
+        ],
+        "security_events": [
+            {
+                "event_id": ev.event_id,
+                "event_type": ev.event_type,
+                "severity": ev.severity,
+                "source_component": ev.source_component,
+                "device_id": ev.device_id,
+                "threat_indicator": ev.threat_indicator,
+                "risk_score": ev.risk_score,
+                "description": ev.description,
+                "created_at": ev.created_at.isoformat()
+            }
+            for ev in events
+        ],
+        "complaints": [
+            {
+                "complaint_id": c.complaint_id,
+                "complaint_category": c.complaint_category,
+                "status": c.status,
+                "financial_loss_inr": c.financial_loss_inr,
+                "created_at": c.created_at.isoformat()
+            }
+            for c in complaints
+        ]
     }
 
 
@@ -459,8 +837,9 @@ def admin_update_user_status(
     description="Lists registered mobile and client devices with posture, version, and threat event metrics."
 )
 def admin_list_devices(
-    search: Optional[str] = Query(None, description="Search by device_id or device_name"),
+    search: Optional[str] = Query(None, description="Search by device_id, device_name, or manufacturer"),
     status_filter: Optional[str] = Query(None, alias="status"),
+    user_id: Optional[int] = Query(None, description="Filter by associated user ID"),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
     auth: AdminAuthContext = Depends(require_admin_access),
@@ -469,9 +848,15 @@ def admin_list_devices(
     query = db.query(Device)
     if search:
         s = f"%{search.strip()}%"
-        query = query.filter(or_(Device.device_id.ilike(s), Device.device_name.ilike(s)))
+        query = query.filter(or_(
+            Device.device_id.ilike(s),
+            Device.device_name.ilike(s),
+            Device.manufacturer.ilike(s)
+        ))
     if status_filter:
         query = query.filter(Device.status == status_filter.upper())
+    if user_id is not None:
+        query = query.filter(Device.user_id == user_id)
 
     total = query.count()
     offset = (page - 1) * limit
@@ -486,10 +871,16 @@ def admin_list_devices(
             .order_by(desc(SecurityEvent.created_at))
             .first()
         )
+        owner = db.query(User).filter(User.id == d.user_id).first() if d.user_id else None
         items.append({
             "id": d.id,
             "device_id": d.device_id,
+            "user_id": d.user_id,
+            "username": owner.username if owner else None,
+            "full_name": owner.full_name if owner else None,
             "device_name": d.device_name,
+            "manufacturer": d.manufacturer,
+            "android_version": d.android_version,
             "app_version": d.app_version,
             "status": d.status,
             "security_posture": d.security_posture,
@@ -506,6 +897,43 @@ def admin_list_devices(
         "page": page,
         "limit": limit,
         "devices": items
+    }
+
+
+@router.post(
+    "/admin/devices/{device_id}/activate",
+    status_code=status.HTTP_200_OK,
+    summary="Activate Device Access (Admin)",
+    description="Reactivates a suspended or inactive device. Audited."
+)
+def admin_activate_device(
+    device_id: str,
+    request: Request,
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    device = db.query(Device).filter(Device.device_id == device_id).first()
+    if not device:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Device '{device_id}' not found.")
+
+    device.status = "ACTIVE"
+    device.is_revoked = False
+    device.security_posture = "PROTECTED"
+
+    db.add(AdminAuditLog(
+        admin_identifier=auth.admin_id,
+        action="DEVICE_ACTIVATED",
+        target_type="DEVICE",
+        target_id=device_id,
+        details=json.dumps({"device_name": device.device_name}),
+        ip_address=request.client.host if request.client else None
+    ))
+    db.commit()
+
+    return {
+        "device_id": device_id,
+        "status": "ACTIVE",
+        "message": f"Device '{device_id}' has been activated."
     }
 
 
@@ -1419,3 +1847,950 @@ async def admin_event_stream(
             "X-Accel-Buffering": "no"
         }
     )
+
+
+# ---------------------------------------------------------------------------
+# Section L: Protection Module Dashboards (SMS, Call, Browser, WhatsApp)
+# ---------------------------------------------------------------------------
+
+def _device_user_map(db: Session, device_ids: List[str]) -> Dict[str, Dict[str, Any]]:
+    if not device_ids:
+        return {}
+    devs = db.query(Device).filter(Device.device_id.in_(list(set(device_ids)))).all()
+    user_ids = [d.user_id for d in devs if d.user_id is not None]
+    users_by_id = {}
+    if user_ids:
+        for u in db.query(User).filter(User.id.in_(user_ids)).all():
+            users_by_id[u.id] = u.username
+    result = {}
+    for d in devs:
+        result[d.device_id] = {
+            "device_name": d.device_name,
+            "user_id": d.user_id,
+            "username": users_by_id.get(d.user_id) if d.user_id else None
+        }
+    return result
+
+
+@router.get(
+    "/admin/protection/sms",
+    status_code=status.HTTP_200_OK,
+    summary="SMS Protection Telemetry Dashboard",
+    description="Real-time SMS analysis statistics and recent suspicious SMS detections from database."
+)
+def admin_protection_sms(
+    limit: int = Query(50, ge=1, le=200),
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    total_analyzed = db.query(SmsAnalysis).count()
+    suspicious_count = db.query(SmsAnalysis).filter(
+        SmsAnalysis.risk_level.in_(["LOW", "MEDIUM", "HIGH", "CRITICAL"])
+    ).count()
+    high_risk = db.query(SmsAnalysis).filter(SmsAnalysis.risk_level.in_(["HIGH", "CRITICAL"])).count()
+    medium_risk = db.query(SmsAnalysis).filter(SmsAnalysis.risk_level == "MEDIUM").count()
+    low_risk = db.query(SmsAnalysis).filter(SmsAnalysis.risk_level == "LOW").count()
+
+    recent_sms = db.query(SmsAnalysis).order_by(desc(SmsAnalysis.analyzed_at)).limit(limit).all()
+    sms_events = (
+        db.query(SecurityEvent)
+        .filter(or_(
+            SecurityEvent.event_type.ilike("%SMS%"),
+            SecurityEvent.source_component == "SMS_SHIELD"
+        ))
+        .order_by(desc(SecurityEvent.created_at))
+        .limit(limit)
+        .all()
+    )
+
+    dev_map = _device_user_map(
+        db,
+        [s.device_id for s in recent_sms if s.device_id] + [e.device_id for e in sms_events if e.device_id]
+    )
+
+    return {
+        "stats": {
+            "total_analyzed": total_analyzed,
+            "suspicious_detected": suspicious_count,
+            "high_risk": high_risk,
+            "medium_risk": medium_risk,
+            "low_risk": low_risk,
+            "warnings_generated": suspicious_count,
+            "note": "Android detects and warns users on suspicious SMS; messages are not silently collected."
+        },
+        "recent_analyses": [
+            {
+                "id": s.id,
+                "device_id": s.device_id,
+                "device_name": dev_map.get(s.device_id, {}).get("device_name"),
+                "username": dev_map.get(s.device_id, {}).get("username"),
+                "risk_score": s.risk_score,
+                "risk_level": s.risk_level,
+                "fraud_category": s.fraud_category,
+                "detection_reasons": json.loads(s.detection_reasons) if s.detection_reasons else [],
+                "status": "WARNED" if s.risk_level in ("MEDIUM", "HIGH", "CRITICAL") else "ANALYZED",
+                "analyzed_at": s.analyzed_at.isoformat()
+            }
+            for s in recent_sms
+        ],
+        "recent_events": [
+            {
+                "event_id": e.event_id,
+                "event_type": e.event_type,
+                "severity": e.severity,
+                "device_id": e.device_id,
+                "username": dev_map.get(e.device_id, {}).get("username") if e.device_id else None,
+                "risk_score": e.risk_score,
+                "detection_reason": e.detection_reason or e.description,
+                "status": "RESOLVED" if e.is_resolved else e.processing_status,
+                "created_at": e.created_at.isoformat()
+            }
+            for e in sms_events
+        ]
+    }
+
+
+@router.get(
+    "/admin/protection/calls",
+    status_code=status.HTTP_200_OK,
+    summary="Call Protection Telemetry Dashboard",
+    description="Real-time call reputation statistics, high-risk call events, and call-related complaints."
+)
+def admin_protection_calls(
+    limit: int = Query(50, ge=1, le=200),
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    total_numbers_tracked = db.query(PhoneReputation).count()
+    high_risk_numbers = db.query(PhoneReputation).filter(
+        PhoneReputation.risk_level.in_(["HIGH", "CRITICAL"])
+    ).count()
+
+    call_events = (
+        db.query(SecurityEvent)
+        .filter(or_(
+            SecurityEvent.event_type.ilike("%CALL%"),
+            SecurityEvent.source_component == "CALL_SHIELD"
+        ))
+        .order_by(desc(SecurityEvent.created_at))
+        .limit(limit)
+        .all()
+    )
+    call_complaints = (
+        db.query(CybercrimeComplaint)
+        .filter(or_(
+            CybercrimeComplaint.complaint_category.ilike("%CALL%"),
+            CybercrimeComplaint.complaint_category.ilike("%IMPERSONATION%"),
+            CybercrimeComplaint.complaint_category.ilike("%DIGITAL_ARREST%")
+        ))
+        .order_by(desc(CybercrimeComplaint.created_at))
+        .limit(25)
+        .all()
+    )
+    reputations = (
+        db.query(PhoneReputation)
+        .order_by(desc(PhoneReputation.last_reported_at))
+        .limit(limit)
+        .all()
+    )
+
+    dev_map = _device_user_map(db, [e.device_id for e in call_events if e.device_id])
+
+    return {
+        "stats": {
+            "total_numbers_tracked": total_numbers_tracked,
+            "high_risk_numbers": high_risk_numbers,
+            "call_events_count": len(call_events),
+            "call_complaints_count": len(call_complaints),
+            "note": "Call screening operates within Android CallScreeningService and user-initiated number checks."
+        },
+        "recent_events": [
+            {
+                "event_id": e.event_id,
+                "event_type": e.event_type,
+                "severity": e.severity,
+                "device_id": e.device_id,
+                "username": dev_map.get(e.device_id, {}).get("username") if e.device_id else None,
+                "threat_indicator": e.threat_indicator,
+                "risk_score": e.risk_score,
+                "detection_reason": e.detection_reason or e.description,
+                "verification_status": e.verification_status,
+                "created_at": e.created_at.isoformat()
+            }
+            for e in call_events
+        ],
+        "phone_reputations": [
+            {
+                "id": p.id,
+                "phone_number": p.phone_number,
+                "risk_level": p.risk_level,
+                "fraud_category": p.fraud_category,
+                "report_count": p.report_count,
+                "confidence_score": p.confidence_score,
+                "source": p.source,
+                "is_verified_authority": p.is_verified_authority,
+                "last_reported_at": p.last_reported_at.isoformat()
+            }
+            for p in reputations
+        ],
+        "call_complaints": [
+            {
+                "complaint_id": c.complaint_id,
+                "user_id": c.user_id,
+                "device_id": c.device_id,
+                "complaint_category": c.complaint_category,
+                "suspect_identifier": c.suspect_identifier,
+                "status": c.status,
+                "created_at": c.created_at.isoformat()
+            }
+            for c in call_complaints
+        ]
+    }
+
+
+@router.get(
+    "/admin/protection/browser",
+    status_code=status.HTTP_200_OK,
+    summary="Browser & URL Protection Telemetry Dashboard",
+    description="Malicious URLs, phishing detections, and browser protection security events."
+)
+def admin_protection_browser(
+    limit: int = Query(50, ge=1, le=200),
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    browser_events = (
+        db.query(SecurityEvent)
+        .filter(or_(
+            SecurityEvent.event_type.ilike("%URL%"),
+            SecurityEvent.event_type.ilike("%PHISHING%"),
+            SecurityEvent.event_type.ilike("%BROWSER%"),
+            SecurityEvent.source_component == "BROWSER_EXTENSION"
+        ))
+        .order_by(desc(SecurityEvent.created_at))
+        .limit(limit)
+        .all()
+    )
+    total_url_analyses = db.query(func.count(AnalysisHistory.id)).scalar() or 0
+    malicious_urls = db.query(ThreatIndicator).filter(
+        ThreatIndicator.indicator_type.in_(["URL", "DOMAIN"]),
+        ThreatIndicator.is_active == True
+    ).count()
+    blocked_or_warned = db.query(SecurityEvent).filter(
+        or_(
+            SecurityEvent.event_type == "BROWSER_BLOCKED_URL",
+            SecurityEvent.event_type.ilike("%PHISHING%")
+        )
+    ).count()
+
+    dev_map = _device_user_map(db, [e.device_id for e in browser_events if e.device_id])
+
+    return {
+        "stats": {
+            "total_url_analyses": total_url_analyses,
+            "active_malicious_domains": malicious_urls,
+            "blocked_or_warned_urls": blocked_or_warned,
+            "recent_events_count": len(browser_events)
+        },
+        "recent_events": [
+            {
+                "event_id": e.event_id,
+                "event_type": e.event_type,
+                "severity": e.severity,
+                "device_id": e.device_id,
+                "username": dev_map.get(e.device_id, {}).get("username") if e.device_id else None,
+                "threat_indicator": e.threat_indicator,
+                "risk_score": e.risk_score,
+                "detection_reason": e.detection_reason or e.description,
+                "action_taken": "BLOCKED" if "BLOCKED" in (e.event_type or "") else "WARNED",
+                "created_at": e.created_at.isoformat()
+            }
+            for e in browser_events
+        ]
+    }
+
+
+@router.get(
+    "/admin/protection/whatsapp",
+    status_code=status.HTTP_200_OK,
+    summary="WhatsApp Protection Reports & Detections",
+    description="User-submitted WhatsApp scam reports and related detections. Clearly separates user reports from automated detections."
+)
+def admin_protection_whatsapp(
+    limit: int = Query(50, ge=1, le=200),
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    whatsapp_reports = (
+        db.query(CommunityReport)
+        .filter(or_(
+            CommunityReport.indicator_type.ilike("%WHATSAPP%"),
+            CommunityReport.category.ilike("%WHATSAPP%"),
+            CommunityReport.description.ilike("%whatsapp%")
+        ))
+        .order_by(desc(CommunityReport.created_at))
+        .limit(limit)
+        .all()
+    )
+    whatsapp_events = (
+        db.query(SecurityEvent)
+        .filter(or_(
+            SecurityEvent.event_type.ilike("%WHATSAPP%"),
+            SecurityEvent.description.ilike("%whatsapp%")
+        ))
+        .order_by(desc(SecurityEvent.created_at))
+        .limit(limit)
+        .all()
+    )
+    whatsapp_complaints = (
+        db.query(CybercrimeComplaint)
+        .filter(CybercrimeComplaint.description.ilike("%whatsapp%"))
+        .order_by(desc(CybercrimeComplaint.created_at))
+        .limit(25)
+        .all()
+    )
+
+    return {
+        "stats": {
+            "user_submitted_reports": len(whatsapp_reports),
+            "detected_events": len(whatsapp_events),
+            "related_complaints": len(whatsapp_complaints),
+            "privacy_notice": "Cyber Raksha AI respects Android privacy boundaries and does not read private WhatsApp chats automatically; entries reflect user-submitted reports and shared-link scans."
+        },
+        "user_reports": [
+            {
+                "id": r.id,
+                "indicator": r.indicator,
+                "indicator_type": r.indicator_type,
+                "category": r.category,
+                "description": r.description,
+                "severity": r.severity,
+                "verified_status": r.verified_status,
+                "report_count": r.report_count,
+                "source": "USER_SUBMITTED_REPORT",
+                "created_at": r.created_at.isoformat()
+            }
+            for r in whatsapp_reports
+        ],
+        "detected_events": [
+            {
+                "event_id": e.event_id,
+                "event_type": e.event_type,
+                "severity": e.severity,
+                "device_id": e.device_id,
+                "threat_indicator": e.threat_indicator,
+                "risk_score": e.risk_score,
+                "description": e.description,
+                "source": "AUTOMATED_SCAN",
+                "created_at": e.created_at.isoformat()
+            }
+            for e in whatsapp_events
+        ],
+        "related_complaints": [
+            {
+                "complaint_id": c.complaint_id,
+                "complaint_category": c.complaint_category,
+                "suspect_identifier": c.suspect_identifier,
+                "status": c.status,
+                "created_at": c.created_at.isoformat()
+            }
+            for c in whatsapp_complaints
+        ]
+    }
+
+
+# ---------------------------------------------------------------------------
+# Section M: Complaint Management
+# ---------------------------------------------------------------------------
+
+@router.get(
+    "/admin/complaints",
+    status_code=status.HTTP_200_OK,
+    summary="Admin Complaint Management Directory",
+    description="Lists all citizen cybercrime complaints with search, status, and category filters."
+)
+def admin_list_complaints(
+    search: Optional[str] = Query(None),
+    status_filter: Optional[str] = Query(None, alias="status"),
+    category: Optional[str] = Query(None),
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    query = db.query(CybercrimeComplaint)
+    if search:
+        s = f"%{search.strip()}%"
+        query = query.filter(or_(
+            CybercrimeComplaint.complaint_id.ilike(s),
+            CybercrimeComplaint.suspect_identifier.ilike(s),
+            CybercrimeComplaint.description.ilike(s)
+        ))
+    if status_filter:
+        query = query.filter(CybercrimeComplaint.status == status_filter.upper())
+    if category:
+        query = query.filter(CybercrimeComplaint.complaint_category == category.upper())
+
+    total = query.count()
+    offset = (page - 1) * limit
+    complaints = query.order_by(desc(CybercrimeComplaint.created_at)).offset(offset).limit(limit).all()
+
+    user_ids = [c.user_id for c in complaints if c.user_id is not None]
+    users_map = {u.id: u for u in db.query(User).filter(User.id.in_(user_ids)).all()} if user_ids else {}
+
+    return {
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "complaints": [
+            {
+                "id": c.id,
+                "complaint_id": c.complaint_id,
+                "user_id": c.user_id,
+                "username": users_map[c.user_id].username if c.user_id in users_map else None,
+                "device_id": c.device_id,
+                "complaint_category": c.complaint_category,
+                "suspect_identifier": c.suspect_identifier,
+                "financial_loss_inr": c.financial_loss_inr,
+                "description": c.description,
+                "evidence_summary": c.evidence_summary,
+                "status": c.status,
+                "verification_level": c.verification_level,
+                "is_government_verified": c.is_government_verified,
+                "official_ack_number": c.official_ack_number,
+                "assigned_admin": getattr(c, "assigned_admin", None),
+                "official_notes": c.official_notes,
+                "resolution_details": getattr(c, "resolution_details", None),
+                "created_at": c.created_at.isoformat(),
+                "updated_at": c.updated_at.isoformat()
+            }
+            for c in complaints
+        ]
+    }
+
+
+@router.patch(
+    "/admin/complaints/{complaint_id}",
+    status_code=status.HTTP_200_OK,
+    summary="Update Complaint Investigation Status",
+    description="Allows administrator to update complaint status, assign investigator, and record resolution notes."
+)
+def admin_update_complaint(
+    complaint_id: str,
+    payload: AdminComplaintUpdateRequest,
+    request: Request,
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    complaint = db.query(CybercrimeComplaint).filter(CybercrimeComplaint.complaint_id == complaint_id).first()
+    if not complaint:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Complaint '{complaint_id}' not found.")
+
+    valid_statuses = {
+        "NEW", "DRAFT", "AWAITING_SUBMISSION", "OFFICIALLY_SUBMITTED",
+        "UNDER_REVIEW", "INVESTIGATING", "ESCALATED", "RESOLVED", "REJECTED", "ACTION_TAKEN", "CLOSED"
+    }
+    now = datetime.now(timezone.utc)
+    if payload.status:
+        new_st = payload.status.upper().strip()
+        if new_st not in valid_statuses:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid status '{new_st}'.")
+        complaint.status = new_st
+
+    if payload.assigned_admin is not None:
+        complaint.assigned_admin = payload.assigned_admin
+    if payload.official_notes is not None:
+        complaint.official_notes = payload.official_notes
+    if payload.resolution_details is not None:
+        complaint.resolution_details = payload.resolution_details
+    complaint.updated_at = now
+
+    db.add(AdminAuditLog(
+        admin_identifier=auth.admin_id,
+        action="COMPLAINT_UPDATED",
+        target_type="COMPLAINT",
+        target_id=complaint.complaint_id,
+        details=json.dumps({
+            "status": complaint.status,
+            "assigned_admin": complaint.assigned_admin
+        }),
+        ip_address=request.client.host if request.client else None
+    ))
+    db.commit()
+    db.refresh(complaint)
+
+    if complaint.user_id:
+        user = db.query(User).filter(User.id == complaint.user_id).first()
+        if user and user.email:
+            email_service.send_complaint_status_email(
+                user.email, complaint.complaint_id, complaint.status, complaint.official_notes
+            )
+
+    return {
+        "complaint_id": complaint.complaint_id,
+        "status": complaint.status,
+        "assigned_admin": complaint.assigned_admin,
+        "official_notes": complaint.official_notes,
+        "resolution_details": complaint.resolution_details,
+        "message": "Complaint updated successfully."
+    }
+
+
+# ---------------------------------------------------------------------------
+# Section N: Notification Centre
+# ---------------------------------------------------------------------------
+
+@router.get(
+    "/admin/notifications",
+    status_code=status.HTTP_200_OK,
+    summary="Admin Notification History",
+    description="Lists notifications dispatched across the platform."
+)
+def admin_list_notifications(
+    limit: int = Query(50, ge=1, le=200),
+    category: Optional[str] = Query(None),
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    query = db.query(Notification)
+    if category:
+        query = query.filter(Notification.category == category.upper())
+    total = query.count()
+    items = query.order_by(desc(Notification.created_at)).limit(limit).all()
+
+    return {
+        "total": total,
+        "notifications": [
+            {
+                "id": n.id,
+                "device_id": n.device_id,
+                "title": n.title,
+                "message": n.message,
+                "severity": n.severity,
+                "category": n.category,
+                "recommended_action": n.recommended_action,
+                "source_component": n.source_component,
+                "is_read": n.is_read,
+                "created_at": n.created_at.isoformat()
+            }
+            for n in items
+        ]
+    }
+
+
+@router.post(
+    "/admin/notifications/send",
+    status_code=status.HTTP_201_CREATED,
+    summary="Send Administrative Notification",
+    description="Creates and broadcasts a security alert, announcement, or update notice to all users or a targeted device."
+)
+def admin_send_notification(
+    payload: AdminNotificationSendRequest,
+    request: Request,
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    notif_payload = NotificationCreate(
+        device_id=payload.target_device_id.strip() if payload.target_device_id else None,
+        title=payload.title.strip(),
+        message=payload.message.strip(),
+        notification_type="ALERT" if payload.severity.upper() in ("HIGH", "CRITICAL") else "INFO",
+        severity=payload.severity.upper(),
+        category=payload.category.upper(),
+        recommended_action=payload.recommended_action,
+        source_component="ADMIN_SOC"
+    )
+    created = notification_service.create_notification(db=db, payload=notif_payload)
+
+    db.add(AdminAuditLog(
+        admin_identifier=auth.admin_id,
+        action="NOTIFICATION_CREATED",
+        target_type="NOTIFICATION",
+        target_id=str(created.id),
+        details=json.dumps({
+            "title": created.title,
+            "severity": created.severity,
+            "target_device_id": created.device_id or "BROADCAST_ALL"
+        }),
+        ip_address=request.client.host if request.client else None
+    ))
+    db.commit()
+
+    return {
+        "id": created.id,
+        "title": created.title,
+        "severity": created.severity,
+        "category": created.category,
+        "target_device_id": created.device_id,
+        "delivery_note": "Notification persisted and queued for live SSE/device polling.",
+        "created_at": created.created_at if isinstance(created.created_at, str) else created.created_at.isoformat()
+    }
+
+
+# ---------------------------------------------------------------------------
+# Section O: APK Release Management
+# ---------------------------------------------------------------------------
+
+@router.get(
+    "/admin/apk-releases",
+    status_code=status.HTTP_200_OK,
+    summary="List Android APK Releases",
+    description="Lists all published and archived Android APK releases."
+)
+def admin_list_apk_releases(
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    releases = db.query(ApkRelease).order_by(desc(ApkRelease.version_code), desc(ApkRelease.created_at)).all()
+    return {
+        "total": len(releases),
+        "releases": [
+            {
+                "id": r.id,
+                "version_name": r.version_name,
+                "version_code": r.version_code,
+                "release_notes": r.release_notes,
+                "download_url": r.download_url,
+                "sha256_checksum": r.sha256_checksum,
+                "file_size_mb": r.file_size_mb,
+                "status": r.status,
+                "is_mandatory_update": r.is_mandatory_update,
+                "released_by": r.released_by,
+                "created_at": r.created_at.isoformat(),
+                "updated_at": r.updated_at.isoformat()
+            }
+            for r in releases
+        ]
+    }
+
+
+@router.post(
+    "/admin/apk-releases",
+    status_code=status.HTTP_201_CREATED,
+    summary="Publish New APK Release",
+    description="Publishes a new Android APK release version to the platform registry."
+)
+def admin_create_apk_release(
+    payload: ApkReleaseCreateRequest,
+    request: Request,
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    existing = db.query(ApkRelease).filter(ApkRelease.version_name == payload.version_name.strip()).first()
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"APK version '{payload.version_name}' already exists."
+        )
+
+    now = datetime.now(timezone.utc)
+    rel_status = payload.status.upper().strip()
+    if rel_status == "ACTIVE":
+        db.query(ApkRelease).filter(ApkRelease.status == "ACTIVE").update({"status": "DEPRECATED"})
+
+    release = ApkRelease(
+        version_name=payload.version_name.strip(),
+        version_code=payload.version_code,
+        release_notes=payload.release_notes.strip(),
+        download_url=payload.download_url.strip(),
+        sha256_checksum=payload.sha256_checksum.strip() if payload.sha256_checksum else None,
+        file_size_mb=payload.file_size_mb,
+        status=rel_status,
+        is_mandatory_update=payload.is_mandatory_update,
+        released_by=auth.admin_id,
+        created_at=now,
+        updated_at=now
+    )
+    db.add(release)
+    db.add(AdminAuditLog(
+        admin_identifier=auth.admin_id,
+        action="APK_RELEASE_PUBLISHED",
+        target_type="APK_RELEASE",
+        target_id=release.version_name,
+        details=json.dumps({"version_code": release.version_code, "status": release.status}),
+        ip_address=request.client.host if request.client else None
+    ))
+    db.commit()
+    db.refresh(release)
+
+    return {
+        "id": release.id,
+        "version_name": release.version_name,
+        "version_code": release.version_code,
+        "status": release.status,
+        "message": f"APK release {release.version_name} published."
+    }
+
+
+@router.patch(
+    "/admin/apk-releases/{release_id}",
+    status_code=status.HTTP_200_OK,
+    summary="Update APK Release Status",
+    description="Updates status or metadata of an existing APK release."
+)
+def admin_update_apk_release(
+    release_id: int,
+    payload: ApkReleaseUpdateRequest,
+    request: Request,
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    release = db.query(ApkRelease).filter(ApkRelease.id == release_id).first()
+    if not release:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"APK release ID {release_id} not found.")
+
+    if payload.status:
+        new_status = payload.status.upper().strip()
+        if new_status == "ACTIVE":
+            db.query(ApkRelease).filter(ApkRelease.id != release_id, ApkRelease.status == "ACTIVE").update({"status": "DEPRECATED"})
+        release.status = new_status
+    if payload.release_notes is not None:
+        release.release_notes = payload.release_notes
+    if payload.download_url is not None:
+        release.download_url = payload.download_url
+    if payload.is_mandatory_update is not None:
+        release.is_mandatory_update = payload.is_mandatory_update
+    release.updated_at = datetime.now(timezone.utc)
+
+    db.add(AdminAuditLog(
+        admin_identifier=auth.admin_id,
+        action="APK_RELEASE_UPDATED",
+        target_type="APK_RELEASE",
+        target_id=release.version_name,
+        details=json.dumps({"status": release.status}),
+        ip_address=request.client.host if request.client else None
+    ))
+    db.commit()
+
+    return {"id": release.id, "version_name": release.version_name, "status": release.status, "message": "APK release updated."}
+
+
+# ---------------------------------------------------------------------------
+# Section P: Platform Analytics
+# ---------------------------------------------------------------------------
+
+@router.get(
+    "/admin/analytics",
+    status_code=status.HTTP_200_OK,
+    summary="Comprehensive SOC Platform Analytics",
+    description="Computes real user, threat, and protection analytics strictly from database records."
+)
+def admin_analytics(
+    days: int = Query(14, ge=1, le=90),
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(days=days)
+
+    total_users = db.query(User).count()
+    dau = db.query(User).filter(User.last_login >= now - timedelta(days=1)).count()
+    wau = db.query(User).filter(User.last_login >= now - timedelta(days=7)).count()
+    mau = db.query(User).filter(User.last_login >= now - timedelta(days=30)).count()
+
+    # Daily registration & threat trends
+    trends = []
+    for d_ago in range(days - 1, -1, -1):
+        d_start = (now - timedelta(days=d_ago)).replace(hour=0, minute=0, second=0, microsecond=0)
+        d_end = d_start + timedelta(days=1)
+        new_users = db.query(User).filter(User.created_at >= d_start, User.created_at < d_end).count()
+        threats = db.query(SecurityEvent).filter(
+            SecurityEvent.created_at >= d_start,
+            SecurityEvent.created_at < d_end,
+            SecurityEvent.severity.in_(["MEDIUM", "HIGH", "CRITICAL"])
+        ).count()
+        trends.append({
+            "date": d_start.strftime("%Y-%m-%d"),
+            "label": d_start.strftime("%d %b"),
+            "registrations": new_users,
+            "threats": threats
+        })
+
+    by_severity = dict(
+        db.query(SecurityEvent.severity, func.count(SecurityEvent.id))
+        .filter(SecurityEvent.created_at >= cutoff)
+        .group_by(SecurityEvent.severity)
+        .all()
+    )
+    by_category = dict(
+        db.query(SecurityEvent.event_type, func.count(SecurityEvent.id))
+        .filter(SecurityEvent.created_at >= cutoff)
+        .group_by(SecurityEvent.event_type)
+        .all()
+    )
+
+    total_events_window = db.query(SecurityEvent).filter(SecurityEvent.created_at >= cutoff).count()
+    confirmed_incidents = db.query(SecurityIncident).filter(
+        SecurityIncident.is_false_positive == False,
+        SecurityIncident.created_at >= cutoff
+    ).count()
+    false_positives = db.query(SecurityIncident).filter(
+        SecurityIncident.is_false_positive == True,
+        SecurityIncident.created_at >= cutoff
+    ).count()
+    warnings_generated = db.query(SecurityEvent).filter(
+        SecurityEvent.created_at >= cutoff,
+        SecurityEvent.severity.in_(["MEDIUM", "HIGH", "CRITICAL"])
+    ).count()
+    prevention_actions = db.query(SecurityEvent).filter(
+        SecurityEvent.created_at >= cutoff,
+        or_(SecurityEvent.is_resolved == True, SecurityEvent.event_type == "BROWSER_BLOCKED_URL")
+    ).count()
+
+    return {
+        "window_days": days,
+        "user_analytics": {
+            "total_registered": total_users,
+            "daily_active_users": dau,
+            "weekly_active_users": wau,
+            "monthly_active_users": mau,
+            "new_registrations_window": sum(t["registrations"] for t in trends)
+        },
+        "threat_analytics": {
+            "total_threats_window": sum(t["threats"] for t in trends),
+            "by_severity": by_severity,
+            "by_category": by_category
+        },
+        "protection_analytics": {
+            "total_events_window": total_events_window,
+            "warnings_generated": warnings_generated,
+            "confirmed_incidents": confirmed_incidents,
+            "prevention_actions_recorded": prevention_actions,
+            "false_positives": false_positives
+        },
+        "trends": trends,
+        "timestamp": now.isoformat()
+    }
+
+
+# ---------------------------------------------------------------------------
+# Section Q: Global Search
+# ---------------------------------------------------------------------------
+
+@router.get(
+    "/admin/search",
+    status_code=status.HTTP_200_OK,
+    summary="Global SOC Search",
+    description="Searches users, devices, security events, complaints, and incidents."
+)
+def admin_global_search(
+    q: str = Query(..., min_length=2, max_length=100),
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    term = f"%{q.strip()}%"
+    users = db.query(User).filter(or_(
+        User.username.ilike(term),
+        User.full_name.ilike(term),
+        User.email.ilike(term)
+    )).limit(10).all()
+
+    devices = db.query(Device).filter(or_(
+        Device.device_id.ilike(term),
+        Device.device_name.ilike(term),
+        Device.manufacturer.ilike(term)
+    )).limit(10).all()
+
+    events = db.query(SecurityEvent).filter(or_(
+        SecurityEvent.event_id.ilike(term),
+        SecurityEvent.threat_indicator.ilike(term),
+        SecurityEvent.description.ilike(term)
+    )).order_by(desc(SecurityEvent.created_at)).limit(10).all()
+
+    complaints = db.query(CybercrimeComplaint).filter(or_(
+        CybercrimeComplaint.complaint_id.ilike(term),
+        CybercrimeComplaint.suspect_identifier.ilike(term),
+        CybercrimeComplaint.description.ilike(term)
+    )).order_by(desc(CybercrimeComplaint.created_at)).limit(10).all()
+
+    incidents = db.query(SecurityIncident).filter(or_(
+        SecurityIncident.incident_number.ilike(term),
+        SecurityIncident.title.ilike(term),
+        SecurityIncident.target_or_indicator.ilike(term)
+    )).order_by(desc(SecurityIncident.created_at)).limit(10).all()
+
+    return {
+        "query": q,
+        "users": [{"id": u.id, "username": u.username, "full_name": u.full_name, "role": u.role} for u in users],
+        "devices": [{"device_id": d.device_id, "device_name": d.device_name, "status": d.status} for d in devices],
+        "events": [{"event_id": e.event_id, "event_type": e.event_type, "severity": e.severity, "threat_indicator": e.threat_indicator} for e in events],
+        "complaints": [{"complaint_id": c.complaint_id, "category": c.complaint_category, "status": c.status} for c in complaints],
+        "incidents": [{"id": i.id, "incident_number": i.incident_number, "title": i.title, "severity": i.severity, "status": i.status} for i in incidents]
+    }
+
+
+# ---------------------------------------------------------------------------
+# Section R: Admin Settings (Non-Secret Configuration)
+# ---------------------------------------------------------------------------
+
+_DEFAULT_ADMIN_SETTINGS = {
+    "alert_severity_threshold": "HIGH",
+    "event_retention_days": "90",
+    "auto_incident_correlation": "true",
+    "soc_refresh_interval_sec": "30",
+    "maintenance_notice": ""
+}
+
+
+@router.get(
+    "/admin/settings",
+    status_code=status.HTTP_200_OK,
+    summary="Get Admin Control Room Settings",
+    description="Returns non-secret SOC operational configuration and feature flags."
+)
+def admin_get_settings(
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    configs = db.query(SystemConfig).filter(SystemConfig.is_encrypted == False).all()
+    merged = dict(_DEFAULT_ADMIN_SETTINGS)
+    for c in configs:
+        if c.config_key in merged:
+            merged[c.config_key] = c.config_value
+
+    return {
+        "admin_id": auth.admin_id,
+        "auth_method": auth.auth_method,
+        "settings": merged,
+        "feature_flags": feature_flags.get_all_flags(),
+        "environment": settings.APP_ENV,
+        "version": settings.APP_VERSION
+    }
+
+
+@router.patch(
+    "/admin/settings",
+    status_code=status.HTTP_200_OK,
+    summary="Update Admin Control Room Settings",
+    description="Updates allowed SOC operational settings in SystemConfig. Audited."
+)
+def admin_update_settings(
+    payload: AdminSettingsUpdateRequest,
+    request: Request,
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    updated_keys = []
+    for k, v in payload.settings.items():
+        if k not in _DEFAULT_ADMIN_SETTINGS:
+            continue
+        rec = db.query(SystemConfig).filter(SystemConfig.config_key == k).first()
+        if rec:
+            rec.config_value = str(v)
+            rec.updated_at = datetime.now(timezone.utc)
+        else:
+            db.add(SystemConfig(config_key=k, config_value=str(v), description=f"SOC setting {k}", is_encrypted=False))
+        updated_keys.append(k)
+
+    db.add(AdminAuditLog(
+        admin_identifier=auth.admin_id,
+        action="SETTINGS_UPDATED",
+        target_type="SYSTEM",
+        target_id=",".join(updated_keys) if updated_keys else "NONE",
+        details=json.dumps({"updated_keys": updated_keys}),
+        ip_address=request.client.host if request.client else None
+    ))
+    db.commit()
+
+    return {"status": "UPDATED", "updated_keys": updated_keys, "message": "SOC settings saved."}
+

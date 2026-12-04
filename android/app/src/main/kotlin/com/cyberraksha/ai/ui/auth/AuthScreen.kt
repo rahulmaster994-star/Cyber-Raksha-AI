@@ -26,6 +26,7 @@ import com.cyberraksha.ai.data.remote.UserRegisterRequestDto
 import com.cyberraksha.ai.data.remote.MobileOtpRequestDto
 import com.cyberraksha.ai.data.remote.MobileOtpVerifyRequestDto
 import com.cyberraksha.ai.ui.theme.*
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -292,6 +293,12 @@ fun AuthScreen(
                                     prefs.setConsentGiven(true)
                                     activeToken = tokenData.accessToken
 
+                                    // Associate current device with newly registered user
+                                    val devId = prefs.deviceId.firstOrNull()
+                                    if (!devId.isNullOrBlank()) {
+                                        runCatching { api.bindDeviceToUser("Bearer ${tokenData.accessToken}", devId) }
+                                    }
+
                                     // If mobile provided, prompt OTP dialog
                                     if (!tokenData.mobileNumber.isNullOrBlank()) {
                                         api.sendMobileOtp(
@@ -321,6 +328,11 @@ fun AuthScreen(
                                         mobile = tokenData.mobileNumber,
                                         isMobileVerified = tokenData.isMobileVerified
                                     )
+                                    // Associate current device with authenticated user
+                                    val devId = prefs.deviceId.firstOrNull()
+                                    if (!devId.isNullOrBlank()) {
+                                        runCatching { api.bindDeviceToUser("Bearer ${tokenData.accessToken}", devId) }
+                                    }
                                     onAuthSuccess()
                                 } else {
                                     errorMessage = "Login failed: Invalid credentials or account error."

@@ -44,6 +44,8 @@ class ComplaintResponse(BaseModel):
     official_ack_number: Optional[str] = None
     official_submission_date: Optional[str] = None
     official_notes: Optional[str] = None
+    assigned_admin: Optional[str] = None
+    resolution_details: Optional[str] = None
     created_at: str
     tracking_instructions: str
 

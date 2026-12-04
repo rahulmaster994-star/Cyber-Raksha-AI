@@ -905,12 +905,50 @@ class ApiService {
     }
   }
 
-  public async getAdminUsers(adminKey: string, params?: { search?: string; role?: string; is_active?: boolean; skip?: number; limit?: number }): Promise<ApiResponse<any>> {
+  public async adminLogout(adminKey: string): Promise<ApiResponse<any>> {
+    const fullUrl = `${this.baseUrl}/api/v1/admin/auth/logout`;
+    try {
+      const response = await fetch(fullUrl, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'X-Admin-Key': adminKey },
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Logout failed', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async adminChangePassword(adminKey: string, currentPassword: string, newPassword: string): Promise<ApiResponse<any>> {
+    const fullUrl = `${this.baseUrl}/api/v1/admin/auth/change-password`;
+    try {
+      const response = await fetch(fullUrl, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+        body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Password change failed', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async getAdminUsers(
+    adminKey: string,
+    params?: { search?: string; role?: string; is_active?: boolean; date_from?: string; date_to?: string; sort_by?: string; sort_order?: string; page?: number; limit?: number }
+  ): Promise<ApiResponse<any>> {
     const q = new URLSearchParams();
     if (params?.search) q.set('search', params.search);
     if (params?.role) q.set('role', params.role);
     if (params?.is_active !== undefined) q.set('is_active', params.is_active.toString());
-    if (params?.skip) q.set('skip', params.skip.toString());
+    if (params?.date_from) q.set('date_from', params.date_from);
+    if (params?.date_to) q.set('date_to', params.date_to);
+    if (params?.sort_by) q.set('sort_by', params.sort_by);
+    if (params?.sort_order) q.set('sort_order', params.sort_order);
+    if (params?.page) q.set('page', params.page.toString());
     if (params?.limit) q.set('limit', params.limit.toString());
     const fullUrl = `${this.baseUrl}/api/v1/admin/users?${q.toString()}`;
     try {
@@ -919,6 +957,20 @@ class ApiService {
       });
       const data = await response.json();
       if (!response.ok) return { data: null, error: data.detail || 'Failed to fetch users', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async getAdminUserDetail(adminKey: string, userId: number): Promise<ApiResponse<any>> {
+    const fullUrl = `${this.baseUrl}/api/v1/admin/users/${userId}`;
+    try {
+      const response = await fetch(fullUrl, {
+        headers: { 'Accept': 'application/json', 'X-Admin-Key': adminKey },
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Failed to fetch user detail', isOnline: true };
       return { data, error: null, isOnline: true };
     } catch (e: any) {
       return { data: null, error: e.message, isOnline: false };
@@ -941,10 +993,12 @@ class ApiService {
     }
   }
 
-  public async getAdminDevices(adminKey: string, params?: { status?: string; skip?: number; limit?: number }): Promise<ApiResponse<any>> {
+  public async getAdminDevices(adminKey: string, params?: { search?: string; status?: string; user_id?: number; page?: number; limit?: number }): Promise<ApiResponse<any>> {
     const q = new URLSearchParams();
+    if (params?.search) q.set('search', params.search);
     if (params?.status) q.set('status', params.status);
-    if (params?.skip) q.set('skip', params.skip.toString());
+    if (params?.user_id !== undefined) q.set('user_id', params.user_id.toString());
+    if (params?.page) q.set('page', params.page.toString());
     if (params?.limit) q.set('limit', params.limit.toString());
     const fullUrl = `${this.baseUrl}/api/v1/admin/devices?${q.toString()}`;
     try {
@@ -953,6 +1007,21 @@ class ApiService {
       });
       const data = await response.json();
       if (!response.ok) return { data: null, error: data.detail || 'Failed to fetch devices', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async activateAdminDevice(adminKey: string, deviceId: string): Promise<ApiResponse<any>> {
+    const fullUrl = `${this.baseUrl}/api/v1/admin/devices/${deviceId}/activate`;
+    try {
+      const response = await fetch(fullUrl, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'X-Admin-Key': adminKey },
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Failed to activate device', isOnline: true };
       return { data, error: null, isOnline: true };
     } catch (e: any) {
       return { data: null, error: e.message, isOnline: false };
@@ -1164,30 +1233,282 @@ class ApiService {
     }
   }
 
-  public subscribeAdminStream(adminKey: string, onEvent: (data: any) => void): () => void {
-    const fullUrl = `${this.baseUrl}/api/v1/admin/stream?token=${encodeURIComponent(adminKey)}`;
+  public subscribeAdminStream(adminKey: string, onEvent: (data: any) => void, onStatusChange?: (connected: boolean) => void): () => void {
     let eventSource: EventSource | null = null;
-    try {
-      eventSource = new EventSource(fullUrl);
-      eventSource.addEventListener('soc_event', (event) => {
-        try {
-          const item = JSON.parse(event.data);
-          onEvent(item);
-        } catch (_) {}
-      });
-      eventSource.onmessage = (event) => {
-        try {
-          const item = JSON.parse(event.data);
-          onEvent(item);
-        } catch (_) {}
-      };
-    } catch (_) {}
+    let isClosed = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const connect = async () => {
+      if (isClosed) return;
+      try {
+        // Request short-lived single-use SSE ticket so persistent admin keys/JWTs never appear in URLs
+        const ticketRes = await fetch(`${this.baseUrl}/api/v1/security/stream-ticket`, {
+          method: 'POST',
+          headers: { 'Accept': 'application/json', 'X-Admin-Key': adminKey },
+        });
+        if (!ticketRes.ok) {
+          onStatusChange?.(false);
+          if (!isClosed) reconnectTimer = setTimeout(connect, 5000);
+          return;
+        }
+        const ticketData = await ticketRes.json();
+        const ticket = ticketData.ticket;
+        if (!ticket || isClosed) return;
+
+        const fullUrl = `${this.baseUrl}/api/v1/admin/stream?ticket=${encodeURIComponent(ticket)}`;
+        eventSource = new EventSource(fullUrl);
+        eventSource.onopen = () => onStatusChange?.(true);
+        eventSource.addEventListener('connected', () => onStatusChange?.(true));
+        eventSource.addEventListener('soc_event', (event) => {
+          try {
+            onEvent(JSON.parse(event.data));
+          } catch (_) {}
+        });
+        eventSource.addEventListener('notification', (event) => {
+          try {
+            onEvent(JSON.parse(event.data));
+          } catch (_) {}
+        });
+        eventSource.onmessage = (event) => {
+          try {
+            onEvent(JSON.parse(event.data));
+          } catch (_) {}
+        };
+        eventSource.onerror = () => {
+          onStatusChange?.(false);
+          eventSource?.close();
+          if (!isClosed) {
+            reconnectTimer = setTimeout(connect, 5000);
+          }
+        };
+      } catch (_) {
+        onStatusChange?.(false);
+        if (!isClosed) {
+          reconnectTimer = setTimeout(connect, 5000);
+        }
+      }
+    };
+
+    connect();
 
     return () => {
+      isClosed = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
       if (eventSource) {
         eventSource.close();
       }
     };
+  }
+
+  public async getAdminProtectionSms(adminKey: string, limit: number = 50): Promise<ApiResponse<any>> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/v1/admin/protection/sms?limit=${limit}`, {
+        headers: { 'Accept': 'application/json', 'X-Admin-Key': adminKey },
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Failed to fetch SMS protection data', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async getAdminProtectionCalls(adminKey: string, limit: number = 50): Promise<ApiResponse<any>> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/v1/admin/protection/calls?limit=${limit}`, {
+        headers: { 'Accept': 'application/json', 'X-Admin-Key': adminKey },
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Failed to fetch Call protection data', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async getAdminProtectionBrowser(adminKey: string, limit: number = 50): Promise<ApiResponse<any>> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/v1/admin/protection/browser?limit=${limit}`, {
+        headers: { 'Accept': 'application/json', 'X-Admin-Key': adminKey },
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Failed to fetch Browser protection data', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async getAdminProtectionWhatsapp(adminKey: string, limit: number = 50): Promise<ApiResponse<any>> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/v1/admin/protection/whatsapp?limit=${limit}`, {
+        headers: { 'Accept': 'application/json', 'X-Admin-Key': adminKey },
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Failed to fetch WhatsApp protection data', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async getAdminComplaints(adminKey: string, params?: { search?: string; status?: string; category?: string; page?: number; limit?: number }): Promise<ApiResponse<any>> {
+    const q = new URLSearchParams();
+    if (params?.search) q.set('search', params.search);
+    if (params?.status) q.set('status', params.status);
+    if (params?.category) q.set('category', params.category);
+    if (params?.page) q.set('page', params.page.toString());
+    if (params?.limit) q.set('limit', params.limit.toString());
+    try {
+      const response = await fetch(`${this.baseUrl}/api/v1/admin/complaints?${q.toString()}`, {
+        headers: { 'Accept': 'application/json', 'X-Admin-Key': adminKey },
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Failed to fetch complaints', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async updateAdminComplaint(adminKey: string, complaintId: string, payload: any): Promise<ApiResponse<any>> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/v1/admin/complaints/${encodeURIComponent(complaintId)}`, {
+        method: 'PATCH',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Failed to update complaint', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async getAdminNotifications(adminKey: string, limit: number = 50): Promise<ApiResponse<any>> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/v1/admin/notifications?limit=${limit}`, {
+        headers: { 'Accept': 'application/json', 'X-Admin-Key': adminKey },
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Failed to fetch notifications', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async sendAdminNotification(adminKey: string, payload: any): Promise<ApiResponse<any>> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/v1/admin/notifications/send`, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Failed to send notification', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async getAdminApkReleases(adminKey: string): Promise<ApiResponse<any>> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/v1/admin/apk-releases`, {
+        headers: { 'Accept': 'application/json', 'X-Admin-Key': adminKey },
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Failed to fetch APK releases', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async createAdminApkRelease(adminKey: string, payload: any): Promise<ApiResponse<any>> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/v1/admin/apk-releases`, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Failed to create APK release', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async updateAdminApkRelease(adminKey: string, releaseId: number, payload: any): Promise<ApiResponse<any>> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/v1/admin/apk-releases/${releaseId}`, {
+        method: 'PATCH',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Failed to update APK release', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async getAdminAnalytics(adminKey: string, days: number = 14): Promise<ApiResponse<any>> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/v1/admin/analytics?days=${days}`, {
+        headers: { 'Accept': 'application/json', 'X-Admin-Key': adminKey },
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Failed to fetch analytics', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async adminGlobalSearch(adminKey: string, q: string): Promise<ApiResponse<any>> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/v1/admin/search?q=${encodeURIComponent(q)}`, {
+        headers: { 'Accept': 'application/json', 'X-Admin-Key': adminKey },
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Search failed', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async getAdminSettings(adminKey: string): Promise<ApiResponse<any>> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/v1/admin/settings`, {
+        headers: { 'Accept': 'application/json', 'X-Admin-Key': adminKey },
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Failed to fetch settings', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async updateAdminSettings(adminKey: string, settings: Record<string, string>): Promise<ApiResponse<any>> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/v1/admin/settings`, {
+        method: 'PATCH',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+        body: JSON.stringify({ settings }),
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Failed to update settings', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
   }
 
   // ---------------------------------------------------------------------------

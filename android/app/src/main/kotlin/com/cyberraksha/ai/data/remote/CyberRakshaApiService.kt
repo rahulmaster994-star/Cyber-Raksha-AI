@@ -17,8 +17,15 @@ interface CyberRakshaApiService {
 
     @POST("api/v1/devices/register")
     suspend fun registerDevice(
-        @Body request: DeviceRegisterRequest
+        @Body request: DeviceRegisterRequest,
+        @Header("Authorization") bearerToken: String? = null
     ): Response<DeviceRegistrationResponse>
+
+    @POST("api/v1/devices/{deviceId}/bind-user")
+    suspend fun bindDeviceToUser(
+        @Header("Authorization") bearerToken: String,
+        @Path("deviceId") deviceId: String
+    ): Response<Map<String, Any>>
 
     @GET("api/v1/devices/{deviceId}/status")
     suspend fun getDeviceStatus(

@@ -62,6 +62,8 @@ def _to_response(complaint: CybercrimeComplaint) -> ComplaintResponse:
         official_ack_number=complaint.official_ack_number,
         official_submission_date=complaint.official_submission_date.isoformat() if complaint.official_submission_date else None,
         official_notes=complaint.official_notes,
+        assigned_admin=getattr(complaint, "assigned_admin", None),
+        resolution_details=getattr(complaint, "resolution_details", None),
         created_at=complaint.created_at.isoformat(),
         tracking_instructions=_get_tracking_instructions(complaint)
     )

@@ -13,6 +13,7 @@ from app.models.complaint import CybercrimeComplaint
 from app.models.community_report import CommunityReport
 from app.models.keypad_protection import KeypadElderlyUser, KeypadScamReport, KeypadIncident
 from app.models.admin_audit import AdminAuditLog
+from app.models.apk_release import ApkRelease
 
 __all__ = [
     "User",
@@ -37,4 +38,5 @@ __all__ = [
     "KeypadScamReport",
     "KeypadIncident",
     "AdminAuditLog",
+    "ApkRelease",
 ]

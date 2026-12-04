@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.database.session import get_db
 from app.models.user import User
+from app.models.security_event import SecurityEvent
 from app.schemas.auth import (
     UserRegisterRequest,
     UserLoginRequest,
@@ -73,7 +74,7 @@ def get_optional_current_user(request: Request, db: Session = Depends(get_db)) -
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-def register_user(req: UserRegisterRequest, db: Session = Depends(get_db)):
+def register_user(req: UserRegisterRequest, request: Request, db: Session = Depends(get_db)):
     """Registers a new user account with hashed password and initial unverified state."""
     # Check if email exists
     if db.query(User).filter(User.email == req.email.lower()).first():
@@ -113,11 +114,29 @@ def register_user(req: UserRegisterRequest, db: Session = Depends(get_db)):
         consent_given=req.consent_given,
         consent_timestamp=now if req.consent_given else None,
         role="citizen",
-        is_active=True
+        is_active=True,
+        last_login=now
     )
     db.add(user)
     db.commit()
     db.refresh(user)
+
+    # Record user registration event for SOC visibility
+    try:
+        db.add(SecurityEvent(
+            event_type="AUTH_USER_REGISTERED",
+            severity="INFO",
+            source_component="ANDROID_APP",
+            threat_indicator=user.username,
+            risk_score=0.0,
+            detection_reason="New citizen account registered via application API.",
+            source_ip=request.client.host if request.client else None,
+            description=f"New user registered: {user.username} (Role: {user.role})",
+            processing_status="PROCESSED"
+        ))
+        db.commit()
+    except Exception:
+        db.rollback()
 
     # Dispatch verification email
     email_service.send_verification_email(user.email, email_token, user.full_name)
@@ -136,7 +155,7 @@ def register_user(req: UserRegisterRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenResponse)
-def login_user(req: UserLoginRequest, db: Session = Depends(get_db)):
+def login_user(req: UserLoginRequest, request: Request, db: Session = Depends(get_db)):
     """Authenticates using email, username, or mobile number + password."""
     ident = req.identifier.strip()
     user = None
@@ -164,6 +183,26 @@ def login_user(req: UserLoginRequest, db: Session = Depends(get_db)):
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Account is deactivated. Contact Cyber Raksha support."
         )
+
+    now = datetime.now(timezone.utc)
+    user.last_login = now
+    db.commit()
+
+    try:
+        db.add(SecurityEvent(
+            event_type="AUTH_USER_LOGIN",
+            severity="INFO",
+            source_component="ANDROID_APP",
+            threat_indicator=user.username,
+            risk_score=0.0,
+            detection_reason="Authenticated user login.",
+            source_ip=request.client.host if request.client else None,
+            description=f"User logged in: {user.username}",
+            processing_status="PROCESSED"
+        ))
+        db.commit()
+    except Exception:
+        db.rollback()
 
     token = create_access_token({"sub": user.id, "username": user.username, "role": user.role})
     return TokenResponse(
@@ -247,6 +286,7 @@ def get_user_profile(current_user: User = Depends(get_current_user)):
         is_email_verified=current_user.is_email_verified,
         consent_given=current_user.consent_given,
         role=current_user.role,
+        last_login=current_user.last_login.isoformat() if current_user.last_login else None,
         created_at=current_user.created_at.isoformat()
     )
 

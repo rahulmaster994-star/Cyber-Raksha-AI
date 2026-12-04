@@ -33,6 +33,8 @@ class DeviceRegisterRequest(BaseModel):
         max_length=20,
         description="Installed Cyber Raksha AI Android version."
     )
+    manufacturer: Optional[str] = Field(default=None, max_length=100)
+    android_version: Optional[str] = Field(default=None, max_length=50)
 
     @field_validator("device_id")
     @classmethod
@@ -66,7 +68,10 @@ class ProtectionModulesStatus(BaseModel):
 
 class DeviceRegistrationResponse(BaseModel):
     device_id: str
+    user_id: Optional[int] = None
     device_name: str
+    manufacturer: Optional[str] = None
+    android_version: Optional[str] = None
     app_version: str
     status: str = Field(default="ACTIVE")
     security_posture: str = Field(default="PROTECTED")
@@ -80,7 +85,10 @@ class DeviceRegistrationResponse(BaseModel):
 
 class DeviceStatusResponse(BaseModel):
     device_id: str
+    user_id: Optional[int] = None
     device_name: str
+    manufacturer: Optional[str] = None
+    android_version: Optional[str] = None
     app_version: str
     status: str
     security_posture: str

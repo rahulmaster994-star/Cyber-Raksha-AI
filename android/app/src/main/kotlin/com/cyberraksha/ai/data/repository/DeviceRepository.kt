@@ -34,12 +34,17 @@ class DeviceRepository(
         deviceId: String,
         deviceName: String
     ): Result<DeviceRegistrationResponse> = runCatching {
+        val userToken = prefs.userToken.firstOrNull()
+        val bearer = if (!userToken.isNullOrBlank()) "Bearer $userToken" else null
         val response = api.registerDevice(
-            DeviceRegisterRequest(
+            request = DeviceRegisterRequest(
                 deviceId = deviceId,
                 deviceName = deviceName,
-                appVersion = "1.0.0"
-            )
+                appVersion = "1.0.0",
+                manufacturer = android.os.Build.MANUFACTURER,
+                androidVersion = "Android ${android.os.Build.VERSION.RELEASE}"
+            ),
+            bearerToken = bearer
         )
         if (response.isSuccessful) {
             val body = response.body()!!

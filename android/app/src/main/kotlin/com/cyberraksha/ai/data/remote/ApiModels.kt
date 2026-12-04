@@ -5,9 +5,11 @@ import com.google.gson.annotations.SerializedName
 // ── Device ────────────────────────────────────────────────────────────────────
 
 data class DeviceRegisterRequest(
-    @SerializedName("device_id")   val deviceId: String,
-    @SerializedName("device_name") val deviceName: String,
-    @SerializedName("app_version") val appVersion: String = "1.0.0"
+    @SerializedName("device_id")       val deviceId: String,
+    @SerializedName("device_name")     val deviceName: String,
+    @SerializedName("app_version")     val appVersion: String = "1.0.0",
+    @SerializedName("manufacturer")    val manufacturer: String? = null,
+    @SerializedName("android_version") val androidVersion: String? = null
 )
 
 data class ProtectionModulesStatus(

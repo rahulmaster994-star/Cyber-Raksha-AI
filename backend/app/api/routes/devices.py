@@ -7,13 +7,15 @@ import secrets
 import hashlib
 from datetime import datetime, timezone
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query, Request
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
 from app.database.session import get_db
 from app.models.device import Device
 from app.models.security_event import SecurityEvent
+from app.api.routes.auth import get_current_user, get_optional_current_user
+from app.models.user import User
 from app.core.security import get_security_context, SecurityContext
 from app.schemas.device import (
     DeviceRegisterRequest,
@@ -34,8 +36,9 @@ router = APIRouter(prefix="/devices", tags=["Mobile Devices & Android Foundation
     summary="Register Mobile Device",
     description="Registers or synchronizes an Android device using an application-generated UUID or installation token."
 )
-def register_device(payload: DeviceRegisterRequest, db: Session = Depends(get_db)):
+def register_device(payload: DeviceRegisterRequest, request: Request, db: Session = Depends(get_db)):
     now = datetime.now(timezone.utc)
+    auth_user = get_optional_current_user(request, db)
     device = db.query(Device).filter(Device.device_id == payload.device_id).first()
     default_modules = ProtectionModulesStatus().model_dump()
 
@@ -43,10 +46,14 @@ def register_device(payload: DeviceRegisterRequest, db: Session = Depends(get_db
     device_token = secrets.token_hex(32)
     token_hash = hashlib.sha256(device_token.encode()).hexdigest()
 
+    is_new_device = device is None
     if not device:
         device = Device(
             device_id=payload.device_id,
+            user_id=auth_user.id if auth_user else None,
             device_name=payload.device_name,
+            manufacturer=payload.manufacturer,
+            android_version=payload.android_version,
             app_version=payload.app_version,
             status="ACTIVE",
             security_posture="PROTECTED",
@@ -59,6 +66,12 @@ def register_device(payload: DeviceRegisterRequest, db: Session = Depends(get_db
         db.add(device)
     else:
         device.device_name = payload.device_name
+        if payload.manufacturer is not None:
+            device.manufacturer = payload.manufacturer
+        if payload.android_version is not None:
+            device.android_version = payload.android_version
+        if auth_user is not None:
+            device.user_id = auth_user.id
         device.app_version = payload.app_version
         device.last_seen_at = now
         device.status = "ACTIVE"
@@ -70,11 +83,32 @@ def register_device(payload: DeviceRegisterRequest, db: Session = Depends(get_db
     db.commit()
     db.refresh(device)
 
+    if is_new_device:
+        try:
+            db.add(SecurityEvent(
+                event_type="DEVICE_REGISTERED",
+                severity="INFO",
+                source_component="ANDROID_APP",
+                device_id=device.device_id,
+                threat_indicator=device.device_name,
+                risk_score=0.0,
+                detection_reason="New Android device registered with platform.",
+                source_ip=request.client.host if request.client else None,
+                description=f"Device registered: {device.device_name} (v{device.app_version})",
+                processing_status="PROCESSED"
+            ))
+            db.commit()
+        except Exception:
+            db.rollback()
+
     modules_dict = json.loads(device.protection_modules) if device.protection_modules else default_modules
 
     return DeviceRegistrationResponse(
         device_id=device.device_id,
+        user_id=device.user_id,
         device_name=device.device_name,
+        manufacturer=device.manufacturer,
+        android_version=device.android_version,
         app_version=device.app_version,
         status=device.status,
         security_posture=device.security_posture,
@@ -85,6 +119,53 @@ def register_device(payload: DeviceRegisterRequest, db: Session = Depends(get_db
         server_timestamp=now,
         message="Device registered and synchronized successfully."
     )
+
+
+@router.post(
+    "/{device_id}/bind-user",
+    status_code=status.HTTP_200_OK,
+    summary="Bind Device to Authenticated User",
+    description="Associates an existing registered device with the authenticated user via cryptographic Bearer token and X-Device-Token."
+)
+def bind_device_to_user(
+    device_id: str,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    device = db.query(Device).filter(Device.device_id == device_id).first()
+    if not device:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Device '{device_id}' is not registered."
+        )
+
+    # Validate X-Device-Token if device has a token hash
+    if device.device_token_hash:
+        dev_token = request.headers.get("X-Device-Token")
+        if not dev_token:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="X-Device-Token header required to bind device ownership."
+            )
+        token_hash = hashlib.sha256(dev_token.strip().encode("utf-8")).hexdigest()
+        import hmac
+        if not hmac.compare_digest(token_hash, device.device_token_hash):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid X-Device-Token credential."
+            )
+
+    device.user_id = current_user.id
+    device.last_seen_at = datetime.now(timezone.utc)
+    db.commit()
+
+    return {
+        "device_id": device.device_id,
+        "user_id": current_user.id,
+        "username": current_user.username,
+        "message": "Device securely bound to authenticated user."
+    }
 
 
 @router.post(
@@ -165,7 +246,10 @@ def get_device_status(
 
     return DeviceStatusResponse(
         device_id=device.device_id,
+        user_id=device.user_id,
         device_name=device.device_name,
+        manufacturer=device.manufacturer,
+        android_version=device.android_version,
         app_version=device.app_version,
         status=device.status,
         security_posture=device.security_posture,

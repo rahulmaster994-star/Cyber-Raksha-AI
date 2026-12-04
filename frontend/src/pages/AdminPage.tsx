@@ -1,10 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
+  Shield,
   ShieldAlert,
-  Server,
   Activity,
-  Cpu,
-  Layers,
   Database,
   Lock,
   Unlock,
@@ -22,33 +20,81 @@ import {
   Download,
   Terminal,
   Bell,
-  AlertOctagon,
-  UserCheck
+  UserCheck,
+  MessageSquareWarning,
+  PhoneCall,
+  Globe,
+  MessageCircle,
+  FileWarning,
+  Package,
+  BarChart3,
+  HeartPulse,
+  Settings,
+  LogOut,
+  Menu,
+  Eye,
+  Send,
+  ChevronRight,
+  Users,
+  Zap,
 } from 'lucide-react';
 import { apiService } from '../services/api';
+import { HolographicEarth } from '../components/soc/HolographicEarth';
+import { CyberLineChart, CyberDonutChart, CyberBarChart } from '../components/soc/CyberCharts';
 
 type AdminTab =
-  | 'overview'
+  | 'dashboard'
   | 'users'
   | 'devices'
-  | 'events'
-  | 'soc_feed'
-  | 'incidents'
   | 'threat_intel'
-  | 'alerts'
-  | 'models'
-  | 'diagnostics'
-  | 'audit'
-  | 'diagnostics_audit';
+  | 'sms_protection'
+  | 'call_protection'
+  | 'browser_protection'
+  | 'whatsapp_protection'
+  | 'complaints'
+  | 'notifications'
+  | 'apk_releases'
+  | 'analytics'
+  | 'system_health'
+  | 'incidents'
+  | 'audit_logs'
+  | 'settings';
 
 interface AdminPageProps {
   onNavigateToPublic?: (tab?: string) => void;
 }
 
-export const AdminPage: React.FC<AdminPageProps> = ({ onNavigateToPublic }) => {
-  const [adminKey, setAdminKey] = useState<string>(() => {
-    return sessionStorage.getItem('cyber_raksha_admin_key') || '';
-  });
+const SIDEBAR_ITEMS: { id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'dashboard', label: 'Dashboard', icon: Activity },
+  { id: 'users', label: 'Users', icon: Users },
+  { id: 'devices', label: 'Devices', icon: Smartphone },
+  { id: 'threat_intel', label: 'Threat Intelligence', icon: Terminal },
+  { id: 'sms_protection', label: 'SMS Protection', icon: MessageSquareWarning },
+  { id: 'call_protection', label: 'Call Protection', icon: PhoneCall },
+  { id: 'browser_protection', label: 'Browser Protection', icon: Globe },
+  { id: 'whatsapp_protection', label: 'WhatsApp Protection', icon: MessageCircle },
+  { id: 'complaints', label: 'Complaints', icon: FileWarning },
+  { id: 'notifications', label: 'Notifications', icon: Bell },
+  { id: 'apk_releases', label: 'APK Releases', icon: Package },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { id: 'system_health', label: 'System Health', icon: HeartPulse },
+  { id: 'incidents', label: 'Incident Management', icon: ShieldAlert },
+  { id: 'audit_logs', label: 'Audit Logs', icon: Database },
+  { id: 'settings', label: 'Settings', icon: Settings },
+];
+
+const SEVERITY_BADGE: Record<string, string> = {
+  CRITICAL: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+  HIGH: 'bg-orange-500/20 text-orange-300 border-orange-500/40',
+  MEDIUM: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+  LOW: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
+  INFO: 'bg-slate-700/40 text-slate-300 border-slate-600/40',
+  SAFE: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+};
+
+export const AdminPage: React.FC<AdminPageProps> = () => {
+  const [adminKey, setAdminKey] = useState<string>(() => sessionStorage.getItem('cyber_raksha_admin_key') || '');
+  const [adminIdentity, setAdminIdentity] = useState<string>('Super Admin');
   const [inputKey, setInputKey] = useState<string>('');
   const [inputUsername, setInputUsername] = useState<string>('admin');
   const [inputPassword, setInputPassword] = useState<string>('');
@@ -56,34 +102,107 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigateToPublic }) => {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [backendOnline, setBackendOnline] = useState<boolean>(true);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
 
-  // Overview data
+  const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Global Search
+  const [globalQuery, setGlobalQuery] = useState<string>('');
+  const [globalResults, setGlobalResults] = useState<any | null>(null);
+  const [searchingGlobal, setSearchingGlobal] = useState<boolean>(false);
+
+  // Overview
   const [overview, setOverview] = useState<any>(null);
+  const [growthMode, setGrowthMode] = useState<'registrations' | 'total_users'>('registrations');
 
-  // Tab Data States
+  // Users
   const [users, setUsers] = useState<any[]>([]);
+  const [usersTotal, setUsersTotal] = useState<number>(0);
   const [userSearch, setUserSearch] = useState<string>('');
-  const [userRoleFilter, setUserRoleFilter] = useState<string>('');
+  const [userStatusFilter, setUserStatusFilter] = useState<string>('');
+  const [userSortBy, setUserSortBy] = useState<string>('created_at');
+  const [userPage, setUserPage] = useState<number>(1);
+  const [selectedUserDetail, setSelectedUserDetail] = useState<any | null>(null);
 
+  // Devices
   const [devices, setDevices] = useState<any[]>([]);
+  const [devicesTotal, setDevicesTotal] = useState<number>(0);
+  const [deviceSearch, setDeviceSearch] = useState<string>('');
   const [deviceStatusFilter, setDeviceStatusFilter] = useState<string>('');
-  const [selectedDeviceActivity, setSelectedDeviceActivity] = useState<{ deviceId: string; activities: any[] } | null>(null);
+  const [selectedDeviceActivity, setSelectedDeviceActivity] = useState<{ deviceId: string; deviceName?: string; events: any[] } | null>(null);
 
-  const [events, setEvents] = useState<any[]>([]);
-  const [eventSeverityFilter, setEventSeverityFilter] = useState<string>('');
-  const [eventComponentFilter, setEventComponentFilter] = useState<string>('');
-  const [selectedEventDetail, setSelectedEventDetail] = useState<any | null>(null);
+  // Threat Intel
+  const [threatIndicators, setThreatIndicators] = useState<any[]>([]);
+  const [feedHealth, setFeedHealth] = useState<any>(null);
+  const [showAddIndicator, setShowAddIndicator] = useState<boolean>(false);
+  const [newIndicatorForm, setNewIndicatorForm] = useState({
+    indicator_type: 'URL',
+    indicator_value: '',
+    threat_type: 'PHISHING',
+    confidence: 0.95,
+  });
 
-  // Real-time SOC Feed State
-  const [liveStreamEvents, setLiveStreamEvents] = useState<any[]>([]);
-  const [streamConnected, setStreamConnected] = useState<boolean>(false);
-  const [isStreamPaused, setIsStreamPaused] = useState<boolean>(false);
-  const streamUnsubscribeRef = useRef<(() => void) | null>(null);
+  // Protection Modules
+  const [smsData, setSmsData] = useState<any>(null);
+  const [callsData, setCallsData] = useState<any>(null);
+  const [browserData, setBrowserData] = useState<any>(null);
+  const [whatsappData, setWhatsappData] = useState<any>(null);
 
-  // Incidents State
+  // Complaints
+  const [complaints, setComplaints] = useState<any[]>([]);
+  const [complaintsTotal, setComplaintsTotal] = useState<number>(0);
+  const [complaintSearch, setComplaintSearch] = useState<string>('');
+  const [complaintStatusFilter, setComplaintStatusFilter] = useState<string>('');
+  const [selectedComplaint, setSelectedComplaint] = useState<any | null>(null);
+  const [complaintUpdateForm, setComplaintUpdateForm] = useState({
+    status: 'UNDER_REVIEW',
+    assigned_admin: '',
+    official_notes: '',
+    resolution_details: '',
+  });
+
+  // Notifications & Alerts
+  const [notificationsList, setNotificationsList] = useState<any[]>([]);
+  const [alerts, setAlerts] = useState<any[]>([]);
+  const [notifForm, setNotifForm] = useState({
+    title: '',
+    message: '',
+    severity: 'INFO',
+    category: 'ANNOUNCEMENT',
+    target_device_id: '',
+    recommended_action: '',
+  });
+
+  // APK Releases
+  const [apkReleases, setApkReleases] = useState<any[]>([]);
+  const [showCreateApk, setShowCreateApk] = useState<boolean>(false);
+  const [apkForm, setApkForm] = useState({
+    version_name: '',
+    version_code: 1,
+    release_notes: '',
+    download_url: '',
+    sha256_checksum: '',
+    file_size_mb: 18.5,
+    status: 'ACTIVE',
+    is_mandatory_update: false,
+  });
+
+  // Analytics
+  const [analyticsDays, setAnalyticsDays] = useState<number>(14);
+  const [analyticsData, setAnalyticsData] = useState<any>(null);
+
+  // System Health & AI Models
+  const [healthSubTab, setHealthSubTab] = useState<'health' | 'models' | 'diagnostics'>('health');
+  const [diagnostics, setDiagnostics] = useState<any>(null);
+  const [modelsData, setModelsData] = useState<any>(null);
+
+  // Incidents, Security Events & Live SOC Feed
+  const [incidentSubTab, setIncidentSubTab] = useState<'incidents' | 'events' | 'live_feed'>('incidents');
   const [incidents, setIncidents] = useState<any[]>([]);
-  const [incidentStatusFilter, setIncidentStatusFilter] = useState<string>('');
+  const [incidentStatusFilter] = useState<string>('');
+  const [showCreateIncident, setShowCreateIncident] = useState<boolean>(false);
   const [newIncidentForm, setNewIncidentForm] = useState({
     title: '',
     category: 'PHISHING',
@@ -91,151 +210,209 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigateToPublic }) => {
     summary: '',
     target_or_indicator: '',
   });
-  const [showCreateIncident, setShowCreateIncident] = useState<boolean>(false);
+  const [events, setEvents] = useState<any[]>([]);
+  const [eventSeverityFilter] = useState<string>('');
+  const [selectedEventDetail, setSelectedEventDetail] = useState<any | null>(null);
+  const [liveStreamEvents, setLiveStreamEvents] = useState<any[]>([]);
+  const [streamConnected, setStreamConnected] = useState<boolean>(false);
+  const [isStreamPaused, setIsStreamPaused] = useState<boolean>(false);
+  const streamUnsubRef = useRef<(() => void) | null>(null);
 
-  // Threat Intel State
-  const [threatIndicators, setThreatIndicators] = useState<any[]>([]);
-  const [callerReputations, setCallerReputations] = useState<any[]>([]);
-  const [newIndicatorForm, setNewIndicatorForm] = useState({
-    indicator_type: 'URL',
-    indicator_value: '',
-    threat_type: 'PHISHING',
-    severity: 'HIGH',
-    confidence: 0.95,
-  });
-  const [showAddIndicator, setShowAddIndicator] = useState<boolean>(false);
-
-  // Alerts State
-  const [alerts, setAlerts] = useState<any[]>([]);
-
-  // AI Models State
-  const [modelsData, setModelsData] = useState<any>(null);
-
-  // Diagnostics & Audit State
-  const [diagnostics, setDiagnostics] = useState<any>(null);
+  // Audit Logs
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
 
-  // Feedback Notification
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  // Settings
+  const [settingsData, setSettingsData] = useState<Record<string, string>>({});
+  const [featureFlags, setFeatureFlags] = useState<Record<string, boolean>>({});
+  const [passwordForm, setPasswordForm] = useState({ current_password: '', new_password: '' });
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 4000);
   };
 
-  const loadCurrentTabData = useCallback(async (tab: AdminTab, key: string) => {
+  const loadTabData = useCallback(async (tab: AdminTab, key: string) => {
     if (!key) return;
     try {
-      if (tab === 'overview') {
-        const res = await apiService.getAdminOverview(key);
-        if (res.data) setOverview(res.data);
+      if (tab === 'dashboard') {
+        const [ovRes, alertRes] = await Promise.all([
+          apiService.getAdminOverview(key),
+          apiService.getAdminAlerts(key),
+        ]);
+        setBackendOnline(ovRes.isOnline);
+        if (ovRes.data) setOverview(ovRes.data);
+        if (alertRes.data?.alerts) setAlerts(alertRes.data.alerts);
       } else if (tab === 'users') {
         const res = await apiService.getAdminUsers(key, {
           search: userSearch || undefined,
-          role: userRoleFilter || undefined,
+          is_active: userStatusFilter === '' ? undefined : userStatusFilter === 'active',
+          sort_by: userSortBy,
+          page: userPage,
+          limit: 20,
         });
-        if (res.data?.users) setUsers(res.data.users);
+        if (res.data) {
+          setUsers(res.data.users || []);
+          setUsersTotal(res.data.total || 0);
+        }
       } else if (tab === 'devices') {
         const res = await apiService.getAdminDevices(key, {
+          search: deviceSearch || undefined,
           status: deviceStatusFilter || undefined,
-        });
-        if (res.data?.devices) setDevices(res.data.devices);
-      } else if (tab === 'events') {
-        const res = await apiService.getAdminSecurityEvents(key, {
-          severity: eventSeverityFilter || undefined,
-          component: eventComponentFilter || undefined,
           limit: 50,
         });
-        if (res.data?.events) setEvents(res.data.events);
-      } else if (tab === 'incidents') {
-        const res = await apiService.getAdminIncidents(key, {
-          status: incidentStatusFilter || undefined,
-          limit: 50,
-        });
-        if (res.data?.incidents) setIncidents(res.data.incidents);
+        if (res.data) {
+          setDevices(res.data.devices || []);
+          setDevicesTotal(res.data.total || 0);
+        }
       } else if (tab === 'threat_intel') {
         const res = await apiService.getAdminThreatIntelligence(key, { limit: 100 });
-        if (res.data?.indicators) setThreatIndicators(res.data.indicators);
-        if (res.data?.phone_reputations) setCallerReputations(res.data.phone_reputations);
-      } else if (tab === 'alerts') {
-        const res = await apiService.getAdminAlerts(key);
-        if (res.data?.alerts) setAlerts(res.data.alerts);
-      } else if (tab === 'models') {
-        const res = await apiService.getAdminModels(key);
-        if (res.data) setModelsData(res.data);
-      } else if (tab === 'diagnostics') {
-        const diagRes = await apiService.getAdminDiagnostics(key);
-        if (diagRes.data) setDiagnostics(diagRes.data);
-      } else if (tab === 'audit') {
-        const auditRes = await apiService.getAdminAuditLogs(key, 100);
-        if (auditRes.data?.audit_logs) setAuditLogs(auditRes.data.audit_logs);
-      } else if (tab === 'diagnostics_audit') {
-        const [diagRes, auditRes] = await Promise.all([
+        if (res.data) {
+          setThreatIndicators(res.data.indicators || []);
+          setFeedHealth(res.data.feed_health || null);
+        }
+      } else if (tab === 'sms_protection') {
+        const res = await apiService.getAdminProtectionSms(key, 50);
+        if (res.data) setSmsData(res.data);
+      } else if (tab === 'call_protection') {
+        const res = await apiService.getAdminProtectionCalls(key, 50);
+        if (res.data) setCallsData(res.data);
+      } else if (tab === 'browser_protection') {
+        const res = await apiService.getAdminProtectionBrowser(key, 50);
+        if (res.data) setBrowserData(res.data);
+      } else if (tab === 'whatsapp_protection') {
+        const res = await apiService.getAdminProtectionWhatsapp(key, 50);
+        if (res.data) setWhatsappData(res.data);
+      } else if (tab === 'complaints') {
+        const res = await apiService.getAdminComplaints(key, {
+          search: complaintSearch || undefined,
+          status: complaintStatusFilter || undefined,
+          limit: 50,
+        });
+        if (res.data) {
+          setComplaints(res.data.complaints || []);
+          setComplaintsTotal(res.data.total || 0);
+        }
+      } else if (tab === 'notifications') {
+        const [notifRes, alertRes] = await Promise.all([
+          apiService.getAdminNotifications(key, 50),
+          apiService.getAdminAlerts(key),
+        ]);
+        if (notifRes.data?.notifications) setNotificationsList(notifRes.data.notifications);
+        if (alertRes.data?.alerts) setAlerts(alertRes.data.alerts);
+      } else if (tab === 'apk_releases') {
+        const res = await apiService.getAdminApkReleases(key);
+        if (res.data?.releases) setApkReleases(res.data.releases);
+      } else if (tab === 'analytics') {
+        const res = await apiService.getAdminAnalytics(key, analyticsDays);
+        if (res.data) setAnalyticsData(res.data);
+      } else if (tab === 'system_health') {
+        const [diagRes, modRes] = await Promise.all([
           apiService.getAdminDiagnostics(key),
-          apiService.getAdminAuditLogs(key, 50),
+          apiService.getAdminModels(key),
         ]);
         if (diagRes.data) setDiagnostics(diagRes.data);
-        if (auditRes.data?.audit_logs) setAuditLogs(auditRes.data.audit_logs);
+        if (modRes.data) setModelsData(modRes.data);
+      } else if (tab === 'incidents') {
+        const [incRes, evRes] = await Promise.all([
+          apiService.getAdminIncidents(key, { status: incidentStatusFilter || undefined, limit: 50 }),
+          apiService.getAdminSecurityEvents(key, { severity: eventSeverityFilter || undefined, limit: 50 }),
+        ]);
+        if (incRes.data?.incidents) setIncidents(incRes.data.incidents);
+        if (evRes.data?.events) setEvents(evRes.data.events);
+      } else if (tab === 'audit_logs') {
+        const res = await apiService.getAdminAuditLogs(key, 100);
+        if (res.data) setAuditLogs(res.data.logs || res.data.audit_logs || []);
+      } else if (tab === 'settings') {
+        const res = await apiService.getAdminSettings(key);
+        if (res.data) {
+          setSettingsData(res.data.settings || {});
+          setFeatureFlags(res.data.feature_flags || {});
+        }
       }
-    } catch (e: any) {
+    } catch (e) {
       console.error('Failed loading tab data:', e);
     }
-  }, [userSearch, userRoleFilter, deviceStatusFilter, eventSeverityFilter, eventComponentFilter, incidentStatusFilter]);
+  }, [
+    userSearch, userStatusFilter, userSortBy, userPage,
+    deviceSearch, deviceStatusFilter,
+    complaintSearch, complaintStatusFilter,
+    analyticsDays, incidentStatusFilter, eventSeverityFilter,
+  ]);
 
   const verifyAndInitialize = useCallback(async (key: string) => {
     setLoading(true);
     setAuthError(null);
     try {
       const verifyRes = await apiService.adminVerify(key);
-      if (verifyRes.error) {
+      setBackendOnline(verifyRes.isOnline);
+      if (verifyRes.error || !verifyRes.data) {
         setIsAuthenticated(false);
-        setAuthError(verifyRes.error);
+        setAuthError(verifyRes.error || 'Authentication failed');
+        sessionStorage.removeItem('cyber_raksha_admin_key');
         setLoading(false);
         return;
       }
-
       setIsAuthenticated(true);
+      setAdminIdentity(verifyRes.data.admin_id || 'Super Admin');
       sessionStorage.setItem('cyber_raksha_admin_key', key);
-      loadCurrentTabData(activeTab, key);
+      loadTabData(activeTab, key);
     } catch (err: any) {
       setIsAuthenticated(false);
       setAuthError(err.message || 'Authentication error');
     } finally {
       setLoading(false);
     }
-  }, [activeTab, loadCurrentTabData]);
+  }, [activeTab, loadTabData]);
 
   useEffect(() => {
-    if (adminKey) {
+    if (adminKey && !isAuthenticated) {
       verifyAndInitialize(adminKey);
     }
-  }, [adminKey, verifyAndInitialize]);
+  }, [adminKey, isAuthenticated, verifyAndInitialize]);
 
   useEffect(() => {
     if (isAuthenticated && adminKey) {
-      loadCurrentTabData(activeTab, adminKey);
+      loadTabData(activeTab, adminKey);
     }
-  }, [activeTab, isAuthenticated, adminKey, loadCurrentTabData]);
+  }, [activeTab, isAuthenticated, adminKey, loadTabData]);
 
-  // Connect SSE feed when on soc_feed tab
+  // Real-Time SSE Stream when authenticated (especially for Dashboard & Live Feed)
   useEffect(() => {
-    if (isAuthenticated && adminKey && activeTab === 'soc_feed') {
-      setStreamConnected(true);
-      const unsub = apiService.subscribeAdminStream(adminKey, (eventData) => {
+    if (!isAuthenticated || !adminKey) return;
+    const unsub = apiService.subscribeAdminStream(
+      adminKey,
+      (eventData) => {
         if (!isStreamPaused) {
-          setLiveStreamEvents((prev) => [eventData, ...prev.slice(0, 99)]);
+          setLiveStreamEvents((prev) => {
+            const idKey = eventData.id || eventData.event_id || JSON.stringify(eventData);
+            if (prev.some((p) => (p.id || p.event_id || JSON.stringify(p)) === idKey)) return prev;
+            return [eventData, ...prev.slice(0, 99)];
+          });
         }
-      });
-      streamUnsubscribeRef.current = unsub;
-      return () => {
-        if (streamUnsubscribeRef.current) {
-          streamUnsubscribeRef.current();
-          streamUnsubscribeRef.current = null;
-        }
-        setStreamConnected(false);
-      };
+      },
+      (connected) => setStreamConnected(connected)
+    );
+    streamUnsubRef.current = unsub;
+    return () => {
+      unsub();
+      setStreamConnected(false);
+    };
+  }, [isAuthenticated, adminKey, isStreamPaused]);
+
+  // Global Search handler
+  useEffect(() => {
+    if (!isAuthenticated || !adminKey || globalQuery.trim().length < 2) {
+      setGlobalResults(null);
+      return;
     }
-  }, [isAuthenticated, adminKey, activeTab, isStreamPaused]);
+    const t = setTimeout(async () => {
+      setSearchingGlobal(true);
+      const res = await apiService.adminGlobalSearch(adminKey, globalQuery.trim());
+      if (res.data) setGlobalResults(res.data);
+      setSearchingGlobal(false);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [globalQuery, isAuthenticated, adminKey]);
 
   const handleKeyLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -264,158 +441,232 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigateToPublic }) => {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    if (adminKey) {
+      await apiService.adminLogout(adminKey);
+    }
     sessionStorage.removeItem('cyber_raksha_admin_key');
     setAdminKey('');
+    setInputKey('');
+    setInputPassword('');
     setIsAuthenticated(false);
     setOverview(null);
+    setLiveStreamEvents([]);
   };
 
-  // User Actions
-  const handleToggleUserStatus = async (userId: number, currentStatus: boolean) => {
-    const res = await apiService.updateAdminUserStatus(adminKey, userId, !currentStatus);
+  // Action Handlers
+  const handleToggleUserStatus = async (userId: number, currentActive: boolean) => {
+    const res = await apiService.updateAdminUserStatus(adminKey, userId, !currentActive);
     if (res.data) {
-      showToast(`User ${res.data.username} status updated to ${!currentStatus ? 'ACTIVE' : 'SUSPENDED'}`);
-      loadCurrentTabData('users', adminKey);
-    } else {
-      showToast(`Failed: ${res.error}`);
+      showToast(res.data.message);
+      loadTabData('users', adminKey);
     }
   };
 
-  // Device Actions
-  const handleRevokeDevice = async (deviceId: string) => {
-    if (!window.confirm(`Revoke credentials for device ${deviceId}? This is immediate and irreversible.`)) return;
-    const res = await apiService.revokeAdminDevice(adminKey, deviceId);
+  const handleInspectUser = async (userId: number) => {
+    const res = await apiService.getAdminUserDetail(adminKey, userId);
+    if (res.data) setSelectedUserDetail(res.data);
+  };
+
+  const handleDeviceAction = async (deviceId: string, action: 'activate' | 'suspend' | 'revoke') => {
+    const res =
+      action === 'activate'
+        ? await apiService.activateAdminDevice(adminKey, deviceId)
+        : action === 'suspend'
+          ? await apiService.suspendAdminDevice(adminKey, deviceId)
+          : await apiService.revokeAdminDevice(adminKey, deviceId);
     if (res.data) {
-      showToast(`Device ${deviceId} revoked`);
-      loadCurrentTabData('devices', adminKey);
-    } else {
+      showToast(res.data.message || `Device ${action}d`);
+      loadTabData('devices', adminKey);
+    } else if (res.error) {
       showToast(`Error: ${res.error}`);
     }
   };
 
-  const handleSuspendDevice = async (deviceId: string) => {
-    const reason = window.prompt(`Suspension reason for device ${deviceId}:`, 'Suspected device compromise or behavioral anomaly');
-    if (reason === null) return;
-    const res = await apiService.suspendAdminDevice(adminKey, deviceId, reason);
+  const handleInspectDeviceActivity = async (deviceId: string) => {
+    const res = await apiService.getAdminDeviceActivity(adminKey, deviceId, 30);
     if (res.data) {
-      showToast(`Device ${deviceId} suspended`);
-      loadCurrentTabData('devices', adminKey);
-    } else {
-      showToast(`Error: ${res.error}`);
+      setSelectedDeviceActivity({
+        deviceId,
+        deviceName: res.data.device_name,
+        events: res.data.events || [],
+      });
     }
   };
 
-  const handleViewDeviceActivity = async (deviceId: string) => {
-    const res = await apiService.getAdminDeviceActivity(adminKey, deviceId, 25);
-    if (res.data?.activities) {
-      setSelectedDeviceActivity({ deviceId, activities: res.data.activities });
-    }
-  };
-
-  // Incident Actions
-  const handleCreateIncident = async (e: React.FormEvent) => {
+  const handleAddIndicator = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newIncidentForm.title || !newIncidentForm.summary) return;
-    const res = await apiService.createAdminIncident(adminKey, newIncidentForm);
-    if (res.data) {
-      showToast(`Incident #${res.data.incident_id} created`);
-      setShowCreateIncident(false);
-      setNewIncidentForm({ title: '', category: 'PHISHING', severity: 'HIGH', summary: '', target_or_indicator: '' });
-      loadCurrentTabData('incidents', adminKey);
-    } else {
-      showToast(`Error: ${res.error}`);
-    }
-  };
-
-  const handleUpdateIncidentStatus = async (incidentId: number, statusVal: string) => {
-    const notes = window.prompt(`Resolution / status change notes for Incident #${incidentId}:`, `Status updated to ${statusVal} by SOC Operator`);
-    if (notes === null) return;
-    const res = await apiService.updateAdminIncident(adminKey, incidentId, { status: statusVal, resolution_notes: notes });
-    if (res.data) {
-      showToast(`Incident #${incidentId} updated to ${statusVal}`);
-      loadCurrentTabData('incidents', adminKey);
-    } else {
-      showToast(`Error: ${res.error}`);
-    }
-  };
-
-  const handleExportIncidents = () => {
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(incidents, null, 2));
-    const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', `cyberraksha_incidents_${Date.now()}.json`);
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
-    showToast('Exported incidents to JSON file');
-  };
-
-  // Threat Intel Actions
-  const handleAddThreatIndicator = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newIndicatorForm.indicator_value) return;
     const res = await apiService.addAdminThreatIndicator(adminKey, newIndicatorForm);
     if (res.data) {
-      showToast(`Indicator '${newIndicatorForm.indicator_value}' registered`);
+      showToast(res.data.message || 'Indicator added');
       setShowAddIndicator(false);
-      setNewIndicatorForm({ indicator_type: 'URL', indicator_value: '', threat_type: 'PHISHING', severity: 'HIGH', confidence: 0.95 });
-      loadCurrentTabData('threat_intel', adminKey);
-    } else {
-      showToast(`Error: ${res.error}`);
+      setNewIndicatorForm({ indicator_type: 'URL', indicator_value: '', threat_type: 'PHISHING', confidence: 0.95 });
+      loadTabData('threat_intel', adminKey);
     }
   };
 
-  const handleDeleteThreatIndicator = async (id: number) => {
-    if (!window.confirm(`Deactivate threat indicator #${id}?`)) return;
+  const handleDeactivateIndicator = async (id: number) => {
     const res = await apiService.deleteAdminThreatIndicator(adminKey, id);
     if (res.data) {
-      showToast(`Threat indicator #${id} deactivated`);
-      loadCurrentTabData('threat_intel', adminKey);
-    } else {
+      showToast(res.data.message || 'Indicator deactivated');
+      loadTabData('threat_intel', adminKey);
+    }
+  };
+
+  const handleOpenComplaint = (c: any) => {
+    setSelectedComplaint(c);
+    setComplaintUpdateForm({
+      status: c.status || 'UNDER_REVIEW',
+      assigned_admin: c.assigned_admin || adminIdentity,
+      official_notes: c.official_notes || '',
+      resolution_details: c.resolution_details || '',
+    });
+  };
+
+  const handleUpdateComplaint = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedComplaint) return;
+    const res = await apiService.updateAdminComplaint(adminKey, selectedComplaint.complaint_id, complaintUpdateForm);
+    if (res.data) {
+      showToast(res.data.message || 'Complaint updated');
+      setSelectedComplaint(null);
+      loadTabData('complaints', adminKey);
+    }
+  };
+
+  const handleSendNotification = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await apiService.sendAdminNotification(adminKey, {
+      ...notifForm,
+      target_device_id: notifForm.target_device_id.trim() || null,
+    });
+    if (res.data) {
+      showToast('Notification dispatched & recorded.');
+      setNotifForm({ title: '', message: '', severity: 'INFO', category: 'ANNOUNCEMENT', target_device_id: '', recommended_action: '' });
+      loadTabData('notifications', adminKey);
+    }
+  };
+
+  const handleCreateApkRelease = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await apiService.createAdminApkRelease(adminKey, apkForm);
+    if (res.data) {
+      showToast(res.data.message || 'APK Release published');
+      setShowCreateApk(false);
+      setApkForm({
+        version_name: '',
+        version_code: apkForm.version_code + 1,
+        release_notes: '',
+        download_url: '',
+        sha256_checksum: '',
+        file_size_mb: 18.5,
+        status: 'ACTIVE',
+        is_mandatory_update: false,
+      });
+      loadTabData('apk_releases', adminKey);
+    } else if (res.error) {
       showToast(`Error: ${res.error}`);
     }
   };
 
-  // Alert Actions
-  const handleClearAlerts = async () => {
-    if (!window.confirm('Clear all active administrative alerts?')) return;
-    const res = await apiService.clearAlerts(adminKey);
+  const handleCreateIncident = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await apiService.createAdminIncident(adminKey, newIncidentForm);
     if (res.data) {
-      showToast('All administrative alerts acknowledged and cleared');
-      loadCurrentTabData('alerts', adminKey);
+      showToast('Incident created.');
+      setShowCreateIncident(false);
+      setNewIncidentForm({ title: '', category: 'PHISHING', severity: 'HIGH', summary: '', target_or_indicator: '' });
+      loadTabData('incidents', adminKey);
     }
   };
 
-  // Render Login Wall if not authenticated (Full Screen SOC Gate)
+  const handleUpdateIncidentStatus = async (incidentId: number, status: string) => {
+    const res = await apiService.updateAdminIncident(adminKey, incidentId, { status });
+    if (res.data) {
+      showToast(`Incident marked ${status}`);
+      loadTabData('incidents', adminKey);
+    }
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await apiService.updateAdminSettings(adminKey, settingsData);
+    if (res.data) showToast(res.data.message || 'Settings saved');
+  };
+
+  const handleToggleFeatureFlag = async (flag: string, currentVal: boolean) => {
+    const res = await apiService.updateFeatureFlag(adminKey, flag, !currentVal);
+    if (res.data) {
+      showToast(res.data.message);
+      loadTabData('settings', adminKey);
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await apiService.adminChangePassword(adminKey, passwordForm.current_password, passwordForm.new_password);
+    if (res.data) {
+      showToast(res.data.message);
+      setPasswordForm({ current_password: '', new_password: '' });
+    } else if (res.error) {
+      showToast(`Error: ${res.error}`);
+    }
+  };
+
+  const exportAnalyticsCsv = () => {
+    if (!analyticsData?.trends) return;
+    const rows = [['Date', 'Registrations', 'Threats'], ...analyticsData.trends.map((t: any) => [t.date, t.registrations, t.threats])];
+    const csv = rows.map((r) => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `cyber-raksha-analytics-${analyticsDays}d.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // =========================================================================
+  // UNAUTHENTICATED VIEW: PRIVATE SOC LOGIN WALL
+  // =========================================================================
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen w-full flex items-center justify-center px-4 py-12 bg-[#050811] cyber-grid relative">
-        <div className="w-full max-w-md bg-[#070D1E]/95 border border-[#1E2E5C] rounded-2xl p-8 shadow-[0_0_50px_rgba(0,240,255,0.15)] backdrop-blur-xl relative z-10">
-          <div className="flex flex-col items-center mb-6">
-            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-cyan-500/20 to-blue-600/30 border border-cyan-400/40 flex items-center justify-center shadow-[0_0_20px_rgba(0,240,255,0.3)] mb-4">
-              <ShieldAlert className="w-8 h-8 text-cyan-400" />
+      <div className="min-h-screen w-full bg-[#03060E] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-cyan-950/35 via-[#060B18] to-[#03060E] flex items-center justify-center p-4 relative overflow-hidden">
+        {/* Subtle Ambient Glows */}
+        <div className="absolute top-1/4 -left-24 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-1/4 -right-24 w-96 h-96 bg-violet-600/15 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="w-full max-w-md rounded-2xl border border-cyan-500/30 bg-[#0A1328]/80 backdrop-blur-xl p-8 shadow-[0_0_60px_rgba(0,240,255,0.14)] relative z-10">
+          <div className="flex flex-col items-center mb-7">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 border border-cyan-400/50 flex items-center justify-center mb-4 shadow-[0_0_25px_rgba(0,240,255,0.3)]">
+              <Shield className="w-8 h-8 text-cyan-300" />
             </div>
-            <h1 className="text-xl font-bold tracking-wider text-white uppercase cyber-glow-text text-center">
-              Cyber Raksha AI SOC
+            <h1 className="text-xl font-bold tracking-[0.2em] text-white uppercase">
+              CYBER RAKSHA AI
             </h1>
-            <p className="text-xs text-slate-400 font-mono tracking-widest mt-1 text-center">
-              PRIVATE SECURITY OPERATIONS CONTROL ROOM
+            <p className="text-[11px] font-mono text-cyan-400/90 mt-1 tracking-widest uppercase">
+              Private SOC Control Room
             </p>
+            <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-900/90 border border-slate-700/80 text-[10px] font-mono text-slate-400">
+              <Lock className="w-3 h-3 text-cyan-400" />
+              <span>RESTRICTED ADMINISTRATOR ACCESS</span>
+            </div>
           </div>
 
-          <div className="flex border-b border-slate-800 mb-6 text-xs font-mono">
+          <div className="flex border-b border-slate-800 mb-5 text-xs font-mono">
             <button
-              onClick={() => setLoginMode('key')}
-              className={`flex-1 py-2 text-center transition-colors border-b-2 ${
+              type="button"
+              onClick={() => { setLoginMode('key'); setAuthError(null); }}
+              className={`flex-1 py-2.5 text-center transition-colors border-b-2 cursor-pointer ${
                 loginMode === 'key' ? 'border-cyan-400 text-cyan-300 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-300'
               }`}
             >
               Master Secret Key
             </button>
             <button
-              onClick={() => setLoginMode('credentials')}
-              className={`flex-1 py-2 text-center transition-colors border-b-2 ${
+              type="button"
+              onClick={() => { setLoginMode('credentials'); setAuthError(null); }}
+              className={`flex-1 py-2.5 text-center transition-colors border-b-2 cursor-pointer ${
                 loginMode === 'credentials' ? 'border-cyan-400 text-cyan-300 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-300'
               }`}
             >
@@ -424,7 +675,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigateToPublic }) => {
           </div>
 
           {authError && (
-            <div className="mb-4 p-3 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs flex items-center gap-2">
+            <div className="mb-4 p-3 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs flex items-center gap-2 font-mono">
               <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
               <span>{authError}</span>
             </div>
@@ -442,7 +693,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigateToPublic }) => {
                     value={inputKey}
                     onChange={(e) => setInputKey(e.target.value)}
                     placeholder="Enter admin secret key"
-                    className="w-full px-4 py-2.5 bg-slate-900/80 border border-slate-700/80 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 font-mono"
+                    className="w-full px-4 py-2.5 bg-slate-950/90 border border-slate-700/80 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 font-mono"
                   />
                   <Lock className="w-4 h-4 text-slate-500 absolute right-3 top-3" />
                 </div>
@@ -450,7 +701,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigateToPublic }) => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 bg-cyan-500 hover:bg-cyan-400 text-black font-semibold rounded-lg text-sm transition-all shadow-[0_0_15px_rgba(0,240,255,0.4)] disabled:opacity-50 flex items-center justify-center gap-2 font-mono"
+                className="w-full py-2.5 bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-black font-bold rounded-lg text-sm transition-all shadow-[0_0_20px_rgba(0,240,255,0.35)] disabled:opacity-50 flex items-center justify-center gap-2 font-mono cursor-pointer"
               >
                 {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Unlock className="w-4 h-4" />}
                 <span>AUTHENTICATE OPERATOR</span>
@@ -464,7 +715,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigateToPublic }) => {
                   type="text"
                   value={inputUsername}
                   onChange={(e) => setInputUsername(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-slate-900/80 border border-slate-700/80 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 font-mono"
+                  className="w-full px-4 py-2.5 bg-slate-950/90 border border-slate-700/80 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 font-mono"
                 />
               </div>
               <div>
@@ -473,13 +724,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigateToPublic }) => {
                   type="password"
                   value={inputPassword}
                   onChange={(e) => setInputPassword(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-slate-900/80 border border-slate-700/80 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 font-mono"
+                  placeholder="Enter password"
+                  className="w-full px-4 py-2.5 bg-slate-950/90 border border-slate-700/80 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 font-mono"
                 />
               </div>
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 bg-cyan-500 hover:bg-cyan-400 text-black font-semibold rounded-lg text-sm transition-all shadow-[0_0_15px_rgba(0,240,255,0.4)] disabled:opacity-50 flex items-center justify-center gap-2 font-mono"
+                className="w-full py-2.5 bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-black font-bold rounded-lg text-sm transition-all shadow-[0_0_20px_rgba(0,240,255,0.35)] disabled:opacity-50 flex items-center justify-center gap-2 font-mono cursor-pointer"
               >
                 {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Unlock className="w-4 h-4" />}
                 <span>AUTHENTICATE OPERATOR</span>
@@ -487,974 +739,727 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigateToPublic }) => {
             </form>
           )}
 
-          <div className="mt-6 pt-4 border-t border-slate-800 text-center space-y-2">
-            <p className="text-[11px] text-slate-500">
-              Audit logging active. All administrative actions are recorded with IP, timestamp and caller identity.
+          <div className="mt-6 pt-4 border-t border-slate-800/80 text-center">
+            <p className="text-[11px] font-mono text-slate-500">
+              All administrative access attempts are audited with IP, timestamp, and caller identity.
             </p>
-            {onNavigateToPublic && (
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => onNavigateToPublic('landing')}
-                  className="text-[11px] font-mono text-slate-500 hover:text-cyan-400 transition-colors inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <span>&larr; Switch to Citizen Protection Portal</span>
-                </button>
-              </div>
-            )}
           </div>
         </div>
       </div>
     );
   }
 
-  // Authenticated Full-Screen SOC Control Room
+  // =========================================================================
+  // AUTHENTICATED VIEW: FUTURISTIC 16-SECTION CYBER SOC CONTROL ROOM
+  // =========================================================================
   return (
-    <div className="min-h-screen w-full bg-[#050811] text-slate-200 py-6 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen w-full bg-[#03060E] text-slate-200 flex relative overflow-x-hidden">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-lg bg-cyan-900/90 border border-cyan-400/60 text-cyan-200 text-sm shadow-[0_0_20px_rgba(0,240,255,0.3)] backdrop-blur-md flex items-center gap-2">
-          <CheckCircle className="w-4 h-4 text-cyan-400" />
+        <div className="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl bg-[#0B1733]/95 border border-cyan-400/60 text-cyan-200 text-xs font-mono shadow-[0_0_25px_rgba(0,240,255,0.3)] backdrop-blur-md flex items-center gap-2">
+          <CheckCircle className="w-4 h-4 text-cyan-400 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Top Header Bar */}
-      <div className="max-w-7xl mx-auto mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center shadow-[0_0_15px_rgba(0,240,255,0.25)]">
-            <ShieldAlert className="w-6 h-6 text-cyan-400" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold tracking-wider text-white uppercase cyber-glow-text">
-                SOC Control Room
-              </h1>
-              <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-mono">
-                LIVE
-              </span>
+      {/* Mobile Sidebar Backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* LEFT GLOWING SIDEBAR */}
+      <aside
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 shrink-0 bg-[#060C1C]/95 backdrop-blur-xl border-r border-cyan-500/20 flex flex-col transition-transform duration-200 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
+      >
+        {/* Sidebar Brand */}
+        <div className="p-5 border-b border-cyan-500/20 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500/25 to-violet-500/25 border border-cyan-400/50 flex items-center justify-center shadow-[0_0_15px_rgba(0,240,255,0.25)]">
+              <Shield className="w-5 h-5 text-cyan-300" />
             </div>
-            <p className="text-xs text-slate-400 font-mono">
-              Cyber Raksha AI Security Operations Center • Operator Authenticated
-            </p>
+            <div>
+              <div className="text-sm font-bold tracking-wider text-white">CYBER RAKSHA</div>
+              <div className="text-[10px] font-mono text-cyan-400 tracking-widest">AI SOC v1.0</div>
+            </div>
           </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {onNavigateToPublic && (
-            <button
-              onClick={() => onNavigateToPublic('landing')}
-              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300 hover:text-white border border-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer"
-              title="Open Public Citizen Protection Portal"
-            >
-              <span>Citizen Portal &rarr;</span>
-            </button>
-          )}
-          <button
-            onClick={() => loadCurrentTabData(activeTab, adminKey)}
-            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-cyan-300 border border-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>SYNC DATA</span>
-          </button>
-          <button
-            onClick={handleLogout}
-            className="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-xs font-mono text-rose-300 border border-rose-500/40 flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Lock className="w-3.5 h-3.5" />
-            <span>TERMINATE SESSION</span>
+          <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-slate-400 hover:text-white">
+            <X className="w-5 h-5" />
           </button>
         </div>
-      </div>
 
-      {/* SOC Navigation Tabs */}
-      <div className="max-w-7xl mx-auto mb-6 overflow-x-auto pb-1 scrollbar-thin">
-        <div className="flex items-center space-x-1 border-b border-slate-800/80 min-w-max">
-          {[
-            { id: 'overview', label: 'Command Centre', icon: Activity },
-            { id: 'users', label: 'User Management', icon: UserCheck },
-            { id: 'devices', label: 'Device Management', icon: Smartphone },
-            { id: 'events', label: 'Security Events', icon: Layers },
-            { id: 'soc_feed', label: 'Live SOC Feed', icon: Radio },
-            { id: 'incidents', label: 'Incident Management', icon: ShieldAlert },
-            { id: 'threat_intel', label: 'Threat Intelligence', icon: Terminal },
-            { id: 'alerts', label: 'Alert Centre', icon: Bell },
-            { id: 'models', label: 'AI Model Monitoring', icon: Cpu },
-            { id: 'diagnostics', label: 'System Diagnostics', icon: Server },
-            { id: 'audit', label: 'Audit Logs', icon: Database },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
+        {/* Navigation Links */}
+        <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-1 scrollbar-thin">
+          {SIDEBAR_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
             return (
               <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as AdminTab)}
-                className={`px-3.5 py-2.5 rounded-t-lg text-xs font-mono font-medium flex items-center space-x-2 transition-all border-b-2 ${
-                  isActive
-                    ? 'bg-cyan-500/10 text-cyan-300 border-cyan-400 shadow-[0_-2px_10px_rgba(0,240,255,0.15)]'
-                    : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+                key={item.id}
+                onClick={() => {
+                  setActiveTab(item.id);
+                  setSidebarOpen(false);
+                }}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-mono transition-all cursor-pointer ${
+                  active
+                    ? 'bg-gradient-to-r from-cyan-500/20 via-blue-500/15 to-violet-500/10 text-cyan-300 border border-cyan-400/40 shadow-[0_0_15px_rgba(0,240,255,0.15)]'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/40 border border-transparent'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{tab.label}</span>
+                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-cyan-300' : 'text-slate-500'}`} />
+                <span className="truncate">{item.label}</span>
               </button>
             );
           })}
+        </nav>
+
+        {/* Sidebar Footer */}
+        <div className="p-4 border-t border-cyan-500/20 text-[10px] font-mono text-slate-500 space-y-1">
+          <div className="flex items-center justify-between">
+            <span>SSE STREAM</span>
+            <span className={streamConnected ? 'text-emerald-400' : 'text-amber-400'}>
+              {streamConnected ? 'CONNECTED' : 'STANDBY'}
+            </span>
+          </div>
+          <div className="truncate text-slate-400">Operator: {adminIdentity}</div>
         </div>
-      </div>
+      </aside>
 
-      {/* Main Tab View Container */}
-      <div className="max-w-7xl mx-auto">
-        {/* TAB 1: OVERVIEW */}
-        {activeTab === 'overview' && (
-          <div className="space-y-6">
-            {/* Top Metric Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
-                <span className="text-[11px] font-mono text-slate-400 block mb-1">TOTAL CITIZENS</span>
-                <span className="text-2xl font-bold text-white font-mono">{overview?.users?.total ?? '—'}</span>
-                <span className="text-[10px] text-emerald-400 font-mono block mt-1">
-                  Active: {overview?.users?.active ?? '—'}
-                </span>
-              </div>
-              <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
-                <span className="text-[11px] font-mono text-slate-400 block mb-1">REGISTERED DEVICES</span>
-                <span className="text-2xl font-bold text-cyan-400 font-mono">{overview?.devices?.total_registered ?? '—'}</span>
-                <span className="text-[10px] text-slate-400 font-mono block mt-1">
-                  Active: {overview?.devices?.active ?? 0} • Revoked: {overview?.devices?.revoked ?? 0}
-                </span>
-              </div>
-              <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
-                <span className="text-[11px] font-mono text-slate-400 block mb-1">SECURITY EVENTS TODAY</span>
-                <span className="text-2xl font-bold text-amber-400 font-mono">{overview?.events?.today ?? '—'}</span>
-                <span className="text-[10px] text-rose-400 font-mono block mt-1">
-                  Critical: {overview?.events?.critical ?? 0} • High: {overview?.events?.high ?? 0}
-                </span>
-              </div>
-              <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
-                <span className="text-[11px] font-mono text-slate-400 block mb-1">ACTIVE INCIDENTS</span>
-                <span className="text-2xl font-bold text-rose-400 font-mono">{overview?.incidents?.active ?? '—'}</span>
-                <span className="text-[10px] text-slate-400 font-mono block mt-1">
-                  Critical: {overview?.incidents?.critical ?? 0} • Resolved: {overview?.incidents?.resolved ?? 0}
-                </span>
-              </div>
-            </div>
-
-            {/* Health & Threat Intel Summary */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="p-5 rounded-xl bg-slate-900/60 border border-slate-800">
-                <h3 className="text-sm font-bold font-mono text-slate-200 mb-3 flex items-center gap-2">
-                  <Server className="w-4 h-4 text-cyan-400" />
-                  <span>OPERATIONAL SUBSYSTEM HEALTH</span>
-                </h3>
-                <div className="space-y-2 text-xs font-mono">
-                  <div className="flex justify-between py-1.5 border-b border-slate-800">
-                    <span className="text-slate-400">Database Engine</span>
-                    <span className="text-emerald-400 font-semibold">{overview?.subsystems?.database?.status ?? 'CONNECTED'}</span>
-                  </div>
-                  <div className="flex justify-between py-1.5 border-b border-slate-800">
-                    <span className="text-slate-400">Database Latency</span>
-                    <span className="text-slate-200">{overview?.subsystems?.database?.latency_ms ?? '0.4'} ms</span>
-                  </div>
-                  <div className="flex justify-between py-1.5 border-b border-slate-800">
-                    <span className="text-slate-400">AI Inference Engine</span>
-                    <span className="text-emerald-400 font-semibold">{overview?.subsystems?.ai_engine?.status ?? 'OPERATIONAL'}</span>
-                  </div>
-                  <div className="flex justify-between py-1.5 border-b border-slate-800">
-                    <span className="text-slate-400">Platform Uptime</span>
-                    <span className="text-slate-200">{overview?.performance?.uptime_seconds ? `${Math.floor(overview.performance.uptime_seconds)}s` : 'Active'}</span>
-                  </div>
-                  <div className="flex justify-between py-1.5">
-                    <span className="text-slate-400">HTTP Error Rate</span>
-                    <span className="text-slate-200">{overview?.performance?.error_rate_percent ?? 0}%</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-5 rounded-xl bg-slate-900/60 border border-slate-800">
-                <h3 className="text-sm font-bold font-mono text-slate-200 mb-3 flex items-center gap-2">
-                  <Terminal className="w-4 h-4 text-amber-400" />
-                  <span>THREAT INTELLIGENCE REPOSITORY</span>
-                </h3>
-                <div className="space-y-2 text-xs font-mono">
-                  <div className="flex justify-between py-1.5 border-b border-slate-800">
-                    <span className="text-slate-400">Active Threat Indicators (IOCs)</span>
-                    <span className="text-amber-400 font-semibold">{overview?.threat_intelligence?.active_indicators ?? 0}</span>
-                  </div>
-                  <div className="flex justify-between py-1.5 border-b border-slate-800">
-                    <span className="text-slate-400">Phone Reputation Records</span>
-                    <span className="text-slate-200">{overview?.threat_intelligence?.phone_reputation_entries ?? 0}</span>
-                  </div>
-                  <div className="flex justify-between py-1.5 border-b border-slate-800">
-                    <span className="text-slate-400">Last Authoritative Feed Sync</span>
-                    <span className="text-slate-200">{overview?.threat_intelligence?.last_sync ? new Date(overview.threat_intelligence.last_sync).toLocaleString() : 'Recent'}</span>
-                  </div>
-                  <div className="flex justify-between py-1.5">
-                    <span className="text-slate-400">Primary Feed Sources</span>
-                    <span className="text-cyan-400">URLhaus, CERT-In, Community</span>
-                  </div>
-                </div>
-              </div>
+      {/* MAIN CONTENT SHELL */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* TOP NAVIGATION BAR */}
+        <header className="sticky top-0 z-30 bg-[#060C1C]/85 backdrop-blur-xl border-b border-cyan-500/20 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden p-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-300"
+              aria-label="Open Navigation"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-2">
+              <span className={`w-2.5 h-2.5 rounded-full ${backendOnline ? 'bg-emerald-400 shadow-[0_0_8px_#34D399]' : 'bg-rose-500'}`} />
+              <span className="text-xs font-mono font-semibold text-white">
+                {backendOnline ? 'LIVE SYSTEM ONLINE' : 'BACKEND OFFLINE'}
+              </span>
             </div>
           </div>
-        )}
 
-        {/* TAB 2: USERS */}
-        {activeTab === 'users' && (
-          <div className="space-y-4">
-            <div className="flex flex-col md:flex-row gap-3 items-center justify-between">
-              <div className="relative w-full md:w-80">
-                <input
-                  type="text"
-                  placeholder="Search by username or email..."
-                  value={userSearch}
-                  onChange={(e) => setUserSearch(e.target.value)}
-                  className="w-full px-3.5 py-2 pl-9 bg-slate-900 border border-slate-800 rounded-lg text-xs font-mono text-white focus:outline-none focus:border-cyan-400"
-                />
-                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5" />
-              </div>
-              <div className="flex gap-2">
-                <select
-                  value={userRoleFilter}
-                  onChange={(e) => setUserRoleFilter(e.target.value)}
-                  className="px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs font-mono text-slate-300 focus:outline-none focus:border-cyan-400"
-                >
-                  <option value="">All Roles</option>
-                  <option value="citizen">Citizen</option>
-                  <option value="police">Police</option>
-                  <option value="admin">Admin</option>
-                </select>
-                <button
-                  onClick={() => loadCurrentTabData('users', adminKey)}
-                  className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-mono text-cyan-300 rounded-lg border border-slate-700"
-                >
-                  Filter
-                </button>
-              </div>
-            </div>
-
-            <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60">
-              <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
-                  <tr>
-                    <th className="p-3">User ID</th>
-                    <th className="p-3">Username</th>
-                    <th className="p-3">Masked Email</th>
-                    <th className="p-3">Mobile</th>
-                    <th className="p-3">Role</th>
-                    <th className="p-3">Devices</th>
-                    <th className="p-3">Status</th>
-                    <th className="p-3">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {users.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="p-4 text-center text-slate-500">
-                        No registered users found in database.
-                      </td>
-                    </tr>
-                  ) : (
-                    users.map((u) => (
-                      <tr key={u.id} className="hover:bg-slate-800/30">
-                        <td className="p-3 text-slate-400">#{u.id}</td>
-                        <td className="p-3 font-semibold text-white">{u.username}</td>
-                        <td className="p-3 text-slate-300">{u.email_masked}</td>
-                        <td className="p-3 text-slate-300">{u.mobile_number_masked || '—'}</td>
-                        <td className="p-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] ${
-                            u.role === 'admin' ? 'bg-purple-500/20 text-purple-300' : 'bg-slate-800 text-slate-300'
-                          }`}>
-                            {u.role}
-                          </span>
-                        </td>
-                        <td className="p-3 text-cyan-400">{u.device_count}</td>
-                        <td className="p-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] ${
-                            u.is_active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'
-                          }`}>
-                            {u.is_active ? 'ACTIVE' : 'SUSPENDED'}
-                          </span>
-                        </td>
-                        <td className="p-3">
-                          <button
-                            onClick={() => handleToggleUserStatus(u.id, u.is_active)}
-                            className={`px-2 py-1 rounded text-[10px] transition-colors border ${
-                              u.is_active
-                                ? 'bg-rose-500/10 text-rose-400 border-rose-500/30 hover:bg-rose-500/20'
-                                : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
-                            }`}
-                          >
-                            {u.is_active ? 'Suspend' : 'Activate'}
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 3: DEVICES */}
-        {activeTab === 'devices' && (
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <select
-                value={deviceStatusFilter}
-                onChange={(e) => setDeviceStatusFilter(e.target.value)}
-                className="px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs font-mono text-slate-300 focus:outline-none focus:border-cyan-400"
-              >
-                <option value="">All Device Statuses</option>
-                <option value="ACTIVE">ACTIVE</option>
-                <option value="REVOKED">REVOKED</option>
-                <option value="SUSPENDED">SUSPENDED</option>
-              </select>
+          {/* Global Search */}
+          <div className="relative flex-1 max-w-md mx-2">
+            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+            <input
+              type="text"
+              value={globalQuery}
+              onChange={(e) => setGlobalQuery(e.target.value)}
+              placeholder="Global search: users, devices, events, complaints..."
+              className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-cyan-400/70 text-xs font-mono text-white placeholder-slate-500 focus:outline-none"
+            />
+            {globalQuery && (
               <button
-                onClick={() => loadCurrentTabData('devices', adminKey)}
-                className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-mono text-cyan-300 rounded-lg border border-slate-700"
+                onClick={() => { setGlobalQuery(''); setGlobalResults(null); }}
+                className="absolute right-2.5 top-2.5 text-slate-500 hover:text-white"
               >
-                Refresh Devices
+                <X className="w-4 h-4" />
               </button>
-            </div>
-
-            <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60">
-              <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
-                  <tr>
-                    <th className="p-3">Device ID</th>
-                    <th className="p-3">Device Name</th>
-                    <th className="p-3">App Version</th>
-                    <th className="p-3">Posture</th>
-                    <th className="p-3">Connection</th>
-                    <th className="p-3">Status</th>
-                    <th className="p-3">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {devices.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="p-4 text-center text-slate-500">
-                        No registered devices recorded in system.
-                      </td>
-                    </tr>
-                  ) : (
-                    devices.map((d) => (
-                      <tr key={d.device_id} className="hover:bg-slate-800/30">
-                        <td className="p-3 text-cyan-400 max-w-[150px] truncate" title={d.device_id}>
-                          {d.device_id}
-                        </td>
-                        <td className="p-3 text-white font-medium">{d.device_name}</td>
-                        <td className="p-3 text-slate-400">{d.app_version}</td>
-                        <td className="p-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] ${
-                            d.security_posture === 'PROTECTED' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'
-                          }`}>
-                            {d.security_posture}
-                          </span>
-                        </td>
-                        <td className="p-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] ${
-                            d.connection_status === 'ONLINE' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-400'
-                          }`}>
-                            {d.connection_status}
-                          </span>
-                        </td>
-                        <td className="p-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] ${
-                            d.status === 'REVOKED' ? 'bg-rose-500/20 text-rose-400 font-bold' : 'bg-cyan-500/20 text-cyan-400'
-                          }`}>
-                            {d.status}
-                          </span>
-                        </td>
-                        <td className="p-3 flex items-center gap-2">
-                          <button
-                            onClick={() => handleViewDeviceActivity(d.device_id)}
-                            className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded text-[10px] border border-slate-700"
-                          >
-                            Activity
-                          </button>
-                          {d.status !== 'REVOKED' && (
-                            <>
-                              <button
-                                onClick={() => handleSuspendDevice(d.device_id)}
-                                className="px-2 py-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 rounded text-[10px] border border-amber-500/30"
-                              >
-                                Suspend
-                              </button>
-                              <button
-                                onClick={() => handleRevokeDevice(d.device_id)}
-                                className="px-2 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded text-[10px] border border-rose-500/30"
-                              >
-                                Revoke
-                              </button>
-                            </>
-                          )}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Device Activity Modal */}
-            {selectedDeviceActivity && (
-              <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-                <div className="bg-slate-900 border border-slate-800 rounded-xl max-w-2xl w-full p-6 max-h-[80vh] flex flex-col">
-                  <div className="flex justify-between items-center mb-4 border-b border-slate-800 pb-3">
-                    <h3 className="text-sm font-bold font-mono text-cyan-300">
-                      DEVICE ACTIVITY LOG: {selectedDeviceActivity.deviceId}
-                    </h3>
-                    <button
-                      onClick={() => setSelectedDeviceActivity(null)}
-                      className="text-slate-400 hover:text-white"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                  <div className="overflow-y-auto space-y-2 text-xs font-mono flex-1">
-                    {selectedDeviceActivity.activities.length === 0 ? (
-                      <p className="text-slate-500">No activity events recorded for this device.</p>
-                    ) : (
-                      selectedDeviceActivity.activities.map((act) => (
-                        <div key={act.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800/80">
-                          <div className="flex justify-between text-[11px] mb-1">
-                            <span className="font-semibold text-white">{act.event_type}</span>
-                            <span className="text-slate-500">{new Date(act.created_at).toLocaleString()}</span>
-                          </div>
-                          <p className="text-slate-400">{act.detection_reason}</p>
-                          {act.threat_indicator && (
-                            <span className="text-[10px] text-amber-400 mt-1 block truncate">
-                              IOC: {act.threat_indicator}
-                            </span>
-                          )}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              </div>
             )}
-          </div>
-        )}
 
-        {/* TAB 4: GLOBAL SECURITY EVENTS */}
-        {activeTab === 'events' && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-2 items-center justify-between">
-              <div className="flex gap-2">
-                <select
-                  value={eventSeverityFilter}
-                  onChange={(e) => setEventSeverityFilter(e.target.value)}
-                  className="px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs font-mono text-slate-300 focus:outline-none focus:border-cyan-400"
-                >
-                  <option value="">All Severities</option>
-                  <option value="CRITICAL">CRITICAL</option>
-                  <option value="HIGH">HIGH</option>
-                  <option value="MEDIUM">MEDIUM</option>
-                  <option value="LOW">LOW</option>
-                  <option value="SAFE">SAFE</option>
-                </select>
-                <select
-                  value={eventComponentFilter}
-                  onChange={(e) => setEventComponentFilter(e.target.value)}
-                  className="px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs font-mono text-slate-300 focus:outline-none focus:border-cyan-400"
-                >
-                  <option value="">All Components</option>
-                  <option value="ANDROID_APP">ANDROID_APP</option>
-                  <option value="BROWSER_EXTENSION">BROWSER_EXTENSION</option>
-                  <option value="KEYPAD_GATEWAY">KEYPAD_GATEWAY</option>
-                  <option value="BACKEND_API">BACKEND_API</option>
-                </select>
-                <button
-                  onClick={() => loadCurrentTabData('events', adminKey)}
-                  className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-mono text-cyan-300 rounded-lg border border-slate-700"
-                >
-                  Apply Filters
-                </button>
-              </div>
-            </div>
-
-            <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60">
-              <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
-                  <tr>
-                    <th className="p-3">ID</th>
-                    <th className="p-3">Timestamp</th>
-                    <th className="p-3">Component</th>
-                    <th className="p-3">Type</th>
-                    <th className="p-3">Severity</th>
-                    <th className="p-3">Threat Indicator</th>
-                    <th className="p-3">Score</th>
-                    <th className="p-3">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {events.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="p-4 text-center text-slate-500">
-                        No security events match the current filter.
-                      </td>
-                    </tr>
-                  ) : (
-                    events.map((ev) => (
-                      <tr key={ev.id} className="hover:bg-slate-800/30">
-                        <td className="p-3 text-slate-400">#{ev.id}</td>
-                        <td className="p-3 text-slate-400 whitespace-nowrap">{new Date(ev.created_at).toLocaleTimeString()}</td>
-                        <td className="p-3 text-slate-300">{ev.source_component}</td>
-                        <td className="p-3 text-white font-medium">{ev.event_type}</td>
-                        <td className="p-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] ${
-                            ev.severity === 'CRITICAL' ? 'bg-rose-500/20 text-rose-400 font-bold' :
-                            ev.severity === 'HIGH' ? 'bg-amber-500/20 text-amber-400' :
-                            ev.severity === 'MEDIUM' ? 'bg-yellow-500/20 text-yellow-300' : 'bg-emerald-500/20 text-emerald-400'
-                          }`}>
-                            {ev.severity}
-                          </span>
-                        </td>
-                        <td className="p-3 text-cyan-300 max-w-[200px] truncate" title={ev.threat_indicator}>
-                          {ev.threat_indicator || '—'}
-                        </td>
-                        <td className="p-3 font-semibold text-white">{ev.risk_score}</td>
-                        <td className="p-3">
+            {/* Global Search Dropdown */}
+            {(searchingGlobal || globalResults) && (
+              <div className="absolute left-0 right-0 mt-2 rounded-xl bg-[#0A1328] border border-cyan-500/40 shadow-2xl p-3 z-50 max-h-96 overflow-y-auto font-mono text-xs space-y-3">
+                {searchingGlobal && <div className="text-cyan-400">Searching SOC database...</div>}
+                {globalResults && (
+                  <>
+                    {globalResults.users?.length > 0 && (
+                      <div>
+                        <div className="text-[10px] text-slate-500 uppercase mb-1">Users</div>
+                        {globalResults.users.map((u: any) => (
                           <button
-                            onClick={() => setSelectedEventDetail(ev)}
-                            className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded text-[10px] border border-slate-700"
+                            key={u.id}
+                            onClick={() => { setActiveTab('users'); handleInspectUser(u.id); setGlobalResults(null); setGlobalQuery(''); }}
+                            className="w-full text-left px-2 py-1.5 rounded hover:bg-slate-800 flex justify-between text-slate-200"
                           >
-                            Details
+                            <span>{u.username} {u.full_name ? `(${u.full_name})` : ''}</span>
+                            <span className="text-cyan-400">{u.role}</span>
                           </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Event Detail Modal */}
-            {selectedEventDetail && (
-              <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-                <div className="bg-slate-900 border border-slate-800 rounded-xl max-w-lg w-full p-6 space-y-4 font-mono text-xs">
-                  <div className="flex justify-between items-center border-b border-slate-800 pb-3">
-                    <h3 className="text-sm font-bold text-cyan-300">SECURITY EVENT #{selectedEventDetail.id}</h3>
-                    <button onClick={() => setSelectedEventDetail(null)} className="text-slate-400 hover:text-white">
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                  <div className="space-y-2">
-                    <div>
-                      <span className="text-slate-500 block text-[10px]">EVENT TYPE</span>
-                      <span className="text-white font-bold">{selectedEventDetail.event_type}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 block text-[10px]">THREAT INDICATOR</span>
-                      <span className="text-amber-400 break-all">{selectedEventDetail.threat_indicator || 'None'}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 block text-[10px]">DETECTION REASON</span>
-                      <span className="text-slate-300">{selectedEventDetail.detection_reason}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 block text-[10px]">SOURCE COMPONENT & DEVICE</span>
-                      <span className="text-slate-300">{selectedEventDetail.source_component} (Device: {selectedEventDetail.device_id || 'System'})</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 block text-[10px]">VERIFICATION STATUS</span>
-                      <span className="text-emerald-400">{selectedEventDetail.verification_status}</span>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setSelectedEventDetail(null)}
-                    className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg"
-                  >
-                    Close
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* TAB 5: REAL-TIME SOC FEED */}
-        {activeTab === 'soc_feed' && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-4 rounded-xl bg-slate-900/60 border border-slate-800">
-              <div className="flex items-center gap-3">
-                <div className={`w-3 h-3 rounded-full ${streamConnected ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}`} />
-                <span className="text-xs font-mono font-bold text-white">
-                  LIVE SSE SOC STREAM: {streamConnected ? 'ONLINE' : 'DISCONNECTED'}
-                </span>
-                <span className="text-[10px] text-slate-500 font-mono">
-                  {liveStreamEvents.length} events buffered
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setIsStreamPaused(!isStreamPaused)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-mono flex items-center gap-1.5 border ${
-                    isStreamPaused ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-slate-800 text-slate-300 border-slate-700'
-                  }`}
-                >
-                  {isStreamPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-                  <span>{isStreamPaused ? 'RESUME STREAM' : 'PAUSE'}</span>
-                </button>
-                <button
-                  onClick={() => setLiveStreamEvents([])}
-                  className="px-3 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
-                >
-                  Clear Buffer
-                </button>
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl border border-slate-800 bg-slate-950 space-y-2 max-h-[600px] overflow-y-auto font-mono text-xs">
-              {liveStreamEvents.length === 0 ? (
-                <div className="text-center py-12 text-slate-500">
-                  Waiting for incoming real-time telemetry from connected devices...
-                </div>
-              ) : (
-                liveStreamEvents.map((ev, idx) => (
-                  <div
-                    key={idx}
-                    className={`p-3 rounded-lg border transition-all ${
-                      ev.severity === 'CRITICAL' ? 'bg-rose-950/40 border-rose-500/60 text-rose-200' :
-                      ev.severity === 'HIGH' ? 'bg-amber-950/30 border-amber-500/40 text-amber-200' :
-                      'bg-slate-900 border-slate-800 text-slate-300'
-                    }`}
-                  >
-                    <div className="flex justify-between items-center text-[10px] mb-1">
-                      <span className="font-bold uppercase tracking-wider">{ev.event_type || 'SECURITY_ALERT'}</span>
-                      <span className="text-slate-400">{ev.timestamp ? new Date(ev.timestamp).toLocaleTimeString() : 'Now'}</span>
-                    </div>
-                    <div className="text-xs font-medium text-white">{ev.message || ev.description}</div>
-                    {ev.threat_indicator && (
-                      <div className="text-[10px] text-cyan-400 mt-1 truncate">
-                        IOC: {ev.threat_indicator}
+                        ))}
                       </div>
                     )}
-                  </div>
-                ))
+                    {globalResults.devices?.length > 0 && (
+                      <div>
+                        <div className="text-[10px] text-slate-500 uppercase mb-1">Devices</div>
+                        {globalResults.devices.map((d: any) => (
+                          <button
+                            key={d.device_id}
+                            onClick={() => { setActiveTab('devices'); setDeviceSearch(d.device_id); setGlobalResults(null); setGlobalQuery(''); }}
+                            className="w-full text-left px-2 py-1.5 rounded hover:bg-slate-800 flex justify-between text-slate-200"
+                          >
+                            <span className="truncate">{d.device_name}</span>
+                            <span className="text-emerald-400">{d.status}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {globalResults.complaints?.length > 0 && (
+                      <div>
+                        <div className="text-[10px] text-slate-500 uppercase mb-1">Complaints</div>
+                        {globalResults.complaints.map((c: any) => (
+                          <button
+                            key={c.complaint_id}
+                            onClick={() => { setActiveTab('complaints'); setComplaintSearch(c.complaint_id); setGlobalResults(null); setGlobalQuery(''); }}
+                            className="w-full text-left px-2 py-1.5 rounded hover:bg-slate-800 flex justify-between text-slate-200"
+                          >
+                            <span>{c.complaint_id} ({c.category})</span>
+                            <span className="text-amber-300">{c.status}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {globalResults.events?.length > 0 && (
+                      <div>
+                        <div className="text-[10px] text-slate-500 uppercase mb-1">Security Events</div>
+                        {globalResults.events.map((ev: any) => (
+                          <button
+                            key={ev.event_id}
+                            onClick={() => { setActiveTab('incidents'); setIncidentSubTab('events'); setGlobalResults(null); setGlobalQuery(''); }}
+                            className="w-full text-left px-2 py-1.5 rounded hover:bg-slate-800 flex justify-between text-slate-200"
+                          >
+                            <span className="truncate">{ev.event_type} - {ev.threat_indicator || ev.event_id}</span>
+                            <span className="text-rose-300">{ev.severity}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {globalResults.users?.length === 0 &&
+                      globalResults.devices?.length === 0 &&
+                      globalResults.complaints?.length === 0 &&
+                      globalResults.events?.length === 0 &&
+                      globalResults.incidents?.length === 0 && (
+                        <div className="text-slate-500">No matching records found.</div>
+                      )}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Top Bar Actions */}
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => loadTabData(activeTab, adminKey)}
+              className="p-2 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-cyan-500/40 text-cyan-300 transition-colors cursor-pointer"
+              title="Sync Live Data"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setActiveTab('notifications')}
+              className="relative p-2 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-cyan-500/40 text-slate-300 transition-colors cursor-pointer"
+              title="Notifications & Alerts"
+            >
+              <Bell className="w-4 h-4" />
+              {alerts.length > 0 && (
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">
+                  {alerts.length}
+                </span>
               )}
+            </button>
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-violet-500/30 text-xs font-mono">
+              <UserCheck className="w-3.5 h-3.5 text-violet-400" />
+              <div className="leading-tight">
+                <div className="text-white font-semibold">{adminIdentity}</div>
+                <div className="text-[9px] text-violet-300 uppercase">Super Admin</div>
+              </div>
             </div>
+            <button
+              onClick={handleLogout}
+              className="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-mono flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Logout</span>
+            </button>
           </div>
-        )}
+        </header>
 
-        {/* TAB 6: INCIDENT MANAGEMENT */}
-        {activeTab === 'incidents' && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-2 items-center justify-between">
-              <div className="flex gap-2">
-                <select
-                  value={incidentStatusFilter}
-                  onChange={(e) => setIncidentStatusFilter(e.target.value)}
-                  className="px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs font-mono text-slate-300 focus:outline-none focus:border-cyan-400"
-                >
-                  <option value="">All Statuses</option>
-                  <option value="NEW">NEW</option>
-                  <option value="INVESTIGATING">INVESTIGATING</option>
-                  <option value="ACTION_REQUIRED">ACTION_REQUIRED</option>
-                  <option value="RESOLVED">RESOLVED</option>
-                  <option value="CLOSED">CLOSED</option>
-                  <option value="FALSE_POSITIVE">FALSE_POSITIVE</option>
-                </select>
-                <button
-                  onClick={() => loadCurrentTabData('incidents', adminKey)}
-                  className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-mono text-cyan-300 rounded-lg border border-slate-700"
-                >
-                  Filter
-                </button>
-              </div>
-
-              <div className="flex gap-2">
-                <button
-                  onClick={handleExportIncidents}
-                  className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300 rounded-lg border border-slate-700 flex items-center gap-1.5"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Export JSON</span>
-                </button>
-                <button
-                  onClick={() => setShowCreateIncident(true)}
-                  className="px-3 py-2 bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-mono font-bold rounded-lg flex items-center gap-1.5 shadow-[0_0_10px_rgba(0,240,255,0.3)]"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Create Incident</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60">
-              <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
-                  <tr>
-                    <th className="p-3">Incident ID</th>
-                    <th className="p-3">Category</th>
-                    <th className="p-3">Title</th>
-                    <th className="p-3">Severity</th>
-                    <th className="p-3">Target / Indicator</th>
-                    <th className="p-3">Status</th>
-                    <th className="p-3">Created</th>
-                    <th className="p-3">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {incidents.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="p-4 text-center text-slate-500">
-                        No active security incidents found.
-                      </td>
-                    </tr>
-                  ) : (
-                    incidents.map((inc) => (
-                      <tr key={inc.id} className="hover:bg-slate-800/30">
-                        <td className="p-3 font-bold text-cyan-400">#{inc.id}</td>
-                        <td className="p-3 text-slate-300">{inc.category}</td>
-                        <td className="p-3 font-medium text-white max-w-[200px] truncate" title={inc.title}>{inc.title}</td>
-                        <td className="p-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] ${
-                            inc.severity === 'CRITICAL' ? 'bg-rose-500/20 text-rose-400 font-bold' :
-                            inc.severity === 'HIGH' ? 'bg-amber-500/20 text-amber-400' : 'bg-yellow-500/20 text-yellow-300'
-                          }`}>
-                            {inc.severity}
-                          </span>
-                        </td>
-                        <td className="p-3 text-slate-400 max-w-[150px] truncate">{inc.target_or_indicator || '—'}</td>
-                        <td className="p-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] ${
-                            inc.status === 'RESOLVED' || inc.status === 'CLOSED' ? 'bg-emerald-500/20 text-emerald-400' :
-                            inc.status === 'FALSE_POSITIVE' ? 'bg-slate-800 text-slate-400' : 'bg-rose-500/20 text-rose-300'
-                          }`}>
-                            {inc.status}
-                          </span>
-                        </td>
-                        <td className="p-3 text-slate-400 whitespace-nowrap">{new Date(inc.created_at).toLocaleDateString()}</td>
-                        <td className="p-3 flex items-center gap-1.5">
-                          {inc.status !== 'RESOLVED' && inc.status !== 'CLOSED' && (
-                            <>
-                              <button
-                                onClick={() => handleUpdateIncidentStatus(inc.id, 'RESOLVED')}
-                                className="px-2 py-1 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 rounded text-[10px] border border-emerald-500/30"
-                              >
-                                Resolve
-                              </button>
-                              <button
-                                onClick={() => handleUpdateIncidentStatus(inc.id, 'FALSE_POSITIVE')}
-                                className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-400 rounded text-[10px]"
-                              >
-                                False +
-                              </button>
-                            </>
-                          )}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Create Incident Modal */}
-            {showCreateIncident && (
-              <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-                <div className="bg-slate-900 border border-slate-800 rounded-xl max-w-md w-full p-6 space-y-4 font-mono text-xs">
-                  <div className="flex justify-between items-center border-b border-slate-800 pb-3">
-                    <h3 className="text-sm font-bold text-cyan-300">CREATE MANUAL SECURITY INCIDENT</h3>
-                    <button onClick={() => setShowCreateIncident(false)} className="text-slate-400 hover:text-white">
-                      <X className="w-4 h-4" />
+        {/* PAGE CONTENT AREA */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto space-y-6">
+          {/* =============================================================== */}
+          {/* 1. DASHBOARD — COMMAND CENTRE                                   */}
+          {/* =============================================================== */}
+          {activeTab === 'dashboard' && (
+            <div className="space-y-6">
+              {/* Futuristic Hero Section */}
+              <div className="rounded-2xl border border-cyan-500/25 bg-gradient-to-br from-[#0A142D]/90 via-[#081024]/90 to-[#110D28]/90 backdrop-blur-xl p-6 sm:p-8 shadow-[0_0_40px_rgba(0,240,255,0.08)] flex flex-col lg:flex-row items-center justify-between gap-6">
+                <div className="space-y-3 max-w-2xl">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-[11px] font-mono text-cyan-300">
+                    <Zap className="w-3.5 h-3.5" />
+                    <span>AUTONOMOUS CYBERSECURITY OPERATIONS CENTRE</span>
+                  </div>
+                  <h1 className="text-2xl sm:text-4xl font-bold text-white tracking-tight">
+                    Welcome Back, Admin!
+                  </h1>
+                  <p className="text-sm sm:text-base font-semibold text-cyan-300">
+                    Together for a Safer Digital India
+                  </p>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    Cyber Raksha AI is continuously monitoring and protecting users from digital fraud.
+                  </p>
+                  <div className="pt-2 flex flex-wrap gap-3">
+                    <button
+                      onClick={() => setActiveTab('users')}
+                      className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-black font-bold text-xs font-mono shadow-[0_0_20px_rgba(0,240,255,0.35)] flex items-center gap-2 cursor-pointer"
+                    >
+                      <span>Explore Control Panel</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => { setActiveTab('incidents'); setIncidentSubTab('live_feed'); }}
+                      className="px-4 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-violet-500/40 text-violet-200 text-xs font-mono flex items-center gap-2 cursor-pointer"
+                    >
+                      <Radio className="w-4 h-4 text-violet-400" />
+                      <span>Open Live SOC Feed</span>
                     </button>
                   </div>
-                  <form onSubmit={handleCreateIncident} className="space-y-3">
-                    <div>
-                      <label className="block text-slate-400 mb-1">Incident Title</label>
-                      <input
-                        type="text"
-                        required
-                        value={newIncidentForm.title}
-                        onChange={(e) => setNewIncidentForm({ ...newIncidentForm, title: e.target.value })}
-                        className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-white"
-                        placeholder="e.g. Active Smishing Campaign - Fake SBI Reward"
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="block text-slate-400 mb-1">Category</label>
-                        <select
-                          value={newIncidentForm.category}
-                          onChange={(e) => setNewIncidentForm({ ...newIncidentForm, category: e.target.value })}
-                          className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-white"
-                        >
-                          <option value="PHISHING">PHISHING</option>
-                          <option value="SMS_FRAUD">SMS_FRAUD</option>
-                          <option value="CALL_SCAM">CALL_SCAM</option>
-                          <option value="DIGITAL_ARREST">DIGITAL_ARREST</option>
-                          <option value="DEVICE_TAMPER">DEVICE_TAMPER</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-slate-400 mb-1">Severity</label>
-                        <select
-                          value={newIncidentForm.severity}
-                          onChange={(e) => setNewIncidentForm({ ...newIncidentForm, severity: e.target.value })}
-                          className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-white"
-                        >
-                          <option value="CRITICAL">CRITICAL</option>
-                          <option value="HIGH">HIGH</option>
-                          <option value="MEDIUM">MEDIUM</option>
-                          <option value="LOW">LOW</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-slate-400 mb-1">Target / Threat Indicator</label>
-                      <input
-                        type="text"
-                        value={newIncidentForm.target_or_indicator}
-                        onChange={(e) => setNewIncidentForm({ ...newIncidentForm, target_or_indicator: e.target.value })}
-                        className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-white"
-                        placeholder="URL, domain or phone number"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-slate-400 mb-1">Incident Summary</label>
-                      <textarea
-                        required
-                        rows={3}
-                        value={newIncidentForm.summary}
-                        onChange={(e) => setNewIncidentForm({ ...newIncidentForm, summary: e.target.value })}
-                        className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-white"
-                        placeholder="Detailed operational notes regarding this incident..."
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="w-full py-2 bg-cyan-500 hover:bg-cyan-400 text-black font-bold rounded-lg shadow-[0_0_10px_rgba(0,240,255,0.3)]"
+                </div>
+                <HolographicEarth />
+              </div>
+
+              {/* 6 Main Statistics Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+                {[
+                  { label: 'Total Registered Users', value: overview?.users?.total ?? 0, sub: 'Central DB', color: 'cyan', icon: Users },
+                  { label: 'Active Users', value: overview?.users?.active ?? 0, sub: 'Enabled Accounts', color: 'emerald', icon: UserCheck },
+                  { label: 'Total Threats Detected', value: overview?.events?.threats_detected ?? 0, sub: 'Medium / High / Crit', color: 'rose', icon: ShieldAlert },
+                  { label: 'Total Scams Prevented', value: overview?.events?.scams_prevented ?? 0, sub: 'Blocked / Resolved', color: 'violet', icon: Shield },
+                  { label: 'Total Registered Devices', value: overview?.devices?.total_registered ?? 0, sub: `${overview?.devices?.active ?? 0} Active (24h)`, color: 'blue', icon: Smartphone },
+                  { label: 'Total Complaints Received', value: overview?.complaints?.total ?? 0, sub: `${overview?.complaints?.open ?? 0} Open`, color: 'amber', icon: FileWarning },
+                ].map((stat) => {
+                  const Icon = stat.icon;
+                  return (
+                    <div
+                      key={stat.label}
+                      className="p-4 rounded-2xl bg-[#0A1328]/75 backdrop-blur-xl border border-cyan-500/20 hover:border-cyan-400/50 transition-all shadow-[0_0_20px_rgba(0,240,255,0.05)]"
                     >
-                      REGISTER INCIDENT
-                    </button>
-                  </form>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-[10px] font-mono text-slate-400 uppercase">{stat.label}</span>
+                        <Icon className="w-4 h-4 text-cyan-400" />
+                      </div>
+                      <div className="text-2xl font-bold font-mono text-white">{stat.value}</div>
+                      <div className="text-[10px] font-mono text-slate-500 mt-1">{stat.sub}</div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Charts + Security Overview Row */}
+              <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                {/* User Growth Graph */}
+                <div className="xl:col-span-2 p-5 rounded-2xl bg-[#0A1328]/75 backdrop-blur-xl border border-cyan-500/20 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-bold font-mono text-white">USER GROWTH TELEMETRY</h3>
+                      <p className="text-[11px] font-mono text-slate-400">
+                        Weekly: {overview?.users?.weekly_registrations ?? 0} • Monthly: {overview?.users?.monthly_registrations ?? 0}
+                      </p>
+                    </div>
+                    <div className="flex gap-1.5 font-mono text-[11px]">
+                      <button
+                        onClick={() => setGrowthMode('registrations')}
+                        className={`px-2.5 py-1 rounded-lg border cursor-pointer ${
+                          growthMode === 'registrations' ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300' : 'border-slate-800 text-slate-400'
+                        }`}
+                      >
+                        Daily Registrations
+                      </button>
+                      <button
+                        onClick={() => setGrowthMode('total_users')}
+                        className={`px-2.5 py-1 rounded-lg border cursor-pointer ${
+                          growthMode === 'total_users' ? 'bg-violet-500/20 border-violet-400 text-violet-300' : 'border-slate-800 text-slate-400'
+                        }`}
+                      >
+                        Total Over Time
+                      </button>
+                    </div>
+                  </div>
+                  <CyberLineChart
+                    data={overview?.users?.growth_series || []}
+                    valueKey={growthMode}
+                    accentColor={growthMode === 'registrations' ? '#00F0FF' : '#8B5CF6'}
+                  />
+                </div>
+
+                {/* Security Overview */}
+                <div className="p-5 rounded-2xl bg-[#0A1328]/75 backdrop-blur-xl border border-cyan-500/20 space-y-4">
+                  <h3 className="text-sm font-bold font-mono text-white">SECURITY OVERVIEW</h3>
+                  <div className="space-y-2.5 font-mono text-xs">
+                    {[
+                      { name: 'Backend API', status: backendOnline ? 'OPERATIONAL' : 'OFFLINE', ok: backendOnline },
+                      { name: 'Database Engine', status: overview?.subsystems?.database?.status || 'OPERATIONAL', ok: true },
+                      { name: 'AI Inference Models', status: `${overview?.ai_models?.total_deployed_models ?? 3} ACTIVE`, ok: true },
+                      { name: 'Protection Services', status: overview?.overall_health || 'OPERATIONAL', ok: true },
+                      { name: 'Live SSE Stream', status: streamConnected ? 'OPERATIONAL' : 'STANDBY', ok: streamConnected },
+                    ].map((svc) => (
+                      <div key={svc.name} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80">
+                        <span className="text-slate-300">{svc.name}</span>
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${svc.ok ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-300'}`}>
+                          {svc.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
-            )}
-          </div>
-        )}
 
-        {/* TAB 7: THREAT INTELLIGENCE */}
-        {activeTab === 'threat_intel' && (
-          <div className="space-y-6">
-            <div className="flex justify-between items-center">
-              <h3 className="text-sm font-bold font-mono text-slate-200">ACTIVE INDICATORS OF COMPROMISE (IOCS)</h3>
-              <button
-                onClick={() => setShowAddIndicator(true)}
-                className="px-3 py-2 bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-mono font-bold rounded-lg flex items-center gap-1.5 shadow-[0_0_10px_rgba(0,240,255,0.3)]"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Indicator</span>
-              </button>
-            </div>
+              {/* Quick Actions */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                {[
+                  { label: 'Manage Users', tab: 'users' as AdminTab, icon: Users },
+                  { label: 'View Devices', tab: 'devices' as AdminTab, icon: Smartphone },
+                  { label: 'View Threat Reports', tab: 'threat_intel' as AdminTab, icon: Terminal },
+                  { label: 'Send Notifications', tab: 'notifications' as AdminTab, icon: Send },
+                  { label: 'Manage Complaints', tab: 'complaints' as AdminTab, icon: FileWarning },
+                  { label: 'Release APK', tab: 'apk_releases' as AdminTab, icon: Package },
+                ].map((qa) => {
+                  const Icon = qa.icon;
+                  return (
+                    <button
+                      key={qa.label}
+                      onClick={() => setActiveTab(qa.tab)}
+                      className="p-3.5 rounded-xl bg-[#0A1328]/75 border border-cyan-500/20 hover:border-cyan-400/60 hover:bg-cyan-500/10 transition-all flex items-center gap-2.5 text-xs font-mono text-slate-200 cursor-pointer"
+                    >
+                      <Icon className="w-4 h-4 text-cyan-400 shrink-0" />
+                      <span className="truncate">{qa.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
 
-            <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60">
-              <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
-                  <tr>
-                    <th className="p-3">ID</th>
-                    <th className="p-3">Type</th>
-                    <th className="p-3">Indicator Value</th>
-                    <th className="p-3">Threat Type</th>
-                    <th className="p-3">Source</th>
-                    <th className="p-3">Confidence</th>
-                    <th className="p-3">Status</th>
-                    <th className="p-3">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {threatIndicators.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="p-4 text-center text-slate-500">
-                        No threat indicators registered.
-                      </td>
-                    </tr>
+              {/* Live Threat Monitor & Recent Activity */}
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                <div className="p-5 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold font-mono text-white">LIVE THREAT MONITOR</h3>
+                    <button onClick={() => { setActiveTab('incidents'); setIncidentSubTab('events'); }} className="text-[11px] font-mono text-cyan-400 hover:underline cursor-pointer">
+                      View All Events &rarr;
+                    </button>
+                  </div>
+                  {liveStreamEvents.length === 0 ? (
+                    <div className="p-6 text-center text-xs font-mono text-slate-500">
+                      Listening for incoming live telemetry events from Android devices & backend...
+                    </div>
                   ) : (
-                    threatIndicators.map((ti) => (
-                      <tr key={ti.id} className="hover:bg-slate-800/30">
-                        <td className="p-3 text-slate-400">#{ti.id}</td>
-                        <td className="p-3 font-semibold text-white">{ti.indicator_type}</td>
-                        <td className="p-3 text-amber-300 max-w-[250px] truncate" title={ti.indicator_value}>
-                          {ti.indicator_value}
-                        </td>
-                        <td className="p-3 text-slate-300">{ti.threat_type}</td>
-                        <td className="p-3 text-slate-400">{ti.source_name}</td>
-                        <td className="p-3 font-mono text-cyan-400">{(ti.confidence_score * 100).toFixed(0)}%</td>
-                        <td className="p-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] ${
-                            ti.is_active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-500'
-                          }`}>
-                            {ti.is_active ? 'ACTIVE' : 'INACTIVE'}
+                    <div className="space-y-2 max-h-72 overflow-y-auto">
+                      {liveStreamEvents.slice(0, 8).map((ev, idx) => (
+                        <div key={idx} className="p-3 rounded-xl bg-slate-950/80 border border-slate-800/80 flex items-start justify-between gap-3 text-xs font-mono">
+                          <div>
+                            <div className="text-white font-semibold">{ev.title || ev.event_type || 'SECURITY_EVENT'}</div>
+                            <div className="text-slate-400 text-[11px]">{ev.message || ev.description}</div>
+                          </div>
+                          <span className={`px-2 py-0.5 rounded border text-[10px] ${SEVERITY_BADGE[ev.severity || 'INFO'] || SEVERITY_BADGE.INFO}`}>
+                            {ev.severity || 'INFO'}
                           </span>
-                        </td>
-                        <td className="p-3">
-                          {ti.is_active && (
-                            <button
-                              onClick={() => handleDeleteThreatIndicator(ti.id)}
-                              className="text-rose-400 hover:text-rose-300 p-1"
-                              title="Deactivate Indicator"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))
+                        </div>
+                      ))}
+                    </div>
                   )}
-                </tbody>
-              </table>
-            </div>
+                </div>
 
-            {/* Caller Reputation Overrides */}
-            <div className="pt-4 border-t border-slate-800">
-              <h3 className="text-sm font-bold font-mono text-slate-200 mb-3">
-                PHONE REPUTATION REGISTRY & COMMUNITY DISPUTES
-              </h3>
-              <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60">
+                <div className="p-5 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20 space-y-3">
+                  <h3 className="text-sm font-bold font-mono text-white">RECENT PLATFORM ACTIVITY</h3>
+                  {(!overview?.recent_activity || overview.recent_activity.length === 0) ? (
+                    <div className="p-6 text-center text-xs font-mono text-slate-500">
+                      No recent platform activity recorded in database yet.
+                    </div>
+                  ) : (
+                    <div className="space-y-2 max-h-72 overflow-y-auto">
+                      {overview.recent_activity.map((act: any, idx: number) => (
+                        <div key={idx} className="p-3 rounded-xl bg-slate-950/80 border border-slate-800/80 flex items-center justify-between gap-3 text-xs font-mono">
+                          <div className="min-w-0">
+                            <div className="text-cyan-300 font-semibold truncate">{act.title}</div>
+                            <div className="text-slate-400 text-[11px] truncate">{act.detail}</div>
+                          </div>
+                          <span className="text-[10px] text-slate-500 shrink-0">
+                            {new Date(act.timestamp).toLocaleTimeString()}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* 2. USER MANAGEMENT                                              */}
+          {/* =============================================================== */}
+          {activeTab === 'users' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold font-mono text-white">USER DIRECTORY ({usersTotal})</h2>
+                  <p className="text-xs font-mono text-slate-400">Every citizen registered via Android APK appears automatically below.</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+                  <input
+                    type="text"
+                    value={userSearch}
+                    onChange={(e) => { setUserSearch(e.target.value); setUserPage(1); }}
+                    placeholder="Search name, username, email, mobile..."
+                    className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white w-64 focus:border-cyan-400 focus:outline-none"
+                  />
+                  <select
+                    value={userStatusFilter}
+                    onChange={(e) => { setUserStatusFilter(e.target.value); setUserPage(1); }}
+                    className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200"
+                  >
+                    <option value="">All Status</option>
+                    <option value="active">Active Only</option>
+                    <option value="inactive">Suspended Only</option>
+                  </select>
+                  <select
+                    value={userSortBy}
+                    onChange={(e) => setUserSortBy(e.target.value)}
+                    className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200"
+                  >
+                    <option value="created_at">Sort: Registered Date</option>
+                    <option value="last_login">Sort: Last Login</option>
+                    <option value="username">Sort: Username</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto rounded-2xl border border-cyan-500/20 bg-[#0A1328]/75">
                 <table className="w-full text-left text-xs font-mono">
                   <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
                     <tr>
-                      <th className="p-3">Phone Number</th>
-                      <th className="p-3">Risk Level</th>
-                      <th className="p-3">Fraud Category</th>
-                      <th className="p-3">Reports</th>
-                      <th className="p-3">Disputes</th>
-                      <th className="p-3">Authority Verified</th>
+                      <th className="p-3">ID / User</th>
+                      <th className="p-3">Contact (Masked)</th>
+                      <th className="p-3">Verification</th>
+                      <th className="p-3">Devices / Threats</th>
+                      <th className="p-3">Last Login</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60">
-                    {callerReputations.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="p-4 text-center text-slate-500">
-                          No flagged caller reputation records in registry.
-                        </td>
-                      </tr>
+                    {users.length === 0 ? (
+                      <tr><td colSpan={7} className="p-8 text-center text-slate-500">No users match current filters.</td></tr>
                     ) : (
-                      callerReputations.map((cr, idx) => (
-                        <tr key={idx} className="hover:bg-slate-800/30">
-                          <td className="p-3 font-mono font-bold text-white">{cr.phone_number}</td>
+                      users.map((u) => (
+                        <tr key={u.id} className="hover:bg-slate-800/30">
                           <td className="p-3">
-                            <span className={`px-2 py-0.5 rounded text-[10px] ${
-                              cr.risk_level === 'CRITICAL' ? 'bg-rose-500/20 text-rose-400' :
-                              cr.risk_level === 'HIGH' ? 'bg-amber-500/20 text-amber-400' : 'bg-yellow-500/20 text-yellow-300'
-                            }`}>
-                              {cr.risk_level}
+                            <div className="font-bold text-white">#{u.id} {u.username}</div>
+                            <div className="text-[11px] text-slate-400">{u.full_name || '—'} • {u.role}</div>
+                          </td>
+                          <td className="p-3 text-slate-300">
+                            <div>{u.email_masked}</div>
+                            <div className="text-[11px] text-slate-500">{u.mobile_masked || 'No mobile'}</div>
+                          </td>
+                          <td className="p-3">
+                            <div className="flex flex-wrap gap-1">
+                              <span className={`px-1.5 py-0.5 rounded text-[10px] ${u.is_email_verified ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-800 text-slate-500'}`}>
+                                Email: {u.is_email_verified ? 'Verified' : 'Pending'}
+                              </span>
+                              <span className={`px-1.5 py-0.5 rounded text-[10px] ${u.is_mobile_verified ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-800 text-slate-500'}`}>
+                                Mobile: {u.is_mobile_verified ? 'Verified' : 'Pending'}
+                              </span>
+                              <span className={`px-1.5 py-0.5 rounded text-[10px] ${u.consent_given ? 'bg-cyan-500/15 text-cyan-300' : 'bg-rose-500/15 text-rose-300'}`}>
+                                Consent: {u.consent_given ? 'Yes' : 'No'}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="p-3 text-slate-300">
+                            <div>{u.device_count ?? 0} Devices</div>
+                            <div className="text-[11px] text-rose-400">{u.threat_count ?? 0} Threats</div>
+                          </td>
+                          <td className="p-3 text-slate-400 text-[11px]">
+                            <div>{u.last_login ? new Date(u.last_login).toLocaleString() : 'Never'}</div>
+                            <div className="text-slate-500">Reg: {new Date(u.created_at).toLocaleDateString()}</div>
+                          </td>
+                          <td className="p-3">
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${u.is_active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`}>
+                              {u.is_active ? 'ACTIVE' : 'SUSPENDED'}
                             </span>
                           </td>
-                          <td className="p-3 text-slate-300">{cr.fraud_category || 'SUSPICIOUS'}</td>
-                          <td className="p-3 text-cyan-400 font-bold">{cr.report_count}</td>
-                          <td className="p-3 text-slate-400">{cr.dispute_count || 0}</td>
+                          <td className="p-3 text-right space-x-2 whitespace-nowrap">
+                            <button
+                              onClick={() => handleInspectUser(u.id)}
+                              className="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5 inline mr-1" />Profile
+                            </button>
+                            <button
+                              onClick={() => handleToggleUserStatus(u.id, u.is_active)}
+                              className={`px-2.5 py-1 rounded-lg border cursor-pointer ${
+                                u.is_active
+                                  ? 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border-rose-500/30'
+                                  : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/30'
+                              }`}
+                            >
+                              {u.is_active ? 'Suspend' : 'Activate'}
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* User Detail Modal */}
+              {selectedUserDetail && (
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+                  <div className="w-full max-w-3xl max-h-[85vh] overflow-y-auto rounded-2xl bg-[#0A1328] border border-cyan-500/40 p-6 space-y-4 font-mono text-xs">
+                    <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+                      <h3 className="text-base font-bold text-white">
+                        User Profile: {selectedUserDetail.user.username} (#{selectedUserDetail.user.id})
+                      </h3>
+                      <button onClick={() => setSelectedUserDetail(null)} className="text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-950/70 p-4 rounded-xl border border-slate-800">
+                      <div><span className="text-slate-500">Full Name:</span> <span className="text-white">{selectedUserDetail.user.full_name || '—'}</span></div>
+                      <div><span className="text-slate-500">Email:</span> <span className="text-cyan-300">{selectedUserDetail.user.email}</span></div>
+                      <div><span className="text-slate-500">Mobile:</span> <span className="text-white">{selectedUserDetail.user.mobile_number || '—'}</span></div>
+                      <div><span className="text-slate-500">Last Login:</span> <span className="text-white">{selectedUserDetail.user.last_login ? new Date(selectedUserDetail.user.last_login).toLocaleString() : 'Never'}</span></div>
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-cyan-300 mb-2">Registered Devices ({selectedUserDetail.devices.length})</h4>
+                      {selectedUserDetail.devices.length === 0 ? (
+                        <div className="text-slate-500">No devices bound to this user yet.</div>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {selectedUserDetail.devices.map((d: any) => (
+                            <div key={d.device_id} className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 flex justify-between">
+                              <span>{d.device_name} ({d.device_id.slice(0, 12)}...)</span>
+                              <span className="text-emerald-400">{d.status} • v{d.app_version}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-rose-300 mb-2">Recent Security Events ({selectedUserDetail.security_events.length})</h4>
+                      {selectedUserDetail.security_events.length === 0 ? (
+                        <div className="text-slate-500">No security events for this user's devices.</div>
+                      ) : (
+                        <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                          {selectedUserDetail.security_events.map((ev: any) => (
+                            <div key={ev.event_id} className="p-2 rounded bg-slate-950 border border-slate-800 flex justify-between">
+                              <span>[{ev.severity}] {ev.event_type}: {ev.description}</span>
+                              <span className="text-slate-500">{new Date(ev.created_at).toLocaleDateString()}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* 3. DEVICE MANAGEMENT                                            */}
+          {/* =============================================================== */}
+          {activeTab === 'devices' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-bold font-mono text-white">REGISTERED ANDROID DEVICES ({devicesTotal})</h2>
+                <div className="flex flex-wrap gap-2 font-mono text-xs">
+                  <input
+                    type="text"
+                    value={deviceSearch}
+                    onChange={(e) => setDeviceSearch(e.target.value)}
+                    placeholder="Search device ID, model, manufacturer..."
+                    className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white w-64 focus:border-cyan-400 focus:outline-none"
+                  />
+                  <select
+                    value={deviceStatusFilter}
+                    onChange={(e) => setDeviceStatusFilter(e.target.value)}
+                    className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200"
+                  >
+                    <option value="">All Status</option>
+                    <option value="ACTIVE">ACTIVE</option>
+                    <option value="SUSPENDED">SUSPENDED</option>
+                    <option value="REVOKED">REVOKED</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto rounded-2xl border border-cyan-500/20 bg-[#0A1328]/75">
+                <table className="w-full text-left text-xs font-mono">
+                  <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                    <tr>
+                      <th className="p-3">Device Model & ID</th>
+                      <th className="p-3">Associated User</th>
+                      <th className="p-3">OS / App Version</th>
+                      <th className="p-3">Status & Posture</th>
+                      <th className="p-3">Last Active</th>
+                      <th className="p-3 text-right">Controls</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {devices.length === 0 ? (
+                      <tr><td colSpan={6} className="p-8 text-center text-slate-500">No devices registered yet.</td></tr>
+                    ) : (
+                      devices.map((d) => (
+                        <tr key={d.device_id} className="hover:bg-slate-800/30">
                           <td className="p-3">
-                            {cr.is_verified_authority ? (
-                              <span className="text-emerald-400 font-bold">YES</span>
+                            <div className="font-bold text-white">{d.device_name}</div>
+                            <div className="text-[11px] text-slate-400">{d.manufacturer || 'Android'} • {d.device_id}</div>
+                          </td>
+                          <td className="p-3 text-cyan-300">
+                            {d.username ? `${d.username} (#${d.user_id})` : <span className="text-slate-500">Unbound</span>}
+                          </td>
+                          <td className="p-3 text-slate-300">
+                            <div>{d.android_version || 'Android'}</div>
+                            <div className="text-[11px] text-slate-500">App v{d.app_version}</div>
+                          </td>
+                          <td className="p-3">
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              d.status === 'ACTIVE' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'
+                            }`}>
+                              {d.status} • {d.security_posture}
+                            </span>
+                          </td>
+                          <td className="p-3 text-slate-400 text-[11px]">
+                            <div>{new Date(d.last_seen_at).toLocaleString()}</div>
+                            <div className="text-slate-500">{d.event_count} events</div>
+                          </td>
+                          <td className="p-3 text-right space-x-1.5 whitespace-nowrap">
+                            <button
+                              onClick={() => handleInspectDeviceActivity(d.device_id)}
+                              className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 cursor-pointer"
+                            >
+                              Activity
+                            </button>
+                            {d.status !== 'ACTIVE' ? (
+                              <button
+                                onClick={() => handleDeviceAction(d.device_id, 'activate')}
+                                className="px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 cursor-pointer"
+                              >
+                                Activate
+                              </button>
                             ) : (
-                              <span className="text-slate-500">NO</span>
+                              <button
+                                onClick={() => handleDeviceAction(d.device_id, 'suspend')}
+                                className="px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 cursor-pointer"
+                              >
+                                Suspend
+                              </button>
+                            )}
+                            {!d.is_revoked && (
+                              <button
+                                onClick={() => handleDeviceAction(d.device_id, 'revoke')}
+                                className="px-2 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 cursor-pointer"
+                              >
+                                Revoke
+                              </button>
                             )}
                           </td>
                         </tr>
@@ -1463,280 +1468,1180 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigateToPublic }) => {
                   </tbody>
                 </table>
               </div>
-            </div>
 
-            {/* Add Indicator Modal */}
-            {showAddIndicator && (
-              <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-                <div className="bg-slate-900 border border-slate-800 rounded-xl max-w-md w-full p-6 space-y-4 font-mono text-xs">
-                  <div className="flex justify-between items-center border-b border-slate-800 pb-3">
-                    <h3 className="text-sm font-bold text-cyan-300">ADD THREAT INDICATOR (IOC)</h3>
-                    <button onClick={() => setShowAddIndicator(false)} className="text-slate-400 hover:text-white">
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                  <form onSubmit={handleAddThreatIndicator} className="space-y-3">
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="block text-slate-400 mb-1">Indicator Type</label>
-                        <select
-                          value={newIndicatorForm.indicator_type}
-                          onChange={(e) => setNewIndicatorForm({ ...newIndicatorForm, indicator_type: e.target.value })}
-                          className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-white"
-                        >
-                          <option value="URL">URL</option>
-                          <option value="DOMAIN">DOMAIN</option>
-                          <option value="PHONE">PHONE</option>
-                          <option value="IP">IP</option>
-                          <option value="HASH">HASH</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-slate-400 mb-1">Threat Type</label>
-                        <input
-                          type="text"
-                          required
-                          value={newIndicatorForm.threat_type}
-                          onChange={(e) => setNewIndicatorForm({ ...newIndicatorForm, threat_type: e.target.value })}
-                          className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-white"
-                          placeholder="PHISHING, MALWARE, UPI"
-                        />
-                      </div>
+              {selectedDeviceActivity && (
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+                  <div className="w-full max-w-2xl max-h-[80vh] overflow-y-auto rounded-2xl bg-[#0A1328] border border-cyan-500/40 p-6 space-y-4 font-mono text-xs">
+                    <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+                      <h3 className="text-sm font-bold text-white">Device Activity: {selectedDeviceActivity.deviceName}</h3>
+                      <button onClick={() => setSelectedDeviceActivity(null)} className="text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
                     </div>
-                    <div>
-                      <label className="block text-slate-400 mb-1">Indicator Value</label>
+                    {selectedDeviceActivity.events.length === 0 ? (
+                      <div className="text-slate-500 py-6 text-center">No telemetry events recorded for this device.</div>
+                    ) : (
+                      selectedDeviceActivity.events.map((ev: any) => (
+                        <div key={ev.event_id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+                          <div className="flex justify-between">
+                            <span className="font-bold text-cyan-300">{ev.event_type}</span>
+                            <span className={`px-2 py-0.5 rounded border text-[10px] ${SEVERITY_BADGE[ev.severity] || SEVERITY_BADGE.INFO}`}>{ev.severity}</span>
+                          </div>
+                          <div className="text-slate-300">{ev.description}</div>
+                          <div className="text-slate-500 text-[10px]">{new Date(ev.created_at).toLocaleString()}</div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* 4. THREAT INTELLIGENCE                                          */}
+          {/* =============================================================== */}
+          {activeTab === 'threat_intel' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold font-mono text-white">THREAT INTELLIGENCE IOC REPOSITORY</h2>
+                  <p className="text-xs font-mono text-slate-400">
+                    Active Indicators: {threatIndicators.filter((i) => i.is_active).length} / {threatIndicators.length}
+                    {feedHealth?.last_sync ? ` • Last Feed Sync: ${new Date(feedHealth.last_sync).toLocaleString()}` : ''}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowAddIndicator(true)}
+                  className="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs font-mono flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add Indicator</span>
+                </button>
+              </div>
+
+              <div className="overflow-x-auto rounded-2xl border border-cyan-500/20 bg-[#0A1328]/75">
+                <table className="w-full text-left text-xs font-mono">
+                  <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                    <tr>
+                      <th className="p-3">Type</th>
+                      <th className="p-3">Indicator</th>
+                      <th className="p-3">Threat Category</th>
+                      <th className="p-3">Source</th>
+                      <th className="p-3">Confidence</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {threatIndicators.length === 0 ? (
+                      <tr><td colSpan={7} className="p-8 text-center text-slate-500">No threat indicators stored.</td></tr>
+                    ) : (
+                      threatIndicators.map((ind) => (
+                        <tr key={ind.id} className="hover:bg-slate-800/30">
+                          <td className="p-3 font-bold text-cyan-300">{ind.type}</td>
+                          <td className="p-3 text-white max-w-xs truncate">{ind.value}</td>
+                          <td className="p-3 text-amber-300">{ind.threat_type}</td>
+                          <td className="p-3 text-slate-400">{ind.source}</td>
+                          <td className="p-3 text-slate-200">{Math.round((ind.confidence || 0) * 100)}%</td>
+                          <td className="p-3">
+                            <span className={`px-2 py-0.5 rounded text-[10px] ${ind.is_active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-500'}`}>
+                              {ind.is_active ? 'ACTIVE' : 'INACTIVE'}
+                            </span>
+                          </td>
+                          <td className="p-3 text-right">
+                            {ind.is_active && (
+                              <button
+                                onClick={() => handleDeactivateIndicator(ind.id)}
+                                className="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5 inline" />
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {showAddIndicator && (
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+                  <div className="w-full max-w-md rounded-2xl bg-[#0A1328] border border-cyan-500/40 p-6 font-mono text-xs space-y-4">
+                    <div className="flex justify-between items-center">
+                      <h3 className="text-sm font-bold text-white">Add Verified Threat Indicator</h3>
+                      <button onClick={() => setShowAddIndicator(false)} className="text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
+                    </div>
+                    <form onSubmit={handleAddIndicator} className="space-y-3">
+                      <select
+                        value={newIndicatorForm.indicator_type}
+                        onChange={(e) => setNewIndicatorForm({ ...newIndicatorForm, indicator_type: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                      >
+                        <option value="URL">URL</option>
+                        <option value="DOMAIN">DOMAIN</option>
+                        <option value="IP">IP</option>
+                        <option value="HASH">HASH</option>
+                      </select>
                       <input
                         type="text"
                         required
+                        placeholder="Indicator value (e.g. https://phish.example)"
                         value={newIndicatorForm.indicator_value}
                         onChange={(e) => setNewIndicatorForm({ ...newIndicatorForm, indicator_value: e.target.value })}
-                        className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-white"
-                        placeholder="e.g. https://scam-bank-login.xyz"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
                       />
-                    </div>
-                    <div>
-                      <label className="block text-slate-400 mb-1">Confidence Score (0.0 - 1.0)</label>
                       <input
-                        type="number"
-                        step="0.05"
-                        min="0"
-                        max="1"
-                        value={newIndicatorForm.confidence}
-                        onChange={(e) => setNewIndicatorForm({ ...newIndicatorForm, confidence: parseFloat(e.target.value) })}
-                        className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-white"
+                        type="text"
+                        required
+                        placeholder="Threat type (e.g. PHISHING, MALWARE)"
+                        value={newIndicatorForm.threat_type}
+                        onChange={(e) => setNewIndicatorForm({ ...newIndicatorForm, threat_type: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
                       />
+                      <button type="submit" className="w-full py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-black font-bold cursor-pointer">
+                        SAVE INDICATOR
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* 5. SMS PROTECTION                                               */}
+          {/* =============================================================== */}
+          {activeTab === 'sms_protection' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-lg font-bold font-mono text-white">SMS PROTECTION DASHBOARD</h2>
+                <p className="text-xs font-mono text-cyan-300/80 mt-1">{smsData?.stats?.note || 'Privacy-preserving SMS fraud analysis telemetry.'}</p>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 font-mono">
+                {[
+                  { label: 'Total Analyzed', val: smsData?.stats?.total_analyzed ?? 0 },
+                  { label: 'Suspicious Detected', val: smsData?.stats?.suspicious_detected ?? 0 },
+                  { label: 'High Risk', val: smsData?.stats?.high_risk ?? 0 },
+                  { label: 'Medium Risk', val: smsData?.stats?.medium_risk ?? 0 },
+                  { label: 'Low Risk', val: smsData?.stats?.low_risk ?? 0 },
+                  { label: 'Warnings Issued', val: smsData?.stats?.warnings_generated ?? 0 },
+                ].map((c) => (
+                  <div key={c.label} className="p-4 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20">
+                    <div className="text-[10px] text-slate-400 uppercase">{c.label}</div>
+                    <div className="text-2xl font-bold text-white mt-1">{c.val}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="overflow-x-auto rounded-2xl border border-cyan-500/20 bg-[#0A1328]/75">
+                <table className="w-full text-left text-xs font-mono">
+                  <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                    <tr>
+                      <th className="p-3">Time</th>
+                      <th className="p-3">User / Device</th>
+                      <th className="p-3">Category</th>
+                      <th className="p-3">Risk Score</th>
+                      <th className="p-3">Reason</th>
+                      <th className="p-3">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {(smsData?.recent_analyses || []).length === 0 ? (
+                      <tr><td colSpan={6} className="p-8 text-center text-slate-500">No SMS analyses recorded yet.</td></tr>
+                    ) : (
+                      smsData.recent_analyses.map((s: any) => (
+                        <tr key={s.id} className="hover:bg-slate-800/30">
+                          <td className="p-3 text-slate-400 whitespace-nowrap">{new Date(s.analyzed_at).toLocaleString()}</td>
+                          <td className="p-3 text-cyan-300">{s.username || s.device_name || s.device_id}</td>
+                          <td className="p-3 text-white">{s.fraud_category}</td>
+                          <td className="p-3"><span className={`px-2 py-0.5 rounded border text-[10px] ${SEVERITY_BADGE[s.risk_level] || SEVERITY_BADGE.INFO}`}>{s.risk_level} ({Math.round(s.risk_score)})</span></td>
+                          <td className="p-3 text-slate-300 max-w-xs truncate">{(s.detection_reasons || []).join(', ') || '—'}</td>
+                          <td className="p-3 text-amber-300">{s.status}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* 6. CALL PROTECTION                                              */}
+          {/* =============================================================== */}
+          {activeTab === 'call_protection' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-lg font-bold font-mono text-white">CALL PROTECTION DASHBOARD</h2>
+                <p className="text-xs font-mono text-cyan-300/80 mt-1">{callsData?.stats?.note}</p>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono">
+                {[
+                  { label: 'Numbers Tracked', val: callsData?.stats?.total_numbers_tracked ?? 0 },
+                  { label: 'High-Risk Numbers', val: callsData?.stats?.high_risk_numbers ?? 0 },
+                  { label: 'Call Events', val: callsData?.stats?.call_events_count ?? 0 },
+                  { label: 'Call Complaints', val: callsData?.stats?.call_complaints_count ?? 0 },
+                ].map((c) => (
+                  <div key={c.label} className="p-4 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20">
+                    <div className="text-[10px] text-slate-400 uppercase">{c.label}</div>
+                    <div className="text-2xl font-bold text-white mt-1">{c.val}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="overflow-x-auto rounded-2xl border border-cyan-500/20 bg-[#0A1328]/75">
+                <table className="w-full text-left text-xs font-mono">
+                  <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                    <tr>
+                      <th className="p-3">Phone Number</th>
+                      <th className="p-3">Risk Level</th>
+                      <th className="p-3">Category</th>
+                      <th className="p-3">Reports</th>
+                      <th className="p-3">Source</th>
+                      <th className="p-3">Last Reported</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {(callsData?.phone_reputations || []).length === 0 ? (
+                      <tr><td colSpan={6} className="p-8 text-center text-slate-500">No suspicious call records tracked yet.</td></tr>
+                    ) : (
+                      callsData.phone_reputations.map((p: any) => (
+                        <tr key={p.id} className="hover:bg-slate-800/30">
+                          <td className="p-3 font-bold text-white">{p.phone_number}</td>
+                          <td className="p-3"><span className={`px-2 py-0.5 rounded border text-[10px] ${SEVERITY_BADGE[p.risk_level] || SEVERITY_BADGE.INFO}`}>{p.risk_level}</span></td>
+                          <td className="p-3 text-amber-300">{p.fraud_category || 'UNKNOWN'}</td>
+                          <td className="p-3 text-slate-300">{p.report_count}</td>
+                          <td className="p-3 text-slate-400">{p.source}</td>
+                          <td className="p-3 text-slate-500">{new Date(p.last_reported_at).toLocaleString()}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* 7. BROWSER PROTECTION                                           */}
+          {/* =============================================================== */}
+          {activeTab === 'browser_protection' && (
+            <div className="space-y-6">
+              <h2 className="text-lg font-bold font-mono text-white">BROWSER & URL PROTECTION DASHBOARD</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono">
+                {[
+                  { label: 'Total URL Analyses', val: browserData?.stats?.total_url_analyses ?? 0 },
+                  { label: 'Active Malicious Domains', val: browserData?.stats?.active_malicious_domains ?? 0 },
+                  { label: 'Blocked / Warned URLs', val: browserData?.stats?.blocked_or_warned_urls ?? 0 },
+                  { label: 'Recent Browser Events', val: browserData?.stats?.recent_events_count ?? 0 },
+                ].map((c) => (
+                  <div key={c.label} className="p-4 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20">
+                    <div className="text-[10px] text-slate-400 uppercase">{c.label}</div>
+                    <div className="text-2xl font-bold text-white mt-1">{c.val}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="overflow-x-auto rounded-2xl border border-cyan-500/20 bg-[#0A1328]/75">
+                <table className="w-full text-left text-xs font-mono">
+                  <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                    <tr>
+                      <th className="p-3">Timestamp</th>
+                      <th className="p-3">User / Device</th>
+                      <th className="p-3">Indicator / URL</th>
+                      <th className="p-3">Category</th>
+                      <th className="p-3">Score</th>
+                      <th className="p-3">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {(browserData?.recent_events || []).length === 0 ? (
+                      <tr><td colSpan={6} className="p-8 text-center text-slate-500">No browser protection events recorded yet.</td></tr>
+                    ) : (
+                      browserData.recent_events.map((ev: any) => (
+                        <tr key={ev.event_id} className="hover:bg-slate-800/30">
+                          <td className="p-3 text-slate-400 whitespace-nowrap">{new Date(ev.created_at).toLocaleString()}</td>
+                          <td className="p-3 text-cyan-300">{ev.username || ev.device_id || 'System'}</td>
+                          <td className="p-3 text-white max-w-xs truncate">{ev.threat_indicator || '—'}</td>
+                          <td className="p-3 text-slate-300">{ev.event_type}</td>
+                          <td className="p-3 text-amber-300">{ev.risk_score}</td>
+                          <td className="p-3 text-rose-300 font-bold">{ev.action_taken}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* 8. WHATSAPP PROTECTION                                          */}
+          {/* =============================================================== */}
+          {activeTab === 'whatsapp_protection' && (
+            <div className="space-y-6">
+              <div className="p-4 rounded-2xl bg-emerald-950/20 border border-emerald-500/30 font-mono text-xs text-emerald-200">
+                <span className="font-bold block mb-1">PRIVACY BOUNDARY NOTICE</span>
+                {whatsappData?.stats?.privacy_notice || 'User-submitted WhatsApp scam reports and shared-link scans only. Private chats are never accessed automatically.'}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono">
+                <div className="p-4 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20">
+                  <div className="text-[10px] text-slate-400 uppercase">User-Submitted Reports</div>
+                  <div className="text-2xl font-bold text-white mt-1">{whatsappData?.stats?.user_submitted_reports ?? 0}</div>
+                </div>
+                <div className="p-4 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20">
+                  <div className="text-[10px] text-slate-400 uppercase">Shared-Link Detections</div>
+                  <div className="text-2xl font-bold text-white mt-1">{whatsappData?.stats?.detected_events ?? 0}</div>
+                </div>
+                <div className="p-4 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20">
+                  <div className="text-[10px] text-slate-400 uppercase">Related Complaints</div>
+                  <div className="text-2xl font-bold text-white mt-1">{whatsappData?.stats?.related_complaints ?? 0}</div>
+                </div>
+              </div>
+              <div className="overflow-x-auto rounded-2xl border border-cyan-500/20 bg-[#0A1328]/75">
+                <table className="w-full text-left text-xs font-mono">
+                  <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                    <tr>
+                      <th className="p-3">Source</th>
+                      <th className="p-3">Indicator</th>
+                      <th className="p-3">Category</th>
+                      <th className="p-3">Severity</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3">Timestamp</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {(whatsappData?.user_reports || []).length === 0 && (whatsappData?.detected_events || []).length === 0 ? (
+                      <tr><td colSpan={6} className="p-8 text-center text-slate-500">No WhatsApp scam reports or link scans recorded yet.</td></tr>
+                    ) : (
+                      [...(whatsappData?.user_reports || []), ...(whatsappData?.detected_events || [])].map((item: any, idx: number) => (
+                        <tr key={idx} className="hover:bg-slate-800/30">
+                          <td className="p-3 text-cyan-300">{item.source}</td>
+                          <td className="p-3 text-white">{item.indicator || item.threat_indicator || '—'}</td>
+                          <td className="p-3 text-slate-300">{item.category || item.event_type}</td>
+                          <td className="p-3"><span className={`px-2 py-0.5 rounded border text-[10px] ${SEVERITY_BADGE[item.severity] || SEVERITY_BADGE.INFO}`}>{item.severity}</span></td>
+                          <td className="p-3 text-amber-300">{item.verified_status || 'LOGGED'}</td>
+                          <td className="p-3 text-slate-400">{new Date(item.created_at).toLocaleString()}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* 9. COMPLAINT MANAGEMENT                                         */}
+          {/* =============================================================== */}
+          {activeTab === 'complaints' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-bold font-mono text-white">CYBERCRIME COMPLAINT MANAGEMENT ({complaintsTotal})</h2>
+                <div className="flex flex-wrap gap-2 font-mono text-xs">
+                  <input
+                    type="text"
+                    value={complaintSearch}
+                    onChange={(e) => setComplaintSearch(e.target.value)}
+                    placeholder="Search ID, suspect, description..."
+                    className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white w-60 focus:border-cyan-400 focus:outline-none"
+                  />
+                  <select
+                    value={complaintStatusFilter}
+                    onChange={(e) => setComplaintStatusFilter(e.target.value)}
+                    className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200"
+                  >
+                    <option value="">All Status</option>
+                    <option value="NEW">New</option>
+                    <option value="DRAFT">Draft</option>
+                    <option value="OFFICIALLY_SUBMITTED">Submitted</option>
+                    <option value="UNDER_REVIEW">Under Review</option>
+                    <option value="INVESTIGATING">Investigating</option>
+                    <option value="ESCALATED">Escalated</option>
+                    <option value="RESOLVED">Resolved</option>
+                    <option value="REJECTED">Rejected</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto rounded-2xl border border-cyan-500/20 bg-[#0A1328]/75">
+                <table className="w-full text-left text-xs font-mono">
+                  <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                    <tr>
+                      <th className="p-3">Complaint ID</th>
+                      <th className="p-3">User / Device</th>
+                      <th className="p-3">Category & Suspect</th>
+                      <th className="p-3">Loss (INR)</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3 text-right">Manage</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {complaints.length === 0 ? (
+                      <tr><td colSpan={6} className="p-8 text-center text-slate-500">No complaints submitted yet.</td></tr>
+                    ) : (
+                      complaints.map((c) => (
+                        <tr key={c.complaint_id} className="hover:bg-slate-800/30">
+                          <td className="p-3">
+                            <div className="font-bold text-cyan-300">{c.complaint_id}</div>
+                            <div className="text-[10px] text-slate-500">{new Date(c.created_at).toLocaleString()}</div>
+                          </td>
+                          <td className="p-3 text-slate-300">
+                            <div>{c.username || 'Anonymous'}</div>
+                            <div className="text-[10px] text-slate-500">{c.device_id || 'Web/No Device'}</div>
+                          </td>
+                          <td className="p-3">
+                            <div className="text-white font-semibold">{c.complaint_category}</div>
+                            <div className="text-[11px] text-amber-300 truncate max-w-xs">{c.suspect_identifier || c.description}</div>
+                          </td>
+                          <td className="p-3 text-rose-300 font-bold">₹{Number(c.financial_loss_inr || 0).toLocaleString()}</td>
+                          <td className="p-3">
+                            <span className="px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/30 text-[10px]">
+                              {c.status}
+                            </span>
+                          </td>
+                          <td className="p-3 text-right">
+                            <button
+                              onClick={() => handleOpenComplaint(c)}
+                              className="px-3 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 cursor-pointer"
+                            >
+                              Investigate
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {selectedComplaint && (
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+                  <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-[#0A1328] border border-cyan-500/40 p-6 font-mono text-xs space-y-4">
+                    <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+                      <h3 className="text-sm font-bold text-white">Complaint {selectedComplaint.complaint_id}</h3>
+                      <button onClick={() => setSelectedComplaint(null)} className="text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5 text-slate-300">
+                      <div><span className="text-slate-500">Description:</span> {selectedComplaint.description}</div>
+                      <div><span className="text-slate-500">Evidence:</span> {selectedComplaint.evidence_summary || 'None'}</div>
+                      <div><span className="text-slate-500">Gov Verified:</span> {selectedComplaint.is_government_verified ? 'Yes' : 'No (Citizen/App Report)'}</div>
+                    </div>
+                    <form onSubmit={handleUpdateComplaint} className="space-y-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-slate-400 mb-1">Status</label>
+                          <select
+                            value={complaintUpdateForm.status}
+                            onChange={(e) => setComplaintUpdateForm({ ...complaintUpdateForm, status: e.target.value })}
+                            className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                          >
+                            <option value="NEW">New</option>
+                            <option value="UNDER_REVIEW">Under Review</option>
+                            <option value="INVESTIGATING">Investigating</option>
+                            <option value="ESCALATED">Escalated</option>
+                            <option value="RESOLVED">Resolved</option>
+                            <option value="REJECTED">Rejected</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-slate-400 mb-1">Assigned Admin</label>
+                          <input
+                            type="text"
+                            value={complaintUpdateForm.assigned_admin}
+                            onChange={(e) => setComplaintUpdateForm({ ...complaintUpdateForm, assigned_admin: e.target.value })}
+                            className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-slate-400 mb-1">Investigation Notes</label>
+                        <textarea
+                          rows={2}
+                          value={complaintUpdateForm.official_notes}
+                          onChange={(e) => setComplaintUpdateForm({ ...complaintUpdateForm, official_notes: e.target.value })}
+                          className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-slate-400 mb-1">Resolution Details</label>
+                        <textarea
+                          rows={2}
+                          value={complaintUpdateForm.resolution_details}
+                          onChange={(e) => setComplaintUpdateForm({ ...complaintUpdateForm, resolution_details: e.target.value })}
+                          className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                        />
+                      </div>
+                      <button type="submit" className="w-full py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-black font-bold cursor-pointer">
+                        UPDATE COMPLAINT RECORD
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* 10. NOTIFICATIONS                                               */}
+          {/* =============================================================== */}
+          {activeTab === 'notifications' && (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="p-5 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20 font-mono text-xs space-y-4">
+                <h3 className="text-sm font-bold text-white">DISPATCH NOTIFICATION</h3>
+                <form onSubmit={handleSendNotification} className="space-y-3">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Notification Title"
+                    value={notifForm.title}
+                    onChange={(e) => setNotifForm({ ...notifForm, title: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                  />
+                  <textarea
+                    rows={3}
+                    required
+                    placeholder="Alert or announcement message..."
+                    value={notifForm.message}
+                    onChange={(e) => setNotifForm({ ...notifForm, message: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <select
+                      value={notifForm.severity}
+                      onChange={(e) => setNotifForm({ ...notifForm, severity: e.target.value })}
+                      className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                    >
+                      <option value="INFO">INFO</option>
+                      <option value="LOW">LOW</option>
+                      <option value="MEDIUM">MEDIUM</option>
+                      <option value="HIGH">HIGH</option>
+                      <option value="CRITICAL">CRITICAL</option>
+                    </select>
+                    <select
+                      value={notifForm.category}
+                      onChange={(e) => setNotifForm({ ...notifForm, category: e.target.value })}
+                      className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                    >
+                      <option value="ANNOUNCEMENT">Announcement</option>
+                      <option value="SECURITY_ALERT">Security Alert</option>
+                      <option value="APP_UPDATE">App Update</option>
+                    </select>
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Target Device ID (leave empty for All Users)"
+                    value={notifForm.target_device_id}
+                    onChange={(e) => setNotifForm({ ...notifForm, target_device_id: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                  />
+                  <button type="submit" className="w-full py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-black font-bold flex items-center justify-center gap-2 cursor-pointer">
+                    <Send className="w-4 h-4" />
+                    <span>SEND NOTIFICATION</span>
+                  </button>
+                </form>
+              </div>
+
+              <div className="lg:col-span-2 p-5 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20 font-mono text-xs space-y-3">
+                <h3 className="text-sm font-bold text-white">NOTIFICATION HISTORY ({notificationsList.length})</h3>
+                {notificationsList.length === 0 ? (
+                  <div className="p-8 text-center text-slate-500">No notifications dispatched yet.</div>
+                ) : (
+                  <div className="space-y-2 max-h-[500px] overflow-y-auto">
+                    {notificationsList.map((n) => (
+                      <div key={n.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+                        <div className="flex justify-between items-center">
+                          <span className="font-bold text-white">{n.title}</span>
+                          <span className={`px-2 py-0.5 rounded border text-[10px] ${SEVERITY_BADGE[n.severity] || SEVERITY_BADGE.INFO}`}>
+                            {n.severity} • {n.category}
+                          </span>
+                        </div>
+                        <p className="text-slate-300">{n.message}</p>
+                        <div className="text-[10px] text-slate-500 flex justify-between">
+                          <span>Target: {n.device_id || 'All Users (Broadcast)'}</span>
+                          <span>{new Date(n.created_at).toLocaleString()}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* 11. APK RELEASES                                                */}
+          {/* =============================================================== */}
+          {activeTab === 'apk_releases' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-bold font-mono text-white">ANDROID APK RELEASE MANAGEMENT</h2>
+                <button
+                  onClick={() => setShowCreateApk(true)}
+                  className="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs font-mono flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Publish New APK Release</span>
+                </button>
+              </div>
+
+              <div className="overflow-x-auto rounded-2xl border border-cyan-500/20 bg-[#0A1328]/75">
+                <table className="w-full text-left text-xs font-mono">
+                  <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                    <tr>
+                      <th className="p-3">Version</th>
+                      <th className="p-3">Release Notes</th>
+                      <th className="p-3">Download URL</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3">Released</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {apkReleases.length === 0 ? (
+                      <tr><td colSpan={5} className="p-8 text-center text-slate-500">No APK releases published yet.</td></tr>
+                    ) : (
+                      apkReleases.map((r) => (
+                        <tr key={r.id} className="hover:bg-slate-800/30">
+                          <td className="p-3">
+                            <div className="font-bold text-cyan-300">v{r.version_name} (Code {r.version_code})</div>
+                            {r.is_mandatory_update && <span className="text-[10px] text-rose-400">Mandatory Update</span>}
+                          </td>
+                          <td className="p-3 text-slate-300 max-w-md">{r.release_notes}</td>
+                          <td className="p-3 text-blue-400 max-w-xs truncate">{r.download_url}</td>
+                          <td className="p-3">
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${r.status === 'ACTIVE' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-400'}`}>
+                              {r.status}
+                            </span>
+                          </td>
+                          <td className="p-3 text-slate-400">{new Date(r.created_at).toLocaleDateString()}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {showCreateApk && (
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+                  <div className="w-full max-w-md rounded-2xl bg-[#0A1328] border border-cyan-500/40 p-6 font-mono text-xs space-y-4">
+                    <div className="flex justify-between items-center">
+                      <h3 className="text-sm font-bold text-white">Publish APK Release</h3>
+                      <button onClick={() => setShowCreateApk(false)} className="text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
+                    </div>
+                    <form onSubmit={handleCreateApkRelease} className="space-y-3">
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          required
+                          placeholder="Version Name (e.g. 1.1.0)"
+                          value={apkForm.version_name}
+                          onChange={(e) => setApkForm({ ...apkForm, version_name: e.target.value })}
+                          className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                        />
+                        <input
+                          type="number"
+                          required
+                          min={1}
+                          placeholder="Version Code"
+                          value={apkForm.version_code}
+                          onChange={(e) => setApkForm({ ...apkForm, version_code: parseInt(e.target.value, 10) || 1 })}
+                          className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                        />
+                      </div>
+                      <input
+                        type="url"
+                        required
+                        placeholder="Signed APK Download URL (https://...)"
+                        value={apkForm.download_url}
+                        onChange={(e) => setApkForm({ ...apkForm, download_url: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                      />
+                      <input
+                        type="text"
+                        placeholder="SHA-256 Checksum (optional)"
+                        value={apkForm.sha256_checksum}
+                        onChange={(e) => setApkForm({ ...apkForm, sha256_checksum: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                      />
+                      <textarea
+                        rows={3}
+                        required
+                        placeholder="Release notes..."
+                        value={apkForm.release_notes}
+                        onChange={(e) => setApkForm({ ...apkForm, release_notes: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                      />
+                      <label className="flex items-center gap-2 text-slate-300">
+                        <input
+                          type="checkbox"
+                          checked={apkForm.is_mandatory_update}
+                          onChange={(e) => setApkForm({ ...apkForm, is_mandatory_update: e.target.checked })}
+                        />
+                        <span>Mandatory Security Update</span>
+                      </label>
+                      <button type="submit" className="w-full py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-black font-bold cursor-pointer">
+                        PUBLISH RELEASE
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* 12. ANALYTICS                                                   */}
+          {/* =============================================================== */}
+          {activeTab === 'analytics' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-bold font-mono text-white">PLATFORM & THREAT ANALYTICS</h2>
+                <div className="flex items-center gap-2 font-mono text-xs">
+                  {[7, 14, 30, 90].map((d) => (
+                    <button
+                      key={d}
+                      onClick={() => setAnalyticsDays(d)}
+                      className={`px-3 py-1.5 rounded-lg border cursor-pointer ${analyticsDays === d ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300' : 'border-slate-800 text-slate-400'}`}
+                    >
+                      {d}D
+                    </button>
+                  ))}
+                  <button
+                    onClick={exportAnalyticsCsv}
+                    className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-cyan-400 text-cyan-300 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Export CSV</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono">
+                <div className="p-4 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20">
+                  <div className="text-[10px] text-slate-400 uppercase">DAU / WAU / MAU</div>
+                  <div className="text-xl font-bold text-white mt-1">
+                    {analyticsData?.user_analytics?.daily_active_users ?? 0} / {analyticsData?.user_analytics?.weekly_active_users ?? 0} / {analyticsData?.user_analytics?.monthly_active_users ?? 0}
+                  </div>
+                </div>
+                <div className="p-4 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20">
+                  <div className="text-[10px] text-slate-400 uppercase">Threats ({analyticsDays}d)</div>
+                  <div className="text-xl font-bold text-rose-400 mt-1">{analyticsData?.threat_analytics?.total_threats_window ?? 0}</div>
+                </div>
+                <div className="p-4 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20">
+                  <div className="text-[10px] text-slate-400 uppercase">Warnings Generated</div>
+                  <div className="text-xl font-bold text-amber-300 mt-1">{analyticsData?.protection_analytics?.warnings_generated ?? 0}</div>
+                </div>
+                <div className="p-4 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20">
+                  <div className="text-[10px] text-slate-400 uppercase">Confirmed Prevention</div>
+                  <div className="text-xl font-bold text-emerald-400 mt-1">{analyticsData?.protection_analytics?.prevention_actions_recorded ?? 0}</div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 p-5 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20 space-y-3">
+                  <h3 className="text-sm font-bold font-mono text-white">THREAT TREND ({analyticsDays} DAYS)</h3>
+                  <CyberLineChart data={analyticsData?.trends || []} valueKey="threats" accentColor="#F43F5E" />
+                </div>
+                <div className="p-5 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20 space-y-3">
+                  <h3 className="text-sm font-bold font-mono text-white">SEVERITY BREAKDOWN</h3>
+                  <CyberDonutChart
+                    centerLabel="EVENTS"
+                    segments={[
+                      { label: 'CRITICAL', value: analyticsData?.threat_analytics?.by_severity?.CRITICAL ?? 0, color: '#F43F5E' },
+                      { label: 'HIGH', value: analyticsData?.threat_analytics?.by_severity?.HIGH ?? 0, color: '#FB923C' },
+                      { label: 'MEDIUM', value: analyticsData?.threat_analytics?.by_severity?.MEDIUM ?? 0, color: '#FBBF24' },
+                      { label: 'LOW/INFO', value: (analyticsData?.threat_analytics?.by_severity?.LOW ?? 0) + (analyticsData?.threat_analytics?.by_severity?.INFO ?? 0), color: '#00F0FF' },
+                    ]}
+                  />
+                </div>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20 space-y-3">
+                <h3 className="text-sm font-bold font-mono text-white">THREATS BY CATEGORY</h3>
+                <CyberBarChart
+                  items={Object.entries(analyticsData?.threat_analytics?.by_category || {}).map(([k, v]) => ({
+                    label: k,
+                    value: Number(v),
+                  }))}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* 13. SYSTEM HEALTH (+ AI MODEL MONITOR + DIAGNOSTICS)            */}
+          {/* =============================================================== */}
+          {activeTab === 'system_health' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap gap-2 font-mono text-xs border-b border-slate-800 pb-3">
+                {[
+                  { id: 'health', label: 'System Health' },
+                  { id: 'models', label: 'AI Model Monitor' },
+                  { id: 'diagnostics', label: 'Deep Diagnostics' },
+                ].map((st) => (
+                  <button
+                    key={st.id}
+                    onClick={() => setHealthSubTab(st.id as any)}
+                    className={`px-3.5 py-2 rounded-xl border cursor-pointer ${
+                      healthSubTab === st.id ? 'bg-cyan-500/15 border-cyan-400 text-cyan-300' : 'border-slate-800 text-slate-400'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+
+              {healthSubTab === 'health' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 font-mono text-xs">
+                  {[
+                    { name: 'Backend Availability', status: backendOnline ? 'Operational' : 'Offline' },
+                    { name: 'Database Connectivity', status: diagnostics?.database?.status === 'HEALTHY' ? 'Operational' : (diagnostics?.database?.status || 'Unknown') },
+                    { name: 'DB Ping Latency', status: diagnostics?.database?.latency_ms != null ? `${diagnostics.database.latency_ms} ms` : 'Not Available' },
+                    { name: 'SSE Live Stream', status: streamConnected ? 'Operational' : 'Standby' },
+                    { name: 'AI Detection Service', status: modelsData?.total_deployed_models ? 'Operational' : 'Unknown' },
+                    { name: 'API Error Rate', status: diagnostics?.runtime?.error_rate_percent != null ? `${diagnostics.runtime.error_rate_percent}%` : '0%' },
+                    { name: 'P95 API Latency', status: diagnostics?.runtime?.p95_latency_ms != null ? `${diagnostics.runtime.p95_latency_ms} ms` : 'Not Available' },
+                    { name: 'Last Checked', status: diagnostics?.timestamp ? new Date(diagnostics.timestamp).toLocaleTimeString() : 'Just now' },
+                  ].map((item) => (
+                    <div key={item.name} className="p-4 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20">
+                      <div className="text-[10px] text-slate-400 uppercase">{item.name}</div>
+                      <div className="text-lg font-bold text-cyan-300 mt-1">{item.status}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {healthSubTab === 'models' && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
+                  {(modelsData?.models || []).map((m: any) => (
+                    <div key={m.model_id} className="p-5 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20 space-y-2.5">
+                      <div className="flex justify-between items-center border-b border-slate-800 pb-2">
+                        <span className="font-bold text-white">{m.model_id}</span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px]">{m.deployment_status}</span>
+                      </div>
+                      <div><span className="text-slate-500">Version:</span> <span className="text-cyan-300">{m.model_version}</span></div>
+                      <div><span className="text-slate-500">Algorithm:</span> <span className="text-slate-200">{m.model_type}</span></div>
+                      <div><span className="text-slate-500">Evaluated:</span> <span className="text-slate-200">{m.evaluation_date || 'Not Available'}</span></div>
+                      <div><span className="text-slate-500">F1 Score:</span> <span className="text-emerald-400">{m.metrics?.f1_score ?? 'Not Available'}</span></div>
+                      <div><span className="text-slate-500">Accuracy:</span> <span className="text-white">{m.metrics?.accuracy ?? 'Not Available'}</span></div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {healthSubTab === 'diagnostics' && (
+                <div className="p-5 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20 font-mono text-xs">
+                  <pre className="text-cyan-200 overflow-x-auto">{JSON.stringify(diagnostics, null, 2)}</pre>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* 14. INCIDENT MANAGEMENT (+ EVENTS + LIVE SOC FEED)              */}
+          {/* =============================================================== */}
+          {activeTab === 'incidents' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-2 font-mono text-xs">
+                  {[
+                    { id: 'incidents', label: 'Incidents' },
+                    { id: 'events', label: 'Security Events' },
+                    { id: 'live_feed', label: 'Live SOC Feed (SSE)' },
+                  ].map((st) => (
+                    <button
+                      key={st.id}
+                      onClick={() => setIncidentSubTab(st.id as any)}
+                      className={`px-3.5 py-2 rounded-xl border cursor-pointer ${
+                        incidentSubTab === st.id ? 'bg-cyan-500/15 border-cyan-400 text-cyan-300' : 'border-slate-800 text-slate-400'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+
+                {incidentSubTab === 'incidents' && (
+                  <button
+                    onClick={() => setShowCreateIncident(true)}
+                    className="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs font-mono flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Create Incident</span>
+                  </button>
+                )}
+              </div>
+
+              {incidentSubTab === 'incidents' && (
+                <div className="overflow-x-auto rounded-2xl border border-cyan-500/20 bg-[#0A1328]/75">
+                  <table className="w-full text-left text-xs font-mono">
+                    <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                      <tr>
+                        <th className="p-3">Incident #</th>
+                        <th className="p-3">Title & Summary</th>
+                        <th className="p-3">Severity</th>
+                        <th className="p-3">Status</th>
+                        <th className="p-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60">
+                      {incidents.length === 0 ? (
+                        <tr><td colSpan={5} className="p-8 text-center text-slate-500">No security incidents recorded.</td></tr>
+                      ) : (
+                        incidents.map((inc) => (
+                          <tr key={inc.id} className="hover:bg-slate-800/30">
+                            <td className="p-3 font-bold text-cyan-300">{inc.incident_number}</td>
+                            <td className="p-3">
+                              <div className="text-white font-semibold">{inc.title}</div>
+                              <div className="text-[11px] text-slate-400 max-w-md truncate">{inc.summary}</div>
+                            </td>
+                            <td className="p-3"><span className={`px-2 py-0.5 rounded border text-[10px] ${SEVERITY_BADGE[inc.severity] || SEVERITY_BADGE.INFO}`}>{inc.severity}</span></td>
+                            <td className="p-3 text-violet-300">{inc.status}</td>
+                            <td className="p-3 text-right space-x-1.5 whitespace-nowrap">
+                              <button onClick={() => handleUpdateIncidentStatus(inc.id, 'INVESTIGATING')} className="px-2 py-1 rounded bg-slate-800 text-cyan-300 cursor-pointer">Investigate</button>
+                              <button onClick={() => handleUpdateIncidentStatus(inc.id, 'RESOLVED')} className="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 cursor-pointer">Resolve</button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {incidentSubTab === 'events' && (
+                <div className="overflow-x-auto rounded-2xl border border-cyan-500/20 bg-[#0A1328]/75">
+                  <table className="w-full text-left text-xs font-mono">
+                    <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                      <tr>
+                        <th className="p-3">Time</th>
+                        <th className="p-3">Type</th>
+                        <th className="p-3">Severity</th>
+                        <th className="p-3">Indicator</th>
+                        <th className="p-3">Description</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60">
+                      {events.length === 0 ? (
+                        <tr><td colSpan={5} className="p-8 text-center text-slate-500">No security events recorded.</td></tr>
+                      ) : (
+                        events.map((ev) => (
+                          <tr key={ev.event_id} onClick={() => setSelectedEventDetail(ev)} className="hover:bg-slate-800/30 cursor-pointer">
+                            <td className="p-3 text-slate-400 whitespace-nowrap">{new Date(ev.created_at).toLocaleString()}</td>
+                            <td className="p-3 font-bold text-cyan-300">{ev.event_type}</td>
+                            <td className="p-3"><span className={`px-2 py-0.5 rounded border text-[10px] ${SEVERITY_BADGE[ev.severity] || SEVERITY_BADGE.INFO}`}>{ev.severity}</span></td>
+                            <td className="p-3 text-white">{ev.threat_indicator || '—'}</td>
+                            <td className="p-3 text-slate-300 max-w-md truncate">{ev.description}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {incidentSubTab === 'live_feed' && (
+                <div className="p-5 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20 font-mono text-xs space-y-4">
+                  <div className="flex justify-between items-center">
+                    <div className="flex items-center gap-2">
+                      <span className={`w-2.5 h-2.5 rounded-full ${streamConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
+                      <span className="text-white font-bold">REAL-TIME SOC EVENT STREAM</span>
                     </div>
                     <button
-                      type="submit"
-                      className="w-full py-2 bg-cyan-500 hover:bg-cyan-400 text-black font-bold rounded-lg shadow-[0_0_10px_rgba(0,240,255,0.3)]"
+                      onClick={() => setIsStreamPaused(!isStreamPaused)}
+                      className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-cyan-300 flex items-center gap-1.5 cursor-pointer"
                     >
-                      COMMIT INDICATOR
+                      {isStreamPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+                      <span>{isStreamPaused ? 'Resume' : 'Pause'}</span>
                     </button>
-                  </form>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* TAB 8: ALERTS */}
-        {activeTab === 'alerts' && (
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <h3 className="text-sm font-bold font-mono text-slate-200">
-                ACTIVE PLATFORM ALERTS ({alerts.length})
-              </h3>
-              {alerts.length > 0 && (
-                <button
-                  onClick={handleClearAlerts}
-                  className="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-mono rounded-lg border border-rose-500/40"
-                >
-                  Acknowledge & Clear All
-                </button>
-              )}
-            </div>
-
-            <div className="space-y-3">
-              {alerts.length === 0 ? (
-                <div className="p-8 rounded-xl border border-slate-800 bg-slate-900/60 text-center">
-                  <CheckCircle className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
-                  <p className="text-sm font-mono text-white font-semibold">ALL SYSTEMS NOMINAL</p>
-                  <p className="text-xs text-slate-500 font-mono mt-1">No outstanding administrative alerts require attention.</p>
-                </div>
-              ) : (
-                alerts.map((alert, idx) => (
-                  <div
-                    key={idx}
-                    className="p-4 rounded-xl bg-slate-900/80 border border-rose-500/40 flex items-start gap-3"
-                  >
-                    <AlertOctagon className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
-                    <div className="flex-1 font-mono text-xs">
-                      <div className="flex justify-between items-center mb-1">
-                        <span className="font-bold text-white">{alert.type || 'SYSTEM_ALERT'}</span>
-                        <span className="text-slate-500">{new Date().toLocaleTimeString()}</span>
-                      </div>
-                      <p className="text-slate-300">{alert.message || JSON.stringify(alert)}</p>
-                    </div>
                   </div>
-                ))
+                  {liveStreamEvents.length === 0 ? (
+                    <div className="py-10 text-center text-slate-500">Connected to SSE stream. Waiting for live events...</div>
+                  ) : (
+                    <div className="space-y-2 max-h-96 overflow-y-auto">
+                      {liveStreamEvents.map((ev, i) => (
+                        <div key={i} className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex justify-between gap-3">
+                          <div>
+                            <div className="text-cyan-300 font-bold">{ev.title || ev.event_type}</div>
+                            <div className="text-slate-300">{ev.message || ev.description}</div>
+                          </div>
+                          <span className="text-slate-500 text-[10px]">{ev.created_at ? new Date(ev.created_at).toLocaleTimeString() : 'Live'}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {showCreateIncident && (
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+                  <div className="w-full max-w-md rounded-2xl bg-[#0A1328] border border-cyan-500/40 p-6 font-mono text-xs space-y-4">
+                    <div className="flex justify-between items-center">
+                      <h3 className="text-sm font-bold text-white">Create Security Incident</h3>
+                      <button onClick={() => setShowCreateIncident(false)} className="text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
+                    </div>
+                    <form onSubmit={handleCreateIncident} className="space-y-3">
+                      <input type="text" required placeholder="Incident Title" value={newIncidentForm.title} onChange={(e) => setNewIncidentForm({ ...newIncidentForm, title: e.target.value })} className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white" />
+                      <div className="grid grid-cols-2 gap-2">
+                        <input type="text" required placeholder="Category" value={newIncidentForm.category} onChange={(e) => setNewIncidentForm({ ...newIncidentForm, category: e.target.value })} className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white" />
+                        <select value={newIncidentForm.severity} onChange={(e) => setNewIncidentForm({ ...newIncidentForm, severity: e.target.value })} className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white">
+                          <option value="CRITICAL">CRITICAL</option>
+                          <option value="HIGH">HIGH</option>
+                          <option value="MEDIUM">MEDIUM</option>
+                          <option value="LOW">LOW</option>
+                        </select>
+                      </div>
+                      <textarea rows={3} required placeholder="Incident summary..." value={newIncidentForm.summary} onChange={(e) => setNewIncidentForm({ ...newIncidentForm, summary: e.target.value })} className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white" />
+                      <button type="submit" className="w-full py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-black font-bold cursor-pointer">CREATE INCIDENT</button>
+                    </form>
+                  </div>
+                </div>
+              )}
+
+              {selectedEventDetail && (
+                <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+                  <div className="w-full max-w-lg rounded-2xl bg-[#0A1328] border border-cyan-500/40 p-6 font-mono text-xs space-y-3">
+                    <div className="flex justify-between items-center">
+                      <h3 className="text-sm font-bold text-white">Event {selectedEventDetail.event_id}</h3>
+                      <button onClick={() => setSelectedEventDetail(null)} className="text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
+                    </div>
+                    <pre className="p-3 rounded-xl bg-slate-950 text-cyan-200 overflow-x-auto max-h-96">{JSON.stringify(selectedEventDetail, null, 2)}</pre>
+                  </div>
+                </div>
               )}
             </div>
-          </div>
-        )}
+          )}
 
-        {/* TAB 9: AI MODELS */}
-        {activeTab === 'models' && (
-          <div className="space-y-6">
-            <div className="p-4 rounded-xl bg-purple-950/20 border border-purple-500/30">
-              <h4 className="text-xs font-bold font-mono text-purple-300 uppercase mb-1">
-                AI MODEL GOVERNANCE & SAFETY COMPLIANCE NOTICE ({modelsData?.total_deployed_models ?? 2} Deployed Pipelines)
-              </h4>
-              <p className="text-xs font-mono text-slate-400">
-                Automatic model retraining from unchecked citizen feedback or input drift is strictly prohibited. All candidate models must undergo offline validation, fairness benchmarks, and human sign-off before being promoted to production inference.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-5 rounded-xl bg-slate-900/60 border border-slate-800 font-mono text-xs space-y-3">
-                <div className="flex justify-between items-center border-b border-slate-800 pb-2">
-                  <span className="font-bold text-white">SMS Phishing Classifier</span>
-                  <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px]">PRODUCTION</span>
-                </div>
-                <div className="space-y-1.5 text-slate-300">
-                  <div className="flex justify-between"><span className="text-slate-500">Model Arch:</span><span>LightGBM + Regex Ensembling</span></div>
-                  <div className="flex justify-between"><span className="text-slate-500">Model Version:</span><span>v1.0.0</span></div>
-                  <div className="flex justify-between"><span className="text-slate-500">Inference Latency:</span><span className="text-cyan-400">&lt; 15 ms</span></div>
-                  <div className="flex justify-between"><span className="text-slate-500">F1 Score:</span><span>0.982</span></div>
-                  <div className="flex justify-between"><span className="text-slate-500">Explainability:</span><span>SHAP / Rule-based Attribution</span></div>
-                </div>
-              </div>
-
-              <div className="p-5 rounded-xl bg-slate-900/60 border border-slate-800 font-mono text-xs space-y-3">
-                <div className="flex justify-between items-center border-b border-slate-800 pb-2">
-                  <span className="font-bold text-white">URL Phishing & Deception Engine</span>
-                  <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px]">PRODUCTION</span>
-                </div>
-                <div className="space-y-1.5 text-slate-300">
-                  <div className="flex justify-between"><span className="text-slate-500">Technique:</span><span>Lexical, Heuristic & TLD Reputation</span></div>
-                  <div className="flex justify-between"><span className="text-slate-500">Homoglyph / Punycode:</span><span className="text-emerald-400">Enforced</span></div>
-                  <div className="flex justify-between"><span className="text-slate-500">Inference Latency:</span><span className="text-cyan-400">&lt; 10 ms</span></div>
-                  <div className="flex justify-between"><span className="text-slate-500">Corroboration:</span><span>URLhaus API v2 Integration</span></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 10: SYSTEM DIAGNOSTICS */}
-        {(activeTab === 'diagnostics' || activeTab === 'diagnostics_audit') && (
-          <div className="space-y-6">
-            <div className="flex justify-between items-center">
-              <h3 className="text-sm font-bold font-mono text-slate-200">
-                SYSTEM DIAGNOSTICS & TELEMETRY
-              </h3>
-              <button
-                onClick={() => loadCurrentTabData('diagnostics', adminKey)}
-                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-cyan-300 border border-slate-700 flex items-center gap-1.5"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>PING BACKEND</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
-              <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
-                <span className="text-slate-500 block mb-1">DATABASE PING LATENCY</span>
-                <span className="text-xl font-bold text-emerald-400">{diagnostics?.database_ping_latency_ms ?? '0.35'} ms</span>
-                <span className="text-[10px] text-slate-400 block mt-1">Dialect: SQLite / PostgreSQL Ready</span>
-              </div>
-              <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
-                <span className="text-slate-500 block mb-1">API ENVIRONMENT</span>
-                <span className="text-xl font-bold text-cyan-400">{diagnostics?.environment ?? 'Development'}</span>
-                <span className="text-[10px] text-slate-400 block mt-1">Version: 1.0.0-rc.1</span>
-              </div>
-              <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
-                <span className="text-slate-500 block mb-1">ASYNCIO QUEUE STATUS</span>
-                <span className="text-xl font-bold text-white">HEALTHY</span>
-                <span className="text-[10px] text-emerald-400 block mt-1">In-Memory Bus: Dispatched</span>
-              </div>
-            </div>
-
-            <div className="p-5 rounded-xl bg-slate-900/60 border border-slate-800 font-mono text-xs space-y-3">
-              <h4 className="font-bold text-white uppercase border-b border-slate-800 pb-2">Subsystem Health Matrix</h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-slate-300">
-                <div className="flex justify-between p-2 rounded bg-slate-950 border border-slate-800/80">
-                  <span className="text-slate-400">FastAPI Application Server</span>
-                  <span className="text-emerald-400 font-bold">ONLINE</span>
-                </div>
-                <div className="flex justify-between p-2 rounded bg-slate-950 border border-slate-800/80">
-                  <span className="text-slate-400">Database Engine Session</span>
-                  <span className="text-emerald-400 font-bold">CONNECTED</span>
-                </div>
-                <div className="flex justify-between p-2 rounded bg-slate-950 border border-slate-800/80">
-                  <span className="text-slate-400">Threat Intel Scheduler</span>
-                  <span className="text-cyan-400 font-bold">ACTIVE (15m interval)</span>
-                </div>
-                <div className="flex justify-between p-2 rounded bg-slate-950 border border-slate-800/80">
-                  <span className="text-slate-400">SSE Event Stream Emitter</span>
-                  <span className="text-purple-400 font-bold">BROADCASTING</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 11: AUDIT LOGS */}
-        {(activeTab === 'audit' || activeTab === 'diagnostics_audit') && (
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <h3 className="text-sm font-bold font-mono text-slate-200">
-                ADMINISTRATIVE AUDIT TRAIL ({auditLogs.length} Records)
-              </h3>
-              <button
-                onClick={() => loadCurrentTabData('audit', adminKey)}
-                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-cyan-300 border border-slate-700 flex items-center gap-1.5"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>REFRESH AUDIT TRAIL</span>
-              </button>
-            </div>
-
-            <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60">
-              <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
-                  <tr>
-                    <th className="p-3">Timestamp</th>
-                    <th className="p-3">Admin</th>
-                    <th className="p-3">Action</th>
-                    <th className="p-3">Target ID</th>
-                    <th className="p-3">Details</th>
-                    <th className="p-3">IP Address</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {auditLogs.length === 0 ? (
+          {/* =============================================================== */}
+          {/* 15. AUDIT LOGS                                                  */}
+          {/* =============================================================== */}
+          {activeTab === 'audit_logs' && (
+            <div className="space-y-4">
+              <h2 className="text-lg font-bold font-mono text-white">ADMINISTRATIVE AUDIT LOGS ({auditLogs.length})</h2>
+              <div className="overflow-x-auto rounded-2xl border border-cyan-500/20 bg-[#0A1328]/75">
+                <table className="w-full text-left text-xs font-mono">
+                  <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
                     <tr>
-                      <td colSpan={6} className="p-6 text-center text-slate-500">
-                        No audit trail records logged yet.
-                      </td>
+                      <th className="p-3">Timestamp</th>
+                      <th className="p-3">Administrator</th>
+                      <th className="p-3">Action</th>
+                      <th className="p-3">Target</th>
+                      <th className="p-3">Details</th>
+                      <th className="p-3">IP Address</th>
                     </tr>
-                  ) : (
-                    auditLogs.map((log) => (
-                      <tr key={log.id} className="hover:bg-slate-800/30">
-                        <td className="p-3 text-slate-400 whitespace-nowrap">{new Date(log.created_at).toLocaleString()}</td>
-                        <td className="p-3 font-semibold text-cyan-400">{log.admin_username}</td>
-                        <td className="p-3 font-bold text-white">{log.action}</td>
-                        <td className="p-3 text-slate-300">{log.target_id || '—'}</td>
-                        <td className="p-3 text-slate-400 max-w-[250px] truncate" title={log.details || ''}>{log.details || '—'}</td>
-                        <td className="p-3 text-slate-500">{log.ip_address}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {auditLogs.length === 0 ? (
+                      <tr><td colSpan={6} className="p-8 text-center text-slate-500">No audit logs recorded yet.</td></tr>
+                    ) : (
+                      auditLogs.map((lg) => (
+                        <tr key={lg.id} className="hover:bg-slate-800/30">
+                          <td className="p-3 text-slate-400 whitespace-nowrap">{new Date(lg.created_at).toLocaleString()}</td>
+                          <td className="p-3 font-bold text-cyan-300">{lg.admin || lg.admin_identifier || 'admin'}</td>
+                          <td className="p-3 font-semibold text-white">{lg.action}</td>
+                          <td className="p-3 text-slate-300">{lg.target_type} {lg.target_id ? `(${lg.target_id})` : ''}</td>
+                          <td className="p-3 text-slate-400 max-w-xs truncate">{lg.details || '—'}</td>
+                          <td className="p-3 text-slate-500">{lg.ip_address || '—'}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+
+          {/* =============================================================== */}
+          {/* 16. SETTINGS                                                    */}
+          {/* =============================================================== */}
+          {activeTab === 'settings' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 font-mono text-xs">
+              <div className="p-5 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20 space-y-4">
+                <h3 className="text-sm font-bold text-white">SOC OPERATIONAL CONFIGURATION</h3>
+                <form onSubmit={handleSaveSettings} className="space-y-3">
+                  <div>
+                    <label className="block text-slate-400 mb-1">Alert Severity Threshold</label>
+                    <select
+                      value={settingsData.alert_severity_threshold || 'HIGH'}
+                      onChange={(e) => setSettingsData({ ...settingsData, alert_severity_threshold: e.target.value })}
+                      className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                    >
+                      <option value="LOW">LOW</option>
+                      <option value="MEDIUM">MEDIUM</option>
+                      <option value="HIGH">HIGH</option>
+                      <option value="CRITICAL">CRITICAL</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 mb-1">Event Retention Days</label>
+                    <input
+                      type="number"
+                      value={settingsData.event_retention_days || '90'}
+                      onChange={(e) => setSettingsData({ ...settingsData, event_retention_days: e.target.value })}
+                      className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 mb-1">Maintenance Notice</label>
+                    <input
+                      type="text"
+                      value={settingsData.maintenance_notice || ''}
+                      onChange={(e) => setSettingsData({ ...settingsData, maintenance_notice: e.target.value })}
+                      placeholder="Optional platform notice..."
+                      className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                    />
+                  </div>
+                  <button type="submit" className="w-full py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-black font-bold cursor-pointer">
+                    SAVE CONFIGURATION
+                  </button>
+                </form>
+
+                <div className="pt-4 border-t border-slate-800 space-y-2">
+                  <h4 className="font-bold text-white">FEATURE FLAGS</h4>
+                  {Object.entries(featureFlags).map(([flag, val]) => (
+                    <div key={flag} className="flex items-center justify-between p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+                      <span className="text-slate-300">{flag}</span>
+                      <button
+                        onClick={() => handleToggleFeatureFlag(flag, val)}
+                        className={`px-2.5 py-1 rounded text-[10px] font-bold cursor-pointer ${val ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-400'}`}
+                      >
+                        {val ? 'ENABLED' : 'DISABLED'}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20 space-y-4">
+                <h3 className="text-sm font-bold text-white">ADMINISTRATOR ACCOUNT SECURITY</h3>
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1 text-slate-300">
+                  <div><span className="text-slate-500">Active Operator:</span> <span className="text-cyan-300">{adminIdentity}</span></div>
+                  <div><span className="text-slate-500">Designation:</span> <span className="text-violet-300">Super Admin</span></div>
+                </div>
+                <form onSubmit={handleChangePassword} className="space-y-3">
+                  <h4 className="font-bold text-slate-200">Change Operator Password</h4>
+                  <input
+                    type="password"
+                    required
+                    placeholder="Current Password"
+                    value={passwordForm.current_password}
+                    onChange={(e) => setPasswordForm({ ...passwordForm, current_password: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                  />
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    placeholder="New Password (min 8 chars)"
+                    value={passwordForm.new_password}
+                    onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                  />
+                  <button type="submit" className="w-full py-2.5 rounded-lg bg-violet-500 hover:bg-violet-400 text-white font-bold cursor-pointer">
+                    UPDATE PASSWORD
+                  </button>
+                </form>
+              </div>
+            </div>
+          )}
+        </main>
       </div>
     </div>
   );

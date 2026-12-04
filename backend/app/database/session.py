@@ -55,8 +55,29 @@ def init_db() -> None:
     from app.models.community_report import CommunityReport
     from app.models.keypad_protection import KeypadElderlyUser, KeypadScamReport, KeypadIncident
     from app.models.admin_audit import AdminAuditLog
+    from app.models.apk_release import ApkRelease
 
     Base.metadata.create_all(bind=engine)
+
+    # PostgreSQL non-destructive schema migration for newly added columns
+    if engine.dialect.name == "postgresql":
+        try:
+            with engine.connect() as conn:
+                pg_migrations = [
+                    "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login TIMESTAMP WITH TIME ZONE",
+                    "ALTER TABLE devices ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id) ON DELETE SET NULL",
+                    "ALTER TABLE devices ADD COLUMN IF NOT EXISTS manufacturer VARCHAR(100)",
+                    "ALTER TABLE devices ADD COLUMN IF NOT EXISTS android_version VARCHAR(50)",
+                    "ALTER TABLE cybercrime_complaints ADD COLUMN IF NOT EXISTS assigned_admin VARCHAR(100)",
+                    "ALTER TABLE cybercrime_complaints ADD COLUMN IF NOT EXISTS resolution_details TEXT",
+                ]
+                for stmt in pg_migrations:
+                    conn.execute(text(stmt))
+                conn.commit()
+        except Exception as e:
+            import logging
+            logging.getLogger("cyber_raksha.database").warning(f"PostgreSQL migration notice: {e}")
+        return
 
     # SQLite non-destructive schema migration for Phase A3 & B2.1 columns
     if engine.dialect.name != "sqlite":
@@ -79,6 +100,7 @@ def init_db() -> None:
                     ("mobile_otp_attempts", "INTEGER DEFAULT 0"),
                     ("consent_given", "BOOLEAN DEFAULT 0"),
                     ("consent_timestamp", "DATETIME"),
+                    ("last_login", "DATETIME"),
                 ]
                 for col_name, col_def in new_user_cols:
                     if col_name not in user_cols:
@@ -108,6 +130,12 @@ def init_db() -> None:
                     conn.execute(text("ALTER TABLE devices ADD COLUMN device_token_hash VARCHAR(64)"))
                 if "is_revoked" not in dev_cols:
                     conn.execute(text("ALTER TABLE devices ADD COLUMN is_revoked BOOLEAN DEFAULT 0"))
+                if "user_id" not in dev_cols:
+                    conn.execute(text("ALTER TABLE devices ADD COLUMN user_id INTEGER"))
+                if "manufacturer" not in dev_cols:
+                    conn.execute(text("ALTER TABLE devices ADD COLUMN manufacturer VARCHAR(100)"))
+                if "android_version" not in dev_cols:
+                    conn.execute(text("ALTER TABLE devices ADD COLUMN android_version VARCHAR(50)"))
 
             # Phone Reputations migration (Phase B2.1 hardening)
             rep_info = conn.execute(text("PRAGMA table_info(phone_reputations)")).fetchall()
@@ -167,6 +195,10 @@ def init_db() -> None:
                     conn.execute(text("ALTER TABLE cybercrime_complaints ADD COLUMN verification_level VARCHAR(50) DEFAULT 'USER_REPORTED_UNVERIFIED'"))
                 if "is_government_verified" not in cmp_cols:
                     conn.execute(text("ALTER TABLE cybercrime_complaints ADD COLUMN is_government_verified BOOLEAN DEFAULT 0"))
+                if "assigned_admin" not in cmp_cols:
+                    conn.execute(text("ALTER TABLE cybercrime_complaints ADD COLUMN assigned_admin VARCHAR(100)"))
+                if "resolution_details" not in cmp_cols:
+                    conn.execute(text("ALTER TABLE cybercrime_complaints ADD COLUMN resolution_details TEXT"))
 
             # Community Reports migration
             com_info = conn.execute(text("PRAGMA table_info(community_reports)")).fetchall()
@@ -180,6 +212,14 @@ def init_db() -> None:
                     conn.execute(text("ALTER TABLE community_reports ADD COLUMN consensus_score FLOAT DEFAULT 0.2"))
                 if "is_auto_promoted" not in com_cols:
                     conn.execute(text("ALTER TABLE community_reports ADD COLUMN is_auto_promoted BOOLEAN DEFAULT 0"))
+
+            # Analysis History migration
+            ah_info = conn.execute(text("PRAGMA table_info(analysis_history)")).fetchall()
+            ah_cols = {col[1] for col in ah_info}
+            if ah_cols:
+                for col_name, col_def in [("summary", "TEXT"), ("explanation", "TEXT"), ("metadata_json", "TEXT")]:
+                    if col_name not in ah_cols:
+                        conn.execute(text(f"ALTER TABLE analysis_history ADD COLUMN {col_name} {col_def}"))
 
             conn.commit()
     except Exception as e:
