@@ -82,12 +82,13 @@ fun ComplaintAssistantScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = DarkSurface,
-                    titleContentColor = CyberCyan,
-                    navigationIconContentColor = Color.White
+                    containerColor = DarkMidnight,
+                    titleContentColor = TextPrimary,
+                    navigationIconContentColor = CyberCyan
                 )
             )
-        }
+        },
+        containerColor = DarkBackground
     ) { padding ->
         Column(
             modifier = Modifier

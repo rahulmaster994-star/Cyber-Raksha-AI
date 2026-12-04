@@ -32,6 +32,10 @@ import com.cyberraksha.ai.core.AppPreferences
 import com.cyberraksha.ai.data.local.AppDatabase
 import com.cyberraksha.ai.data.remote.SecurityEventItem
 import com.cyberraksha.ai.ui.call_protection.CallScreeningHelper
+import com.cyberraksha.ai.ui.components.CyberBackgroundBox
+import com.cyberraksha.ai.ui.components.CyberGlassCard
+import com.cyberraksha.ai.ui.components.CyberShieldPulse
+import com.cyberraksha.ai.ui.components.CyberStatusBadge
 import com.cyberraksha.ai.ui.theme.*
 import com.cyberraksha.ai.vpn.CyberRakshaDnsVpnService
 import kotlinx.coroutines.CoroutineScope
@@ -125,6 +129,16 @@ fun DashboardScreen(
         viewModel.toggleAutonomousProtection(false)
     }
 
+    val userName by prefs.userName.collectAsState(initial = null)
+    val activeShieldsCount = listOf(
+        state.smsProtectionEnabled,
+        state.callProtectionEnabled,
+        state.webProtectionEnabled,
+        state.whatsappProtectionEnabled,
+        state.autonomousProtectionEnabled
+    ).count { it }
+    val realProtectionScore = (activeShieldsCount * 100) / 5
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -137,12 +151,20 @@ fun DashboardScreen(
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            "CYBER RAKSHA",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
-                        )
+                        Column {
+                            Text(
+                                "CYBER RAKSHA AI",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary,
+                                letterSpacing = 1.sp
+                            )
+                            Text(
+                                text = if (state.isConnected) "SOC CLOUD LINKED" else "LOCAL DEFENSE ACTIVE",
+                                fontSize = 10.sp,
+                                color = if (state.isConnected) SeverityLow else SeverityMedium
+                            )
+                        }
                     }
                 },
                 actions = {
@@ -178,19 +200,67 @@ fun DashboardScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkSurface)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkMidnight)
             )
         },
         containerColor = DarkBackground
     ) { padding ->
+        CyberBackgroundBox(modifier = Modifier.padding(padding)) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item { Spacer(modifier = Modifier.height(8.dp)) }
+            item { Spacer(modifier = Modifier.height(6.dp)) }
+
+            // Futuristic Hero Welcome & Real Protection Score Card
+            item {
+                val scoreColor = when {
+                    realProtectionScore >= 80 -> SeverityLow
+                    realProtectionScore >= 40 -> SeverityMedium
+                    else -> SeverityCritical
+                }
+                CyberGlassCard(
+                    borderColor = scoreColor.copy(alpha = 0.45f),
+                    contentPadding = 18.dp
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            CyberStatusBadge(
+                                text = if (state.autonomousProtectionEnabled) "DEVICE ${state.securityPosture}" else "SHIELDS PAUSED",
+                                color = scoreColor
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Welcome, ${userName?.takeIf { it.isNotBlank() } ?: "Protector"}",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "$activeShieldsCount/5 defense shields enabled • ${state.totalThreatsBlocked} threats flagged",
+                                fontSize = 12.sp,
+                                color = TextSecondary
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Security Score: $realProtectionScore%",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = scoreColor
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        CyberShieldPulse(size = 78.dp, accentColor = scoreColor)
+                    }
+                }
+            }
 
             // Offline Banner
             if (state.isOffline) {
@@ -467,6 +537,7 @@ fun DashboardScreen(
             }
 
             item { Spacer(modifier = Modifier.height(16.dp)) }
+        }
         }
     }
 }

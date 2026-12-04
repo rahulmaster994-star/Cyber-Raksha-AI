@@ -8,8 +8,9 @@ private val CyberRakshaDarkColorScheme = darkColorScheme(
     primary           = CyberCyan,
     onPrimary         = DarkBackground,
     primaryContainer  = CyberCyanDark,
-    secondary         = SeverityHigh,
-    onSecondary       = DarkBackground,
+    secondary         = CyberViolet,
+    onSecondary       = TextPrimary,
+    tertiary          = CyberBlue,
     background        = DarkBackground,
     onBackground      = TextPrimary,
     surface           = DarkSurface,
@@ -29,4 +30,3 @@ fun CyberRakshaTheme(content: @Composable () -> Unit) {
         content     = content
     )
 }
-

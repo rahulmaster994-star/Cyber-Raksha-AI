@@ -25,6 +25,11 @@ import com.cyberraksha.ai.data.remote.UserLoginRequestDto
 import com.cyberraksha.ai.data.remote.UserRegisterRequestDto
 import com.cyberraksha.ai.data.remote.MobileOtpRequestDto
 import com.cyberraksha.ai.data.remote.MobileOtpVerifyRequestDto
+import com.cyberraksha.ai.ui.components.CyberBackgroundBox
+import com.cyberraksha.ai.ui.components.CyberGlassCard
+import com.cyberraksha.ai.ui.components.CyberGlowButton
+import com.cyberraksha.ai.ui.components.CyberShieldPulse
+import com.cyberraksha.ai.ui.components.CyberStatusBadge
 import com.cyberraksha.ai.ui.theme.*
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
@@ -56,74 +61,64 @@ fun AuthScreen(
     val coroutineScope = rememberCoroutineScope()
     val backendUrl by prefs.backendUrl.collectAsState(initial = AppPreferences.DEFAULT_BACKEND_URL)
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
-    ) {
+    CyberBackgroundBox {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp)
+                .padding(horizontal = 20.dp, vertical = 16.dp)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Branding Header
-            Icon(
-                imageVector = Icons.Default.Shield,
-                contentDescription = "Shield",
-                tint = CyberCyan,
-                modifier = Modifier.size(56.dp)
-            )
-            Spacer(modifier = Modifier.height(12.dp))
+            // Futuristic Shield Header
+            CyberShieldPulse(size = 84.dp, accentColor = CyberCyan)
+            Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = "CYBER RAKSHA AI",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
-                color = CyberCyan,
-                letterSpacing = 2.sp
+                color = TextPrimary,
+                letterSpacing = 2.5.sp
             )
-            Text(
-                text = "National Autonomous Digital Fraud Defense",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Tabs for Register vs Login
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(DarkSurface, RoundedCornerShape(8.dp))
-                    .padding(4.dp)
-            ) {
-                Button(
-                    onClick = { isRegisterTab = true; errorMessage = null; successMessage = null },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isRegisterTab) CyberCyan else Color.Transparent,
-                        contentColor = if (isRegisterTab) Color.Black else TextSecondary
-                    ),
-                    shape = RoundedCornerShape(6.dp)
-                ) {
-                    Text("Register", fontWeight = FontWeight.Bold)
-                }
-                Button(
-                    onClick = { isRegisterTab = false; errorMessage = null; successMessage = null },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (!isRegisterTab) CyberCyan else Color.Transparent,
-                        contentColor = if (!isRegisterTab) Color.Black else TextSecondary
-                    ),
-                    shape = RoundedCornerShape(6.dp)
-                ) {
-                    Text("Login", fontWeight = FontWeight.Bold)
-                }
-            }
+            Spacer(modifier = Modifier.height(4.dp))
+            CyberStatusBadge(text = "AUTONOMOUS DIGITAL FRAUD DEFENSE", color = CyberCyan)
 
             Spacer(modifier = Modifier.height(20.dp))
+
+            CyberGlassCard(contentPadding = 18.dp) {
+                // Tabs for Register vs Login
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(DarkBackground.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+                        .padding(4.dp)
+                ) {
+                    Button(
+                        onClick = { isRegisterTab = true; errorMessage = null; successMessage = null },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isRegisterTab) CyberCyan else Color.Transparent,
+                            contentColor = if (isRegisterTab) DarkBackground else TextSecondary
+                        ),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("Register", fontWeight = FontWeight.Bold)
+                    }
+                    Button(
+                        onClick = { isRegisterTab = false; errorMessage = null; successMessage = null },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (!isRegisterTab) CyberCyan else Color.Transparent,
+                            contentColor = if (!isRegisterTab) DarkBackground else TextSecondary
+                        ),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("Login", fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
 
             // Form Fields
             if (isRegisterTab) {
@@ -361,6 +356,7 @@ fun AuthScreen(
                         fontSize = 16.sp
                     )
                 }
+            }
             }
         }
     }

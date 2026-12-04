@@ -41,7 +41,7 @@ fun ThreatHistoryScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = CyberCyan)
                     }
                 },
                 actions = {
@@ -49,7 +49,7 @@ fun ThreatHistoryScreen(
                         Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = CyberCyan)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkSurface)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkMidnight)
             )
         },
         containerColor = DarkBackground

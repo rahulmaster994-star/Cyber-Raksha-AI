@@ -33,6 +33,7 @@ import com.cyberraksha.ai.ui.threat_history.ThreatHistoryScreen
 import com.cyberraksha.ai.ui.threat_history.ThreatHistoryViewModel
 
 object Routes {
+    const val SPLASH            = "splash"
     const val AUTH              = "auth"
     const val ONBOARDING        = "onboarding"
     const val DASHBOARD         = "dashboard"
@@ -81,13 +82,22 @@ fun CyberRakshaNavHost(prefs: AppPreferences) {
     val checkNumberUseCase    = remember(mobileRepository) { CheckNumberUseCase(mobileRepository) }
     val reportThreatUseCase   = remember(mobileRepository) { ReportThreatUseCase(mobileRepository) }
 
-    val start = when {
+    val targetAfterSplash = when {
         userToken.isNullOrBlank() -> Routes.AUTH
         !onboardingComplete -> Routes.ONBOARDING
         else -> Routes.DASHBOARD
     }
 
-    NavHost(navController = navController, startDestination = start) {
+    NavHost(navController = navController, startDestination = Routes.SPLASH) {
+        composable(Routes.SPLASH) {
+            CyberSplashScreen(
+                onFinished = {
+                    navController.navigate(targetAfterSplash) {
+                        popUpTo(Routes.SPLASH) { inclusive = true }
+                    }
+                }
+            )
+        }
         composable(Routes.AUTH) {
             AuthScreen(
                 prefs = prefs,

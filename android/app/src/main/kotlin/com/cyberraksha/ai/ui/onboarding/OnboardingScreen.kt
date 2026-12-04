@@ -35,6 +35,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.cyberraksha.ai.core.AppPreferences
 import com.cyberraksha.ai.ui.call_protection.CallScreeningHelper
+import com.cyberraksha.ai.ui.components.CyberBackgroundBox
+import com.cyberraksha.ai.ui.components.CyberGlowButton
+import com.cyberraksha.ai.ui.components.CyberShieldPulse
+import com.cyberraksha.ai.ui.components.CyberStatusBadge
 import com.cyberraksha.ai.ui.theme.*
 import com.cyberraksha.ai.vpn.CyberRakshaDnsVpnService
 import kotlinx.coroutines.launch
@@ -95,10 +99,7 @@ fun OnboardingScreen(
         viewModel.refreshPermissionState(context)
     }
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
-    ) {
+    CyberBackgroundBox {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -106,28 +107,20 @@ fun OnboardingScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Branding Header
-            Icon(
-                imageVector = Icons.Default.Shield,
-                contentDescription = "Shield",
-                tint = CyberCyan,
-                modifier = Modifier.size(56.dp)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
+            CyberShieldPulse(size = 76.dp, accentColor = CyberCyan)
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = "CYBER RAKSHA AI",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
-                color = CyberCyan,
+                color = TextPrimary,
                 letterSpacing = 2.sp
             )
-            Text(
-                text = "Autonomous Defense Onboarding & Permissions",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
-            )
+            Spacer(modifier = Modifier.height(4.dp))
+            CyberStatusBadge(text = "AUTONOMOUS DEFENSE & PERMISSIONS", color = CyberCyan)
 
             Spacer(modifier = Modifier.height(20.dp))
 
@@ -269,25 +262,11 @@ fun OnboardingScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // Action Button
-            Button(
+            CyberGlowButton(
+                text = "Activate & Enter Security Dashboard",
                 onClick = { viewModel.completeOnboardingAndRegister(onComplete) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = CyberCyan, contentColor = Color.Black),
-                shape = RoundedCornerShape(10.dp),
-                enabled = !state.isLoading
-            ) {
-                if (state.isLoading) {
-                    CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(24.dp))
-                } else {
-                    Text(
-                        "Activate & Enter Security Dashboard",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
-                    )
-                }
-            }
+                isLoading = state.isLoading
+            )
 
             Spacer(modifier = Modifier.height(20.dp))
         }
