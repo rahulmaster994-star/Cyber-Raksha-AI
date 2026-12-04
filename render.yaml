@@ -21,14 +21,16 @@ services:
       - key: DATABASE_URL
         value: "sqlite:///./cyber_raksha.db"
       - key: CORS_ORIGINS
-        value: "http://localhost:5173,https://cyberraksha.vercel.app"
+        value: "http://localhost:5173,https://cyberraksha.vercel.app,https://frontend-lilac-nu-50.vercel.app,https://frontend-rahulmaster994-star.vercel.app"
       - key: ALLOWED_ORIGINS
-        value: "http://localhost:5173,https://cyberraksha.vercel.app"
+        value: "http://localhost:5173,https://cyberraksha.vercel.app,https://frontend-lilac-nu-50.vercel.app,https://frontend-rahulmaster994-star.vercel.app"
       - key: PYTHONPATH
         value: ".:./backend"
       - key: ADMIN_SECRET_KEY
         generateValue: true
       - key: CYBER_RAKSHA_SMS_PEPPER
+        generateValue: true
+      - key: CYBER_RAKSHA_JWT_SECRET
         generateValue: true
 
 
