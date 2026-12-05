@@ -57,6 +57,9 @@ fun AuthScreen(
     var showOtpDialog by remember { mutableStateOf(false) }
     var otpInput by remember { mutableStateOf("") }
     var activeToken by remember { mutableStateOf<String?>(null) }
+    var otpDialogMessage by remember {
+        mutableStateOf("We have sent a 6-digit cryptographic verification code to your Indian mobile number.")
+    }
 
     val coroutineScope = rememberCoroutineScope()
     val backendUrl by prefs.backendUrl.collectAsState(initial = AppPreferences.DEFAULT_BACKEND_URL)
@@ -296,10 +299,20 @@ fun AuthScreen(
 
                                     // If mobile provided, prompt OTP dialog
                                     if (!tokenData.mobileNumber.isNullOrBlank()) {
-                                        api.sendMobileOtp(
-                                            bearerToken = "Bearer ${tokenData.accessToken}",
-                                            request = MobileOtpRequestDto(tokenData.mobileNumber)
-                                        )
+                                        val otpResp = runCatching {
+                                            api.sendMobileOtp(
+                                                bearerToken = "Bearer ${tokenData.accessToken}",
+                                                request = MobileOtpRequestDto(tokenData.mobileNumber)
+                                            )
+                                        }.getOrNull()
+                                        val bodyMap = otpResp?.body()
+                                        val delivered = bodyMap?.get("telecom_delivered") as? Boolean ?: false
+                                        val detail = bodyMap?.get("delivery_detail")?.toString()
+                                        otpDialogMessage = if (delivered) {
+                                            "We have sent a 6-digit cryptographic verification code to your Indian mobile number."
+                                        } else {
+                                            detail ?: "SMS gateway is not configured on the server yet. Tap 'Verify Later' to continue into the app—your account is already registered."
+                                        }
                                         showOtpDialog = true
                                     } else {
                                         onAuthSuccess()
@@ -369,7 +382,7 @@ fun AuthScreen(
             text = {
                 Column {
                     Text(
-                        "We have sent a 6-digit cryptographic verification code to your Indian mobile number.",
+                        otpDialogMessage,
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
