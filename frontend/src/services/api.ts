@@ -1326,13 +1326,31 @@ class ApiService {
     }
   }
 
-  public async getAdminProtectionBrowser(adminKey: string, limit: number = 50): Promise<ApiResponse<any>> {
+  public async getAdminProtectionBrowser(adminKey: string, params?: { search?: string; severity?: string; limit?: number }): Promise<ApiResponse<any>> {
+    const q = new URLSearchParams();
+    if (params?.search) q.set('search', params.search);
+    if (params?.severity) q.set('severity', params.severity);
+    q.set('limit', String(params?.limit ?? 50));
     try {
-      const response = await fetch(`${this.baseUrl}/api/v1/admin/protection/browser?limit=${limit}`, {
+      const response = await fetch(`${this.baseUrl}/api/v1/admin/protection/browser?${q.toString()}`, {
         headers: { 'Accept': 'application/json', 'X-Admin-Key': adminKey },
       });
       const data = await response.json();
       if (!response.ok) return { data: null, error: data.detail || 'Failed to fetch Browser protection data', isOnline: true };
+      return { data, error: null, isOnline: true };
+    } catch (e: any) {
+      return { data: null, error: e.message, isOnline: false };
+    }
+  }
+
+  public async reviewAdminBrowserEvent(adminKey: string, eventId: string, verificationStatus: 'CONFIRMED_MALICIOUS' | 'FALSE_POSITIVE'): Promise<ApiResponse<any>> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/v1/admin/protection/browser/events/${encodeURIComponent(eventId)}/review?verification_status=${verificationStatus}`, {
+        method: 'PATCH',
+        headers: { 'Accept': 'application/json', 'X-Admin-Key': adminKey },
+      });
+      const data = await response.json();
+      if (!response.ok) return { data: null, error: data.detail || 'Failed to review event', isOnline: true };
       return { data, error: null, isOnline: true };
     } catch (e: any) {
       return { data: null, error: e.message, isOnline: false };

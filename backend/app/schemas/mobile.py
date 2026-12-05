@@ -100,6 +100,37 @@ class ReportThreatRequest(BaseModel):
         return v_upper
 
 
+class MobileUrlAnalysisRequest(BaseModel):
+    device_id: str = Field(..., min_length=16, max_length=64, description="Registered device identifier.")
+    url: str = Field(..., min_length=3, max_length=2048, description="Website URL to analyze.")
+
+    @field_validator("url")
+    @classmethod
+    def sanitize_url_input(cls, v: str) -> str:
+        clean = v.strip()
+        if not clean:
+            raise ValueError("URL cannot be empty.")
+        return clean
+
+
+class MobileUrlAnalysisResponse(BaseModel):
+    analysis_id: str
+    normalized_domain: str
+    sanitized_url: str
+    risk_score: float = Field(..., ge=0.0, le=100.0)
+    risk_classification: str = Field(..., description="SAFE, LOW_RISK, MEDIUM_RISK, HIGH_RISK, CRITICAL, UNKNOWN")
+    is_https: bool = False
+    has_ip_address: bool = False
+    has_punycode: bool = False
+    subdomain_count: int = 0
+    brand_impersonation: Optional[str] = None
+    suspicious_keywords: List[str] = []
+    detection_reasons: List[str]
+    model_version: str
+    analyzed_at: datetime
+    recommended_action: str
+
+
 class ReportThreatResponse(BaseModel):
     success: bool
     message: str

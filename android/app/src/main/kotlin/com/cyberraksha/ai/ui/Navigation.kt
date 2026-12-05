@@ -31,6 +31,8 @@ import com.cyberraksha.ai.ui.keypad.KeypadProtectionScreen
 import com.cyberraksha.ai.ui.keypad.KeypadProtectionViewModel
 import com.cyberraksha.ai.ui.threat_history.ThreatHistoryScreen
 import com.cyberraksha.ai.ui.threat_history.ThreatHistoryViewModel
+import com.cyberraksha.ai.ui.web_protection.WebProtectionScreen
+import com.cyberraksha.ai.ui.web_protection.WebProtectionViewModel
 
 object Routes {
     const val SPLASH            = "splash"
@@ -41,6 +43,7 @@ object Routes {
     const val SETTINGS          = "settings"
     const val SMS_PROTECTION    = "sms_protection"
     const val CALL_PROTECTION   = "call_protection"
+    const val WEB_PROTECTION    = "web_protection"
     const val THREAT_HISTORY    = "threat_history"
     const val COMPLAINTS        = "complaints"
     const val KEYPAD_PROTECTION = "keypad_protection"
@@ -126,6 +129,7 @@ fun CyberRakshaNavHost(prefs: AppPreferences) {
                 onNavigateToSettings       = { navController.navigate(Routes.SETTINGS) },
                 onNavigateToSmsProtection  = { navController.navigate(Routes.SMS_PROTECTION) },
                 onNavigateToCallProtection = { navController.navigate(Routes.CALL_PROTECTION) },
+                onNavigateToWebProtection  = { navController.navigate(Routes.WEB_PROTECTION) },
                 onNavigateToThreatHistory  = { navController.navigate(Routes.THREAT_HISTORY) },
                 onNavigateToComplaints     = { navController.navigate(Routes.COMPLAINTS) },
                 onNavigateToKeypadProtection = { navController.navigate(Routes.KEYPAD_PROTECTION) },
@@ -176,6 +180,20 @@ fun CyberRakshaNavHost(prefs: AppPreferences) {
                 )
             }
             CallProtectionScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable(Routes.WEB_PROTECTION) {
+            val viewModel = remember(backendUrl) {
+                WebProtectionViewModel(
+                    api = NetworkModule.getApiService(backendUrl),
+                    prefs = prefs,
+                    urlScanDao = db.urlScanDao(),
+                    threatIncidentDao = db.threatIncidentDao()
+                )
+            }
+            WebProtectionScreen(
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() }
             )

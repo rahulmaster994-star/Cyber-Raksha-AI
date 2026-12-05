@@ -29,10 +29,17 @@ from app.schemas.mobile import (
     DisputeNumberResponse,
     ThreatHistoryResponse,
     ThreatHistoryItem,
-    ProtectionStatusResponse
+    ProtectionStatusResponse,
+    MobileUrlAnalysisRequest,
+    MobileUrlAnalysisResponse
 )
 from app.services.sms_analysis_service import sms_analysis_service
 from app.services.phone_reputation_service import phone_reputation_service
+from app.core.security import validate_safe_url
+from app.models.analysis_history import AnalysisHistory
+from app.models.security_event import SecurityEvent
+from ai_engine.inference.phishing_detector import detect_phishing
+from ai_engine.utils.logging import sanitize_url_for_logging
 
 router = APIRouter(prefix="/mobile", tags=["Mobile Fraud Protection (Phase B2 & B2.1)"])
 
@@ -116,6 +123,156 @@ def analyze_message(payload: MessageAnalysisRequest, request: Request, db: Sessi
         sender=payload.sender
     )
     return MessageAnalysisResponse(**result)
+
+
+@router.post(
+    "/analyze-url",
+    response_model=MobileUrlAnalysisResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Analyze Website URL for Phishing & Malicious Indicators",
+    description="Validates URL safely, executes AI phishing detection + threat intelligence lookup, stores privacy-safe scan history, and emits SOC telemetry."
+)
+def analyze_mobile_url(payload: MobileUrlAnalysisRequest, request: Request, db: Session = Depends(get_db)):
+    import uuid
+    from urllib.parse import urlparse
+
+    device = _verify_device(db, payload.device_id, request)
+    _check_rate_limit(payload.device_id, MAX_ANALYSIS_PER_WINDOW, "analyze-url")
+
+    # 1. Safe URL validation (blocks dangerous schemes, SSRF/loopback/private IPs)
+    raw_input = payload.url.strip()
+    if "://" not in raw_input and not raw_input.lower().startswith(("javascript:", "data:", "file:", "gopher:", "ftp:", "about:", "chrome:")):
+        raw_input = "https://" + raw_input
+    safe_url = validate_safe_url(raw_input)
+
+    parsed = urlparse(safe_url)
+    raw_host = (parsed.hostname or "").lower().rstrip(".")
+    try:
+        normalized_domain = raw_host.encode("idna").decode("ascii") if raw_host else ""
+    except Exception:
+        normalized_domain = raw_host
+
+    sanitized_url = sanitize_url_for_logging(safe_url)
+    now = datetime.now(timezone.utc)
+    analysis_id = f"URL-{uuid.uuid4().hex[:12].upper()}"
+
+    # 2. Execute existing AI phishing detection engine
+    result = detect_phishing(safe_url)
+    features = result.analysis.get("features", {}) if result.analysis else {}
+    reasons = list(result.analysis.get("risk_indicators", [])) if result.analysis else []
+
+    # 3. Check database ThreatIndicator repository for corroborated URL/domain IoCs
+    ioc_match = None
+    if normalized_domain:
+        ioc_match = db.query(ThreatIndicator).filter(
+            ThreatIndicator.is_active == True,
+            ThreatIndicator.indicator_value.in_([normalized_domain, safe_url.lower(), sanitized_url.lower()])
+        ).first()
+
+    risk_score = float(result.risk_score or 0.0)
+    if ioc_match:
+        risk_score = max(risk_score, 92.0)
+        reasons.insert(0, f"Matched active threat intelligence ({ioc_match.threat_type} from {ioc_match.source_name}).")
+
+    # 4. Map to strict classification without labeling insufficient evidence as SAFE
+    has_punycode = normalized_domain.startswith("xn--") or ".xn--" in normalized_domain
+    has_ip = bool(features.get("has_ip_address", False))
+    subdomain_count = int(features.get("subdomain_count", 0) or 0)
+    is_https = bool(features.get("is_https", parsed.scheme == "https"))
+    brand_info = features.get("brand_impersonation")
+    brand_name = brand_info.get("brand_name") if isinstance(brand_info, dict) else None
+
+    if not result.success or result.classification in ("INVALID", "ERROR", "MODEL_UNAVAILABLE", "INCONCLUSIVE") or result.risk_level == "UNKNOWN":
+        risk_classification = "UNKNOWN" if not ioc_match else "CRITICAL"
+    elif risk_score >= 85.0 or ioc_match is not None:
+        risk_classification = "CRITICAL"
+    elif risk_score >= 65.0:
+        risk_classification = "HIGH_RISK"
+    elif risk_score >= 40.0:
+        risk_classification = "MEDIUM_RISK"
+    elif risk_score >= 20.0:
+        risk_classification = "LOW_RISK"
+    elif len(reasons) == 0 and result.success and result.confidence >= 0.6:
+        risk_classification = "SAFE"
+    else:
+        risk_classification = "UNKNOWN"
+
+    suspicious_keywords = [
+        r for r in reasons
+        if any(k in r.lower() for k in ("keyword", "deceptive", "impersonation", "punycode", "homograph", "tld", "ip", "subdomain"))
+    ]
+
+    if not reasons and risk_classification == "UNKNOWN":
+        reasons.append("Insufficient reputation or structural evidence to confirm website safety.")
+
+    recommendation = result.recommendation or (
+        "Do not open or enter credentials on this website." if risk_classification in ("CRITICAL", "HIGH_RISK")
+        else "Proceed with caution and verify the official domain." if risk_classification in ("MEDIUM_RISK", "UNKNOWN")
+        else "No significant threat indicators detected."
+    )
+
+    # 5. Persist privacy-safe AnalysisHistory (stripped query params/tokens)
+    try:
+        db.add(AnalysisHistory(
+            module_code="WEB_LINK_SCAN",
+            target_identifier=sanitized_url,
+            status="COMPLETED",
+            risk_score=risk_score,
+            threat_category=risk_classification,
+            summary=f"Mobile URL scan of {normalized_domain}: {risk_classification} ({risk_score:.1f}/100)",
+            explanation=recommendation,
+            metadata_json=json.dumps({
+                "analysis_id": analysis_id,
+                "device_id": device.device_id,
+                "domain": normalized_domain,
+                "model_version": result.model_version,
+                "risk_indicators": reasons[:10],
+            })
+        ))
+
+        # 6. Emit SecurityEvent for SOC visibility
+        sev_map = {
+            "CRITICAL": "CRITICAL",
+            "HIGH_RISK": "HIGH",
+            "MEDIUM_RISK": "MEDIUM",
+            "LOW_RISK": "LOW",
+            "SAFE": "SAFE",
+            "UNKNOWN": "INFO",
+        }
+        ev_type = "PHISHING_URL_DETECTED" if risk_classification in ("CRITICAL", "HIGH_RISK", "MEDIUM_RISK") else "URL_SCANNED"
+        db.add(SecurityEvent(
+            event_type=ev_type,
+            severity=sev_map.get(risk_classification, "INFO"),
+            source_component="ANDROID_APP",
+            device_id=device.device_id,
+            threat_indicator=normalized_domain or sanitized_url,
+            risk_score=risk_score,
+            detection_reason="; ".join(reasons[:3]) if reasons else "URL scan completed",
+            source_ip=request.client.host if request.client else None,
+            description=f"URL scan ({risk_classification}): {sanitized_url}",
+            processing_status="PROCESSED"
+        ))
+        db.commit()
+    except Exception:
+        db.rollback()
+
+    return MobileUrlAnalysisResponse(
+        analysis_id=analysis_id,
+        normalized_domain=normalized_domain,
+        sanitized_url=sanitized_url,
+        risk_score=round(risk_score, 2),
+        risk_classification=risk_classification,
+        is_https=is_https,
+        has_ip_address=has_ip,
+        has_punycode=has_punycode,
+        subdomain_count=subdomain_count,
+        brand_impersonation=brand_name,
+        suspicious_keywords=suspicious_keywords,
+        detection_reasons=reasons,
+        model_version=result.model_version or "1.0.0",
+        analyzed_at=now,
+        recommended_action=recommendation,
+    )
 
 
 @router.post(

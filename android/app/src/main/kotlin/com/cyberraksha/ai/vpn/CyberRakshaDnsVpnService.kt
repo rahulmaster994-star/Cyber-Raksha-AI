@@ -16,6 +16,9 @@ import com.cyberraksha.ai.data.remote.NetworkModule
 import com.cyberraksha.ai.data.remote.SecurityEventApiRequest
 import com.cyberraksha.ai.notifications.NotificationHelper
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -35,6 +38,18 @@ class CyberRakshaDnsVpnService : VpnService() {
         @Volatile
         var isRunning: Boolean = false
             private set
+
+        private val _isRunningFlow = MutableStateFlow(false)
+        val isRunningFlow: StateFlow<Boolean> = _isRunningFlow.asStateFlow()
+
+        private val _blockedCountFlow = MutableStateFlow(0)
+        val blockedCountFlow: StateFlow<Int> = _blockedCountFlow.asStateFlow()
+
+        private val _lastBlockedDomainFlow = MutableStateFlow<String?>(null)
+        val lastBlockedDomainFlow: StateFlow<String?> = _lastBlockedDomainFlow.asStateFlow()
+
+        private val recentBlockedTimestamps = ConcurrentHashMap<String, Long>()
+        private const val DEDUP_COOLDOWN_MS = 5 * 60 * 1000L
 
         // Locally synchronized set of known malicious domains and phishing signatures
         val BLOCKED_DOMAINS = ConcurrentHashMap.newKeySet<String>().apply {
@@ -123,7 +138,31 @@ class CyberRakshaDnsVpnService : VpnService() {
             }
 
             isRunning = true
+            _isRunningFlow.value = true
             Log.i(TAG, "Cyber Raksha DNS Web Shield successfully established.")
+
+            // Sync active threat intelligence domains from backend
+            vpnScope.launch {
+                runCatching {
+                    val prefs = AppPreferences(applicationContext)
+                    val backendUrl = prefs.backendUrl.firstOrNull() ?: AppPreferences.DEFAULT_BACKEND_URL
+                    val api = NetworkModule.getApiService(backendUrl)
+                    val resp = api.getThreatIndicators()
+                    if (resp.isSuccessful && resp.body() != null) {
+                        val domains = resp.body()!!
+                            .filter { it.indicatorType.equals("DOMAIN", true) || it.indicatorType.equals("URL", true) }
+                            .mapNotNull {
+                                runCatching {
+                                    val v = it.indicatorValue.trim().lowercase()
+                                    if (v.startsWith("http")) java.net.URI(v).host ?: v else v
+                                }.getOrNull()
+                            }
+                        if (domains.isNotEmpty()) {
+                            addBlockedDomains(domains)
+                        }
+                    }
+                }
+            }
 
             vpnJob = vpnScope.launch {
                 runDnsLoop(vpnInterface!!)
@@ -248,8 +287,83 @@ class CyberRakshaDnsVpnService : VpnService() {
     }
 
     private fun buildSinkholeResponse(packet: ByteBuffer): ByteArray? {
-        // Minimal valid sinkhole response packet returning NXDOMAIN / 0.0.0.0
-        return null // Handled gracefully by non-resolution / timeout
+        return try {
+            val ipHeaderLen = (packet.get(0).toInt() and 0x0F) * 4
+            val dnsOffset = ipHeaderLen + 8
+            val dnsLen = packet.limit() - dnsOffset
+            if (dnsLen < 12) return null
+
+            val dnsPayload = ByteArray(dnsLen)
+            val dup = packet.duplicate()
+            dup.position(dnsOffset)
+            dup.get(dnsPayload)
+
+            // Set QR=1 (Response), RA=1, RCODE=3 (NXDOMAIN) in DNS flags
+            dnsPayload[2] = ((dnsPayload[2].toInt() and 0xFF) or 0x81).toByte()
+            dnsPayload[3] = (((dnsPayload[3].toInt() and 0xFF) and 0xF0) or 0x83).toByte()
+            // Answer RRs = 0, Authority RRs = 0, Additional RRs = 0
+            dnsPayload[6] = 0; dnsPayload[7] = 0
+            dnsPayload[8] = 0; dnsPayload[9] = 0
+            dnsPayload[10] = 0; dnsPayload[11] = 0
+
+            wrapIpv4UdpResponse(packet, dnsPayload)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun wrapIpv4UdpResponse(requestPacket: ByteBuffer, dnsResponsePayload: ByteArray): ByteArray? {
+        if (requestPacket.limit() < 28) return null
+        val reqIpHeaderLen = (requestPacket.get(0).toInt() and 0x0F) * 4
+        val ipHeaderLen = 20
+        val udpHeaderLen = 8
+        val totalLen = ipHeaderLen + udpHeaderLen + dnsResponsePayload.size
+        val out = ByteArray(totalLen)
+
+        // IPv4 Header (20 bytes)
+        out[0] = 0x45.toByte() // Version 4, IHL 5
+        out[1] = 0x00
+        out[2] = ((totalLen shr 8) and 0xFF).toByte()
+        out[3] = (totalLen and 0xFF).toByte()
+        out[4] = requestPacket.get(4)
+        out[5] = requestPacket.get(5)
+        out[6] = 0x40.toByte() // Don't fragment
+        out[7] = 0x00
+        out[8] = 64.toByte()   // TTL
+        out[9] = 17.toByte()   // UDP
+        out[10] = 0; out[11] = 0
+
+        // Swap Source IP (bytes 12..15) and Dest IP (bytes 16..19)
+        for (i in 0 until 4) {
+            out[12 + i] = requestPacket.get(16 + i)
+            out[16 + i] = requestPacket.get(12 + i)
+        }
+
+        // IPv4 Header Checksum
+        var sum = 0
+        for (i in 0 until ipHeaderLen step 2) {
+            val word = ((out[i].toInt() and 0xFF) shl 8) or (out[i + 1].toInt() and 0xFF)
+            sum += word
+        }
+        while ((sum ushr 16) != 0) {
+            sum = (sum and 0xFFFF) + (sum ushr 16)
+        }
+        val checksum = sum.inv() and 0xFFFF
+        out[10] = ((checksum shr 8) and 0xFF).toByte()
+        out[11] = (checksum and 0xFF).toByte()
+
+        // UDP Header (swap src port & dst port)
+        val udpLen = udpHeaderLen + dnsResponsePayload.size
+        out[20] = requestPacket.get(reqIpHeaderLen + 2)
+        out[21] = requestPacket.get(reqIpHeaderLen + 3)
+        out[22] = requestPacket.get(reqIpHeaderLen)
+        out[23] = requestPacket.get(reqIpHeaderLen + 1)
+        out[24] = ((udpLen shr 8) and 0xFF).toByte()
+        out[25] = (udpLen and 0xFF).toByte()
+        out[26] = 0; out[27] = 0 // UDP checksum optional in IPv4
+
+        System.arraycopy(dnsResponsePayload, 0, out, ipHeaderLen + udpHeaderLen, dnsResponsePayload.size)
+        return out
     }
 
     private suspend fun forwardDnsQuery(
@@ -269,12 +383,31 @@ class CyberRakshaDnsVpnService : VpnService() {
             dup.position(dnsOffset)
             dup.get(queryBytes)
 
+            socket.soTimeout = 1500
             val outPacket = DatagramPacket(queryBytes, queryBytes.size, upstreamDns, 53)
             socket.send(outPacket)
+
+            val respBuf = ByteArray(4096)
+            val respPacket = DatagramPacket(respBuf, respBuf.size)
+            socket.receive(respPacket)
+            val dnsRespBytes = respBuf.copyOf(respPacket.length)
+            val wrapped = wrapIpv4UdpResponse(packet, dnsRespBytes)
+            if (wrapped != null) {
+                outputStream.write(wrapped)
+            }
         } catch (_: Exception) {}
     }
 
     private fun handleDomainBlocked(domain: String) {
+        val now = System.currentTimeMillis()
+        val prev = recentBlockedTimestamps[domain]
+        if (prev != null && (now - prev) < DEDUP_COOLDOWN_MS) {
+            return
+        }
+        recentBlockedTimestamps[domain] = now
+        _blockedCountFlow.value = _blockedCountFlow.value + 1
+        _lastBlockedDomainFlow.value = domain
+
         vpnScope.launch {
             val context = applicationContext
             val db = Room.databaseBuilder(
@@ -329,6 +462,7 @@ class CyberRakshaDnsVpnService : VpnService() {
 
     private fun stopVpn() {
         isRunning = false
+        _isRunningFlow.value = false
         vpnJob?.cancel()
         vpnJob = null
         try {

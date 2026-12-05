@@ -67,6 +67,11 @@ interface CyberRakshaApiService {
         @Body request: MessageAnalysisRequest
     ): Response<MessageAnalysisResponse>
 
+    @POST("api/v1/mobile/analyze-url")
+    suspend fun analyzeUrl(
+        @Body request: MobileUrlAnalysisRequest
+    ): Response<MobileUrlAnalysisResponse>
+
     @POST("api/v1/mobile/check-number")
     suspend fun checkNumber(
         @Body request: NumberCheckRequest

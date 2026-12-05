@@ -115,6 +115,31 @@ data class DisputeNumberResponse(
     @SerializedName("dispute_count")      val disputeCount: Int
 )
 
+// ── Website & URL Analysis DTOs ──────────────────────────────────────────────
+
+data class MobileUrlAnalysisRequest(
+    @SerializedName("device_id") val deviceId: String,
+    @SerializedName("url")       val url: String
+)
+
+data class MobileUrlAnalysisResponse(
+    @SerializedName("analysis_id")         val analysisId: String,
+    @SerializedName("normalized_domain")   val normalizedDomain: String,
+    @SerializedName("sanitized_url")       val sanitizedUrl: String,
+    @SerializedName("risk_score")          val riskScore: Float,
+    @SerializedName("risk_classification") val riskClassification: String,
+    @SerializedName("is_https")            val isHttps: Boolean,
+    @SerializedName("has_ip_address")      val hasIpAddress: Boolean,
+    @SerializedName("has_punycode")        val hasPunycode: Boolean,
+    @SerializedName("subdomain_count")     val subdomainCount: Int,
+    @SerializedName("brand_impersonation") val brandImpersonation: String? = null,
+    @SerializedName("suspicious_keywords") val suspiciousKeywords: List<String> = emptyList(),
+    @SerializedName("detection_reasons")   val detectionReasons: List<String> = emptyList(),
+    @SerializedName("model_version")       val modelVersion: String,
+    @SerializedName("analyzed_at")         val analyzedAt: String,
+    @SerializedName("recommended_action")  val recommendedAction: String
+)
+
 // ── SMS Reception Mode (Phase B2.1 — Accuracy Documentation) ─────────────────
 
 /**

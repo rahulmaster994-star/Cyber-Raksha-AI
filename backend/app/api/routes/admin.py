@@ -2051,63 +2051,183 @@ def admin_protection_calls(
 @router.get(
     "/admin/protection/browser",
     status_code=status.HTTP_200_OK,
-    summary="Browser & URL Protection Telemetry Dashboard",
-    description="Malicious URLs, phishing detections, and browser protection security events."
+    summary="Website, Browser & Link Protection Telemetry Dashboard",
+    description="Total URL scans, malicious URLs, blocked domains, risk distribution, user-reported websites, device protection status, and model telemetry."
 )
 def admin_protection_browser(
+    search: Optional[str] = Query(None, description="Search domain, indicator, or description"),
+    severity: Optional[str] = Query(None, description="Filter by severity"),
     limit: int = Query(50, ge=1, le=200),
     auth: AdminAuthContext = Depends(require_admin_access),
     db: Session = Depends(get_db)
 ):
-    browser_events = (
-        db.query(SecurityEvent)
-        .filter(or_(
-            SecurityEvent.event_type.ilike("%URL%"),
-            SecurityEvent.event_type.ilike("%PHISHING%"),
-            SecurityEvent.event_type.ilike("%BROWSER%"),
-            SecurityEvent.source_component == "BROWSER_EXTENSION"
-        ))
-        .order_by(desc(SecurityEvent.created_at))
-        .limit(limit)
-        .all()
+    base_filter = or_(
+        SecurityEvent.event_type.ilike("%URL%"),
+        SecurityEvent.event_type.ilike("%PHISHING%"),
+        SecurityEvent.event_type.ilike("%BROWSER%"),
+        SecurityEvent.event_type.ilike("%DOMAIN%"),
+        SecurityEvent.source_component.in_(["BROWSER_EXTENSION", "ANDROID_DNS_VPN"])
     )
-    total_url_analyses = db.query(func.count(AnalysisHistory.id)).scalar() or 0
+    query = db.query(SecurityEvent).filter(base_filter)
+    if search:
+        s = f"%{search.strip()}%"
+        query = query.filter(or_(
+            SecurityEvent.threat_indicator.ilike(s),
+            SecurityEvent.description.ilike(s),
+            SecurityEvent.detection_reason.ilike(s)
+        ))
+    if severity:
+        query = query.filter(SecurityEvent.severity == severity.upper())
+
+    browser_events = query.order_by(desc(SecurityEvent.created_at)).limit(limit).all()
+
+    total_url_analyses = db.query(func.count(AnalysisHistory.id)).filter(
+        AnalysisHistory.module_code.in_(["PHISHING", "WEB_LINK_SCAN"])
+    ).scalar() or 0
+    if total_url_analyses == 0:
+        total_url_analyses = db.query(func.count(AnalysisHistory.id)).scalar() or 0
+
     malicious_urls = db.query(ThreatIndicator).filter(
         ThreatIndicator.indicator_type.in_(["URL", "DOMAIN"]),
         ThreatIndicator.is_active == True
     ).count()
-    blocked_or_warned = db.query(SecurityEvent).filter(
+    domains_blocked = db.query(SecurityEvent).filter(
         or_(
             SecurityEvent.event_type == "BROWSER_BLOCKED_URL",
-            SecurityEvent.event_type.ilike("%PHISHING%")
+            SecurityEvent.event_type == "MALICIOUS_DOMAIN_BLOCKED"
         )
     ).count()
+    phishing_detected = db.query(SecurityEvent).filter(
+        base_filter,
+        SecurityEvent.severity.in_(["MEDIUM", "HIGH", "CRITICAL"])
+    ).count()
+
+    # Risk-level distribution from web/URL security events
+    sev_rows = (
+        db.query(SecurityEvent.severity, func.count(SecurityEvent.id))
+        .filter(base_filter)
+        .group_by(SecurityEvent.severity)
+        .all()
+    )
+    risk_distribution = {str(k): int(v) for k, v in sev_rows}
+
+    # User-reported malicious websites
+    user_reported_iocs = (
+        db.query(ThreatIndicator)
+        .filter(
+            ThreatIndicator.indicator_type.in_(["URL", "DOMAIN"]),
+            ThreatIndicator.source_name.in_(["MOBILE_COMMUNITY", "ADMIN_MANUAL"])
+        )
+        .order_by(desc(ThreatIndicator.created_at))
+        .limit(30)
+        .all()
+    )
+
+    # Device-level web protection status
+    devices = db.query(Device).order_by(desc(Device.last_seen_at)).limit(25).all()
+    device_web_status = []
+    for d in devices:
+        mods = {}
+        try:
+            mods = json.loads(d.protection_modules) if d.protection_modules else {}
+        except Exception:
+            mods = {}
+        device_web_status.append({
+            "device_id": d.device_id,
+            "device_name": d.device_name,
+            "status": d.status,
+            "browser_protection": mods.get("browser_protection", "UNKNOWN"),
+            "last_seen_at": d.last_seen_at.isoformat()
+        })
+
+    models_info = model_monitor.get_models_overview()
+    url_model = next((m for m in models_info.get("models", []) if m.get("model_id") == "PHISHING_URL_CLASSIFIER"), {})
+    last_feed = db.query(ThreatFeedLog).order_by(desc(ThreatFeedLog.fetched_at)).first()
 
     dev_map = _device_user_map(db, [e.device_id for e in browser_events if e.device_id])
 
     return {
         "stats": {
             "total_url_analyses": total_url_analyses,
+            "malicious_urls_detected": phishing_detected,
             "active_malicious_domains": malicious_urls,
-            "blocked_or_warned_urls": blocked_or_warned,
-            "recent_events_count": len(browser_events)
+            "domains_blocked": domains_blocked,
+            "blocked_or_warned_urls": domains_blocked + phishing_detected,
+            "recent_events_count": len(browser_events),
+            "model_version": url_model.get("model_version", "1.0.0"),
+            "threat_intel_status": last_feed.status if last_feed else "ONLINE",
+            "threat_intel_last_sync": last_feed.fetched_at.isoformat() if last_feed else None,
         },
+        "risk_level_distribution": risk_distribution,
         "recent_events": [
             {
                 "event_id": e.event_id,
                 "event_type": e.event_type,
                 "severity": e.severity,
+                "source_component": e.source_component,
                 "device_id": e.device_id,
                 "username": dev_map.get(e.device_id, {}).get("username") if e.device_id else None,
                 "threat_indicator": e.threat_indicator,
                 "risk_score": e.risk_score,
                 "detection_reason": e.detection_reason or e.description,
-                "action_taken": "BLOCKED" if "BLOCKED" in (e.event_type or "") else "WARNED",
+                "verification_status": e.verification_status,
+                "action_taken": "BLOCKED" if "BLOCKED" in (e.event_type or "") else ("WARNED" if e.severity in ("MEDIUM", "HIGH", "CRITICAL") else "SCANNED"),
                 "created_at": e.created_at.isoformat()
             }
             for e in browser_events
-        ]
+        ],
+        "user_reported_websites": [
+            {
+                "id": ind.id,
+                "indicator_value": ind.indicator_value,
+                "threat_type": ind.threat_type,
+                "source": ind.source_name,
+                "confidence": ind.confidence_score,
+                "is_active": ind.is_active,
+                "created_at": ind.created_at.isoformat() if ind.created_at else None
+            }
+            for ind in user_reported_iocs
+        ],
+        "device_web_status": device_web_status
     }
+
+
+@router.patch(
+    "/admin/protection/browser/events/{event_id}/review",
+    status_code=status.HTTP_200_OK,
+    summary="Review Browser/URL Security Event",
+    description="Marks a web protection security event as CONFIRMED_MALICIOUS or FALSE_POSITIVE. Audited."
+)
+def admin_review_browser_event(
+    event_id: str,
+    verification_status: str = Query(..., description="CONFIRMED_MALICIOUS | FALSE_POSITIVE | UNVERIFIED"),
+    request: Request = None,
+    auth: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    allowed = {"CONFIRMED_MALICIOUS", "FALSE_POSITIVE", "UNVERIFIED", "CORROBORATED"}
+    clean_st = verification_status.upper().strip()
+    if clean_st not in allowed:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid verification_status. Allowed: {sorted(allowed)}")
+
+    ev = db.query(SecurityEvent).filter(SecurityEvent.event_id == event_id).first()
+    if not ev:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Event '{event_id}' not found.")
+
+    ev.verification_status = clean_st
+    if clean_st == "FALSE_POSITIVE":
+        ev.is_resolved = True
+    db.add(AdminAuditLog(
+        admin_identifier=auth.admin_id,
+        action="WEB_EVENT_REVIEWED",
+        target_type="SECURITY_EVENT",
+        target_id=event_id,
+        details=json.dumps({"verification_status": clean_st, "indicator": ev.threat_indicator}),
+        ip_address=request.client.host if request and request.client else None
+    ))
+    db.commit()
+
+    return {"event_id": event_id, "verification_status": clean_st, "message": "Web protection event verdict recorded."}
 
 
 @router.get(

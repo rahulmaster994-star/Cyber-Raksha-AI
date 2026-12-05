@@ -50,6 +50,7 @@ fun DashboardScreen(
     onNavigateToSettings: () -> Unit,
     onNavigateToSmsProtection: () -> Unit = {},
     onNavigateToCallProtection: () -> Unit = {},
+    onNavigateToWebProtection: () -> Unit = {},
     onNavigateToThreatHistory: () -> Unit = {},
     onNavigateToComplaints: () -> Unit = {},
     onNavigateToKeypadProtection: () -> Unit = {},
@@ -130,6 +131,10 @@ fun DashboardScreen(
     }
 
     val userName by prefs.userName.collectAsState(initial = null)
+    val totalUrlsScanned by db.urlScanDao().getTotalScansCountFlow().collectAsState(initial = 0)
+    val vpnConnected by CyberRakshaDnsVpnService.isRunningFlow.collectAsState()
+    val blockedDomainsCount by CyberRakshaDnsVpnService.blockedCountFlow.collectAsState()
+    val lastBlockedDomain by CyberRakshaDnsVpnService.lastBlockedDomainFlow.collectAsState()
     val activeShieldsCount = listOf(
         state.smsProtectionEnabled,
         state.callProtectionEnabled,
@@ -258,6 +263,65 @@ fun DashboardScreen(
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         CyberShieldPulse(size = 78.dp, accentColor = scoreColor)
+                    }
+                }
+            }
+
+            // Website & Link Protection Card (Real DB & Live VPN Status)
+            item {
+                CyberGlassCard(borderColor = CyberCyan.copy(alpha = 0.35f)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.Public,
+                                contentDescription = null,
+                                tint = CyberCyan,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "Website & Link Protection",
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary,
+                                    fontSize = 15.sp
+                                )
+                                Text(
+                                    text = if (vpnConnected) "DNS Web Shield Connected" else "URL AI Scanner Ready (VPN Off)",
+                                    fontSize = 11.sp,
+                                    color = if (vpnConnected) SeverityLow else TextSecondary
+                                )
+                            }
+                        }
+                        CyberStatusBadge(
+                            text = if (state.webProtectionEnabled) "ENABLED" else "PAUSED",
+                            color = if (state.webProtectionEnabled) SeverityLow else SeverityMedium
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "URLs Scanned: $totalUrlsScanned  •  Domains Blocked: $blockedDomainsCount",
+                        fontSize = 12.sp,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        text = "Last threat: ${lastBlockedDomain ?: state.localIncidents.firstOrNull { it.incidentType.startsWith("WEB") }?.indicator ?: "None recorded"}",
+                        fontSize = 11.sp,
+                        color = TextSecondary
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = onNavigateToWebProtection,
+                        colors = ButtonDefaults.buttonColors(containerColor = CyberCyan, contentColor = DarkBackground),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Open Website & Link Protection", fontWeight = FontWeight.Bold)
                     }
                 }
             }

@@ -71,7 +71,7 @@ const SIDEBAR_ITEMS: { id: AdminTab; label: string; icon: React.ComponentType<{ 
   { id: 'threat_intel', label: 'Threat Intelligence', icon: Terminal },
   { id: 'sms_protection', label: 'SMS Protection', icon: MessageSquareWarning },
   { id: 'call_protection', label: 'Call Protection', icon: PhoneCall },
-  { id: 'browser_protection', label: 'Browser Protection', icon: Globe },
+  { id: 'browser_protection', label: 'Website & Phishing', icon: Globe },
   { id: 'whatsapp_protection', label: 'WhatsApp Protection', icon: MessageCircle },
   { id: 'complaints', label: 'Complaints', icon: FileWarning },
   { id: 'notifications', label: 'Notifications', icon: Bell },
@@ -148,6 +148,8 @@ export const AdminPage: React.FC<AdminPageProps> = () => {
   const [smsData, setSmsData] = useState<any>(null);
   const [callsData, setCallsData] = useState<any>(null);
   const [browserData, setBrowserData] = useState<any>(null);
+  const [browserSearch, setBrowserSearch] = useState<string>('');
+  const [browserSeverity, setBrowserSeverity] = useState<string>('');
   const [whatsappData, setWhatsappData] = useState<any>(null);
 
   // Complaints
@@ -277,7 +279,11 @@ export const AdminPage: React.FC<AdminPageProps> = () => {
         const res = await apiService.getAdminProtectionCalls(key, 50);
         if (res.data) setCallsData(res.data);
       } else if (tab === 'browser_protection') {
-        const res = await apiService.getAdminProtectionBrowser(key, 50);
+        const res = await apiService.getAdminProtectionBrowser(key, {
+          search: browserSearch || undefined,
+          severity: browserSeverity || undefined,
+          limit: 50,
+        });
         if (res.data) setBrowserData(res.data);
       } else if (tab === 'whatsapp_protection') {
         const res = await apiService.getAdminProtectionWhatsapp(key, 50);
@@ -336,6 +342,7 @@ export const AdminPage: React.FC<AdminPageProps> = () => {
     userSearch, userStatusFilter, userSortBy, userPage,
     deviceSearch, deviceStatusFilter,
     complaintSearch, complaintStatusFilter,
+    browserSearch, browserSeverity,
     analyticsDays, incidentStatusFilter, eventSeverityFilter,
   ]);
 
@@ -1721,53 +1728,162 @@ export const AdminPage: React.FC<AdminPageProps> = () => {
           )}
 
           {/* =============================================================== */}
-          {/* 7. BROWSER PROTECTION                                           */}
+          {/* 7. WEBSITE & PHISHING PROTECTION                                */}
           {/* =============================================================== */}
           {activeTab === 'browser_protection' && (
             <div className="space-y-6">
-              <h2 className="text-lg font-bold font-mono text-white">BROWSER & URL PROTECTION DASHBOARD</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold font-mono text-white">WEBSITE & PHISHING PROTECTION</h2>
+                  <p className="text-xs font-mono text-slate-400">
+                    AI Model: {browserData?.stats?.model_version || '1.0.0'} • Threat Intel: {browserData?.stats?.threat_intel_status || 'ONLINE'}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2 font-mono text-xs">
+                  <input
+                    type="text"
+                    value={browserSearch}
+                    onChange={(e) => setBrowserSearch(e.target.value)}
+                    placeholder="Search domain, URL, or reason..."
+                    className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white w-56 focus:border-cyan-400 focus:outline-none"
+                  />
+                  <select
+                    value={browserSeverity}
+                    onChange={(e) => setBrowserSeverity(e.target.value)}
+                    className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-200"
+                  >
+                    <option value="">All Severities</option>
+                    <option value="CRITICAL">CRITICAL</option>
+                    <option value="HIGH">HIGH</option>
+                    <option value="MEDIUM">MEDIUM</option>
+                    <option value="LOW">LOW</option>
+                    <option value="SAFE">SAFE</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 font-mono">
                 {[
-                  { label: 'Total URL Analyses', val: browserData?.stats?.total_url_analyses ?? 0 },
-                  { label: 'Active Malicious Domains', val: browserData?.stats?.active_malicious_domains ?? 0 },
-                  { label: 'Blocked / Warned URLs', val: browserData?.stats?.blocked_or_warned_urls ?? 0 },
-                  { label: 'Recent Browser Events', val: browserData?.stats?.recent_events_count ?? 0 },
+                  { label: 'Total URL Scans', val: browserData?.stats?.total_url_analyses ?? 0 },
+                  { label: 'Malicious Detected', val: browserData?.stats?.malicious_urls_detected ?? 0 },
+                  { label: 'Domains Blocked', val: browserData?.stats?.domains_blocked ?? 0 },
+                  { label: 'Active URL IoCs', val: browserData?.stats?.active_malicious_domains ?? 0 },
+                  { label: 'Model Version', val: `v${browserData?.stats?.model_version ?? '1.0.0'}` },
+                  { label: 'Intel Feed', val: browserData?.stats?.threat_intel_status ?? 'ONLINE' },
                 ].map((c) => (
                   <div key={c.label} className="p-4 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20">
                     <div className="text-[10px] text-slate-400 uppercase">{c.label}</div>
-                    <div className="text-2xl font-bold text-white mt-1">{c.val}</div>
+                    <div className="text-xl font-bold text-white mt-1 truncate">{c.val}</div>
                   </div>
                 ))}
               </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="p-5 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20 space-y-3">
+                  <h3 className="text-sm font-bold font-mono text-white">RISK-LEVEL DISTRIBUTION</h3>
+                  <CyberDonutChart
+                    centerLabel="URL EVENTS"
+                    segments={[
+                      { label: 'CRITICAL', value: browserData?.risk_level_distribution?.CRITICAL ?? 0, color: '#F43F5E' },
+                      { label: 'HIGH', value: browserData?.risk_level_distribution?.HIGH ?? 0, color: '#FB923C' },
+                      { label: 'MEDIUM', value: browserData?.risk_level_distribution?.MEDIUM ?? 0, color: '#FBBF24' },
+                      { label: 'LOW/SAFE/INFO', value: (browserData?.risk_level_distribution?.LOW ?? 0) + (browserData?.risk_level_distribution?.SAFE ?? 0) + (browserData?.risk_level_distribution?.INFO ?? 0), color: '#10B981' },
+                    ]}
+                  />
+                </div>
+
+                <div className="p-5 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20 space-y-3">
+                  <h3 className="text-sm font-bold font-mono text-white">DEVICE WEB PROTECTION STATUS</h3>
+                  {(browserData?.device_web_status || []).length === 0 ? (
+                    <div className="py-6 text-center text-xs font-mono text-slate-500">No devices registered yet.</div>
+                  ) : (
+                    <div className="space-y-2 max-h-48 overflow-y-auto font-mono text-xs">
+                      {browserData.device_web_status.map((d: any) => (
+                        <div key={d.device_id} className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex justify-between items-center">
+                          <span className="text-white truncate max-w-[55%]">{d.device_name}</span>
+                          <span className="text-cyan-300 text-[11px]">{d.browser_protection} • {d.status}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
               <div className="overflow-x-auto rounded-2xl border border-cyan-500/20 bg-[#0A1328]/75">
                 <table className="w-full text-left text-xs font-mono">
                   <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase text-[10px]">
                     <tr>
                       <th className="p-3">Timestamp</th>
                       <th className="p-3">User / Device</th>
-                      <th className="p-3">Indicator / URL</th>
-                      <th className="p-3">Category</th>
-                      <th className="p-3">Score</th>
-                      <th className="p-3">Action</th>
+                      <th className="p-3">Domain / Indicator</th>
+                      <th className="p-3">Score & Severity</th>
+                      <th className="p-3">Verification</th>
+                      <th className="p-3 text-right">Review</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60">
                     {(browserData?.recent_events || []).length === 0 ? (
-                      <tr><td colSpan={6} className="p-8 text-center text-slate-500">No browser protection events recorded yet.</td></tr>
+                      <tr><td colSpan={6} className="p-8 text-center text-slate-500">No website or browser protection events recorded yet.</td></tr>
                     ) : (
                       browserData.recent_events.map((ev: any) => (
                         <tr key={ev.event_id} className="hover:bg-slate-800/30">
                           <td className="p-3 text-slate-400 whitespace-nowrap">{new Date(ev.created_at).toLocaleString()}</td>
                           <td className="p-3 text-cyan-300">{ev.username || ev.device_id || 'System'}</td>
-                          <td className="p-3 text-white max-w-xs truncate">{ev.threat_indicator || '—'}</td>
-                          <td className="p-3 text-slate-300">{ev.event_type}</td>
-                          <td className="p-3 text-amber-300">{ev.risk_score}</td>
-                          <td className="p-3 text-rose-300 font-bold">{ev.action_taken}</td>
+                          <td className="p-3">
+                            <div className="text-white max-w-xs truncate">{ev.threat_indicator || '—'}</div>
+                            <div className="text-[10px] text-slate-400 max-w-xs truncate">{ev.detection_reason}</div>
+                          </td>
+                          <td className="p-3">
+                            <span className={`px-2 py-0.5 rounded border text-[10px] ${SEVERITY_BADGE[ev.severity] || SEVERITY_BADGE.INFO}`}>
+                              {ev.severity} ({ev.risk_score})
+                            </span>
+                          </td>
+                          <td className="p-3 text-amber-300 text-[11px]">{ev.verification_status || 'UNVERIFIED'}</td>
+                          <td className="p-3 text-right space-x-1.5 whitespace-nowrap">
+                            <button
+                              onClick={async () => {
+                                await apiService.reviewAdminBrowserEvent(adminKey, ev.event_id, 'CONFIRMED_MALICIOUS');
+                                showToast('Marked as Confirmed Malicious');
+                                loadTabData('browser_protection', adminKey);
+                              }}
+                              className="px-2 py-1 rounded bg-rose-500/20 text-rose-300 cursor-pointer"
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              onClick={async () => {
+                                await apiService.reviewAdminBrowserEvent(adminKey, ev.event_id, 'FALSE_POSITIVE');
+                                showToast('Marked as False Positive');
+                                loadTabData('browser_protection', adminKey);
+                              }}
+                              className="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 cursor-pointer"
+                            >
+                              False Pos
+                            </button>
+                          </td>
                         </tr>
                       ))
                     )}
                   </tbody>
                 </table>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-[#0A1328]/75 border border-cyan-500/20 space-y-3">
+                <h3 className="text-sm font-bold font-mono text-white">
+                  USER-REPORTED MALICIOUS WEBSITES ({(browserData?.user_reported_websites || []).length})
+                </h3>
+                {(browserData?.user_reported_websites || []).length === 0 ? (
+                  <div className="py-4 text-center text-xs font-mono text-slate-500">No user-reported malicious URLs submitted yet.</div>
+                ) : (
+                  <div className="space-y-2 font-mono text-xs">
+                    {browserData.user_reported_websites.map((u: any) => (
+                      <div key={u.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex justify-between items-center">
+                        <span className="text-white truncate max-w-[65%]">{u.indicator_value}</span>
+                        <span className="text-amber-300">{u.threat_type} • {u.source}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}
