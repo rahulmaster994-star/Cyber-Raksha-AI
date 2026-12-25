@@ -308,6 +308,120 @@ fun SettingsScreen(
                         )
                     }
 
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    val lightThemeOn by prefs.lightThemeEnabled.collectAsState(initial = false)
+                    val reducedMotionOn by prefs.reducedMotionEnabled.collectAsState(initial = false)
+                    val elderlyModeOn by prefs.elderlyModeEnabled.collectAsState(initial = false)
+                    val soundsOn by prefs.interactionSoundsEnabled.collectAsState(initial = false)
+
+                    HorizontalDivider(color = DarkOutline)
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text("Cinematic UI & Accessibility", fontWeight = FontWeight.SemiBold, color = CyberCyan)
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Light Theme", fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text("Default is Dark Cinema; enable for bright daylight", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        }
+                        Switch(checked = lightThemeOn, onCheckedChange = { coroutineScope.launch { prefs.setLightThemeEnabled(it) } })
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Reduced Motion", fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text("Pauses 3D tilt, float, and shield pulse animations", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        }
+                        Switch(checked = reducedMotionOn, onCheckedChange = { coroutineScope.launch { prefs.setReducedMotionEnabled(it) } })
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Elderly Mode (Hindi + Big Text)", fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text("Larger fonts, Hindi nav labels, always-visible Guardian/1930 bar", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        }
+                        Switch(checked = elderlyModeOn, onCheckedChange = { coroutineScope.launch { prefs.setElderlyModeEnabled(it) } })
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Interaction Sounds", fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text("Optional tap feedback (OFF by default; no background music)", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        }
+                        Switch(checked = soundsOn, onCheckedChange = { coroutineScope.launch { prefs.setInteractionSoundsEnabled(it) } })
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    val currentLangCode by prefs.appLanguageCode.collectAsState(initial = "en")
+                    val currentLang = com.cyberraksha.ai.core.AppLanguage.fromCode(currentLangCode)
+                    val appStrings = com.cyberraksha.ai.core.LocalAppStrings.current
+                    var showLanguagePicker by remember { mutableStateOf(false) }
+
+                    OutlinedButton(
+                        onClick = { showLanguagePicker = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "${appStrings.languageTitle}: ${currentLang.nativeName} (${currentLang.englishName})${if (currentLang.isRtl) " • RTL" else ""}",
+                            color = CyberCyan
+                        )
+                    }
+                    Text(
+                        text = appStrings.fallbackNote,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary
+                    )
+
+                    if (showLanguagePicker) {
+                        var query by remember { mutableStateOf("") }
+                        val filtered = com.cyberraksha.ai.core.AppLanguage.entries.filter {
+                            query.isBlank() ||
+                                it.englishName.contains(query, ignoreCase = true) ||
+                                it.nativeName.contains(query, ignoreCase = true) ||
+                                it.code.contains(query, ignoreCase = true)
+                        }
+                        AlertDialog(
+                            onDismissRequest = { showLanguagePicker = false },
+                            title = { Text("${appStrings.languageTitle} (24)", color = TextPrimary) },
+                            text = {
+                                Column {
+                                    OutlinedTextField(
+                                        value = query,
+                                        onValueChange = { query = it },
+                                        label = { Text("Search language") },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    Spacer(Modifier.height(8.dp))
+                                    Column(
+                                        modifier = Modifier
+                                            .heightIn(max = 320.dp)
+                                            .verticalScroll(rememberScrollState())
+                                    ) {
+                                        filtered.forEach { lang ->
+                                            TextButton(
+                                                onClick = {
+                                                    coroutineScope.launch { prefs.saveAppLanguageCode(lang.code) }
+                                                    showLanguagePicker = false
+                                                },
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Text(
+                                                    text = "${lang.nativeName} — ${lang.englishName}${if (lang.isRtl) " (RTL)" else ""}",
+                                                    color = if (lang == currentLang) CyberCyan else TextPrimary
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { showLanguagePicker = false }) {
+                                    Text("Close", color = CyberCyan)
+                                }
+                            },
+                            containerColor = DarkSurface
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Button(

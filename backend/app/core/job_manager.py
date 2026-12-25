@@ -16,10 +16,11 @@ job_executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="cyberraksha
 
 
 class AnalysisJob:
-    def __init__(self, job_type: str, payload: Dict[str, Any]):
+    def __init__(self, job_type: str, payload: Dict[str, Any], owner_user_id: Optional[int] = None):
         self.job_id: str = str(uuid.uuid4())
         self.job_type: str = job_type  # URL_ANALYSIS, COMM_ANALYSIS, AUDIO_ANALYSIS, UNIFIED_ANALYSIS
         self.payload: Dict[str, Any] = payload
+        self.owner_user_id: Optional[int] = owner_user_id
         self.status: str = "QUEUED"  # QUEUED, PROCESSING, COMPLETED, FAILED, CANCELLED
         self.progress_percent: int = 0
         self.progress_message: str = "Job queued in processing pipeline."
@@ -53,21 +54,23 @@ class JobManager:
         self._jobs: Dict[str, AnalysisJob] = {}
         self._max_history = max_history
 
-    def create_job(self, job_type: str, payload: Dict[str, Any]) -> AnalysisJob:
+    def create_job(self, job_type: str, payload: Dict[str, Any], owner_user_id: Optional[int] = None) -> AnalysisJob:
         if len(self._jobs) >= self._max_history:
             # Evict oldest completed or failed job
             oldest_id = next(iter(self._jobs))
             self._jobs.pop(oldest_id, None)
 
-        job = AnalysisJob(job_type, payload)
+        job = AnalysisJob(job_type, payload, owner_user_id=owner_user_id)
         self._jobs[job.job_id] = job
         return job
 
     def get_job(self, job_id: str) -> Optional[AnalysisJob]:
         return self._jobs.get(job_id)
 
-    def list_jobs(self, limit: int = 50) -> List[Dict[str, Any]]:
+    def list_jobs(self, limit: int = 50, owner_user_id: Optional[int] = None) -> List[Dict[str, Any]]:
         jobs = list(self._jobs.values())
+        if owner_user_id is not None:
+            jobs = [j for j in jobs if j.owner_user_id == owner_user_id]
         jobs.reverse()
         return [j.to_dict() for j in jobs[:limit]]
 

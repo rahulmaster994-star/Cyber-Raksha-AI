@@ -4,7 +4,7 @@ FastAPI routes for Stage 8: Data Privacy, User Retention Control, and Audit Purg
 """
 from typing import Dict, Any, Optional
 from datetime import datetime, timezone, timedelta
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Request, status, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
@@ -13,6 +13,9 @@ from app.database.session import get_db
 from app.models.incident import UserProtectionSetting
 from app.models.analysis_history import AnalysisHistory
 from app.models.security_event import SecurityEvent
+from app.models.user import User
+from app.api.routes.auth import get_current_user, get_optional_current_user
+from app.api.routes.admin import require_admin_access, AdminAuthContext
 
 router = APIRouter(prefix="/privacy", tags=["Stage 8: Privacy & Data Governance"])
 
@@ -42,9 +45,15 @@ class PrivacyPolicyResponse(BaseModel):
     summary="Get Platform Privacy and Data Governance Policy",
     description="Returns transparent details on data collection, local SQLite storage, redaction, and user deletion rights."
 )
-def get_privacy_policy(db: Session = Depends(get_db)):
-    setting = db.query(UserProtectionSetting).filter(UserProtectionSetting.user_id == "default_analyst").first()
-    retention_days = setting.data_retention_days if setting else 90
+def get_privacy_policy(request: Request, db: Session = Depends(get_db)):
+    current_user = get_optional_current_user(request, db)
+    retention_days = 90
+    if current_user is not None:
+        setting = db.query(UserProtectionSetting).filter(
+            UserProtectionSetting.user_id == str(current_user.id)
+        ).first()
+        if setting:
+            retention_days = setting.data_retention_days
 
     return PrivacyPolicyResponse(
         data_collected={
@@ -81,10 +90,14 @@ def get_privacy_policy(db: Session = Depends(get_db)):
     status_code=status.HTTP_200_OK,
     summary="Get User Protection and Privacy Preferences"
 )
-def get_privacy_settings(db: Session = Depends(get_db)):
-    setting = db.query(UserProtectionSetting).filter(UserProtectionSetting.user_id == "default_analyst").first()
+def get_privacy_settings(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    uid = str(current_user.id)
+    setting = db.query(UserProtectionSetting).filter(UserProtectionSetting.user_id == uid).first()
     if not setting:
-        setting = UserProtectionSetting(user_id="default_analyst")
+        setting = UserProtectionSetting(user_id=uid)
         db.add(setting)
         db.commit()
         db.refresh(setting)
@@ -107,11 +120,13 @@ def get_privacy_settings(db: Session = Depends(get_db)):
 )
 def update_privacy_settings(
     payload: PrivacySettingsUpdate,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    setting = db.query(UserProtectionSetting).filter(UserProtectionSetting.user_id == "default_analyst").first()
+    uid = str(current_user.id)
+    setting = db.query(UserProtectionSetting).filter(UserProtectionSetting.user_id == uid).first()
     if not setting:
-        setting = UserProtectionSetting(user_id="default_analyst")
+        setting = UserProtectionSetting(user_id=uid)
         db.add(setting)
 
     if payload.data_retention_days is not None:
@@ -147,9 +162,10 @@ def update_privacy_settings(
 )
 def purge_analysis_history(
     module_code: Optional[str] = Query(None, description="Optional filter by module code"),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    query = db.query(AnalysisHistory)
+    query = db.query(AnalysisHistory).filter(AnalysisHistory.user_id == current_user.id)
     if module_code:
         query = query.filter(AnalysisHistory.module_code == module_code.upper())
 
@@ -161,7 +177,7 @@ def purge_analysis_history(
         event_type="PRIVACY_HISTORY_PURGED",
         severity="INFO",
         source_component="PRIVACY_CONTROLLER",
-        description=f"User purged {count} analysis history records (filter: {module_code or 'ALL'})."
+        description=f"User {current_user.id} purged {count} analysis history records (filter: {module_code or 'ALL'})."
     )
     db.add(sec_event)
     db.commit()
@@ -180,6 +196,7 @@ def purge_analysis_history(
 )
 def delete_single_history_record(
     history_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     rec = db.query(AnalysisHistory).filter(AnalysisHistory.id == history_id).first()
@@ -187,6 +204,11 @@ def delete_single_history_record(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Analysis history record with ID {history_id} not found."
+        )
+    if rec.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to delete this analysis history record."
         )
 
     db.delete(rec)
@@ -203,14 +225,20 @@ def delete_single_history_record(
     "/cleanup-expired",
     status_code=status.HTTP_200_OK,
     summary="Purge Records Exceeding Data Retention Window",
-    description="Automated retention maintenance: removes analysis history records older than configured data_retention_days."
+    description="Automated retention maintenance: removes the authenticated user's analysis history records older than their configured data_retention_days."
 )
-def cleanup_expired_records(db: Session = Depends(get_db)):
-    setting = db.query(UserProtectionSetting).filter(UserProtectionSetting.user_id == "default_analyst").first()
+def cleanup_expired_records(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    setting = db.query(UserProtectionSetting).filter(UserProtectionSetting.user_id == str(current_user.id)).first()
     days = setting.data_retention_days if setting else 90
 
     cutoff = datetime.now(timezone.utc) - timedelta(days=days)
-    expired_records = db.query(AnalysisHistory).filter(AnalysisHistory.created_at < cutoff)
+    expired_records = db.query(AnalysisHistory).filter(
+        AnalysisHistory.user_id == current_user.id,
+        AnalysisHistory.created_at < cutoff
+    )
     count = expired_records.count()
     expired_records.delete(synchronize_session=False)
     db.commit()
@@ -220,5 +248,28 @@ def cleanup_expired_records(db: Session = Depends(get_db)):
         "retention_days_limit": days,
         "purged_records_count": count,
         "cutoff_timestamp": cutoff.isoformat()
+    }
+
+
+@router.delete(
+    "/admin/history",
+    status_code=status.HTTP_200_OK,
+    summary="Admin: Purge Global Analysis History"
+)
+def admin_purge_all_analysis_history(
+    module_code: Optional[str] = Query(None, description="Optional filter by module code"),
+    _admin: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    query = db.query(AnalysisHistory)
+    if module_code:
+        query = query.filter(AnalysisHistory.module_code == module_code.upper())
+    count = query.count()
+    query.delete(synchronize_session=False)
+    db.commit()
+    return {
+        "status": "SUCCESS",
+        "deleted_records_count": count,
+        "message": f"Admin purged {count} analysis history record(s)."
     }
 

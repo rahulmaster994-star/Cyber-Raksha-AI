@@ -18,7 +18,8 @@ from app.schemas.complaint import (
     ComplaintStatusUpdateRequest,
     ComplaintResponse
 )
-from app.api.routes.auth import get_optional_current_user
+from app.api.routes.auth import get_current_user, get_optional_current_user
+from app.api.routes.admin import require_admin_access, AdminAuthContext
 from app.services.email_service import email_service
 
 router = APIRouter(prefix="/complaints", tags=["Cybercrime Complaint Assistant"])
@@ -73,13 +74,14 @@ def _to_response(complaint: CybercrimeComplaint) -> ComplaintResponse:
 def create_complaint_draft(
     req: ComplaintDraftRequest,
     request: Request,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
     Generates a structured, evidence-backed cybercrime complaint draft
     ready for submission to the National Cyber Crime Reporting Portal (cybercrime.gov.in) or Helpline 1930.
     """
-    user = get_optional_current_user(request, db)
+    user = current_user
     complaint_id = _generate_complaint_id()
     now = datetime.now(timezone.utc)
 
@@ -122,6 +124,7 @@ def record_official_acknowledgement(
     complaint_id: str,
     req: RecordAcknowledgementRequest,
     request: Request,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
@@ -131,6 +134,8 @@ def record_official_acknowledgement(
     complaint = db.query(CybercrimeComplaint).filter(CybercrimeComplaint.complaint_id == complaint_id).first()
     if not complaint:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Complaint record not found.")
+    if complaint.user_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to modify this complaint.")
 
     now = datetime.now(timezone.utc)
     complaint.official_ack_number = req.official_ack_number.strip()
@@ -179,12 +184,15 @@ def list_complaints(
 @router.get("/{complaint_id}", response_model=ComplaintResponse)
 def get_complaint(
     complaint_id: str,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """Retrieves detailed status and structured evidence for a complaint."""
     complaint = db.query(CybercrimeComplaint).filter(CybercrimeComplaint.complaint_id == complaint_id).first()
     if not complaint:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Complaint record not found.")
+    if complaint.user_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to access this complaint.")
     return _to_response(complaint)
 
 
@@ -192,6 +200,7 @@ def get_complaint(
 def update_complaint_status(
     complaint_id: str,
     req: ComplaintStatusUpdateRequest,
+    _admin: AdminAuthContext = Depends(require_admin_access),
     db: Session = Depends(get_db)
 ):
     """Updates the status and notes for a complaint."""

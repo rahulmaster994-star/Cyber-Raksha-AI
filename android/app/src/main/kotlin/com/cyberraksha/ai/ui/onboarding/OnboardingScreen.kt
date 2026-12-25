@@ -261,9 +261,42 @@ fun OnboardingScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            val missingShields = listOf(
+                !state.isSmsActive,
+                !state.isCallActive,
+                !state.isWhatsAppActive,
+                !state.isDnsActive
+            ).count { it }
+            if (missingShields > 0) {
+                Surface(
+                    color = SeverityHigh.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = SeverityHigh,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "ACTION REQUIRED: $missingShields core shield permission(s) are not granted yet. You can continue, but protection will show ACTION_REQUIRED / PARTIAL until enabled.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextPrimary
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
             // Action Button
             CyberGlowButton(
-                text = "Activate & Enter Security Dashboard",
+                text = if (missingShields == 0) "Activate & Enter Security Dashboard" else "Continue with ACTION_REQUIRED",
                 onClick = { viewModel.completeOnboardingAndRegister(onComplete) },
                 isLoading = state.isLoading
             )

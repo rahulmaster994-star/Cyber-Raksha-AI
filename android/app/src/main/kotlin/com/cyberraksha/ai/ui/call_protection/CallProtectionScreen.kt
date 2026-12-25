@@ -108,11 +108,33 @@ fun CallProtectionScreen(
 
             // 3. Number Result Card
             if (state.checkResult != null) {
+                val checkedNum = state.checkResult!!.normalizedNumber
+                val isBlockedLocally = state.blockedNumbers.contains(
+                    CallBlocklistStore.normalizeNumber(checkedNum)
+                )
+                val isNotSpamLocally = state.notSpamNumbers.contains(
+                    CallBlocklistStore.normalizeNumber(checkedNum)
+                )
                 item {
                     NumberResultCard(
                         result = state.checkResult!!,
+                        isBlocked = isBlockedLocally,
+                        isNotSpam = isNotSpamLocally,
                         onDismiss = viewModel::clearResult,
-                        onReport = { showReportDialog = true }
+                        onReport = { showReportDialog = true },
+                        onBlock = { viewModel.blockNumber(context, checkedNum) },
+                        onUnblock = { viewModel.unblockNumber(context, checkedNum) },
+                        onMarkNotSpam = { viewModel.markNotSpam(context, checkedNum) }
+                    )
+                }
+            }
+
+            // 3b. Local Offline Blocklist Card
+            if (state.blockedNumbers.isNotEmpty()) {
+                item {
+                    LocalBlocklistCard(
+                        blockedNumbers = state.blockedNumbers.sorted(),
+                        onUnblock = { number -> viewModel.unblockNumber(context, number) }
                     )
                 }
             }
@@ -280,8 +302,13 @@ private fun NumberLookupCard(
 @Composable
 private fun NumberResultCard(
     result: NumberCheckResponse,
+    isBlocked: Boolean,
+    isNotSpam: Boolean,
     onDismiss: () -> Unit,
-    onReport: () -> Unit
+    onReport: () -> Unit,
+    onBlock: () -> Unit,
+    onUnblock: () -> Unit,
+    onMarkNotSpam: () -> Unit
 ) {
     val riskColor = when (result.riskLevel.uppercase()) {
         "CRITICAL" -> SeverityCritical
@@ -373,15 +400,118 @@ private fun NumberResultCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = if (isBlocked) onUnblock else onBlock,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isBlocked) DarkOutline else SeverityCritical
+                    ),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isBlocked) Icons.Default.LockOpen else Icons.Default.Block,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (isBlocked) "Unblock" else "Block",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = onMarkNotSpam,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = if (isNotSpam) SeverityLow else CyberCyan
+                    ),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (isNotSpam) "Allowed" else "Not Spam",
+                        fontSize = 12.sp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             OutlinedButton(
                 onClick = onReport,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = SeverityHigh),
-                border = ButtonDefaults.outlinedButtonBorder.copy(brush = androidx.compose.ui.graphics.SolidColor(SeverityHigh))
+                border = ButtonDefaults.outlinedButtonBorder(enabled = true).copy(
+                    brush = androidx.compose.ui.graphics.SolidColor(SeverityHigh)
+                )
             ) {
                 Icon(Icons.Default.ReportProblem, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("Report as Fraud / Spam", fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocalBlocklistCard(
+    blockedNumbers: List<String>,
+    onUnblock: (String) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = DarkSurface),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Local Blocklist (${blockedNumbers.size})",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextPrimary
+                )
+                Text(
+                    text = "Offline-active",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = CyberCyan
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            blockedNumbers.forEach { number ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = number,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextPrimary
+                    )
+                    TextButton(onClick = { onUnblock(number) }) {
+                        Text("Unblock", color = CyberCyan, fontSize = 12.sp)
+                    }
+                }
             }
         }
     }

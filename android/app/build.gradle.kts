@@ -24,6 +24,8 @@ android {
     }
     release {
       isMinifyEnabled = true
+      isShrinkResources = true
+      signingConfig = signingConfigs.getByName("debug")
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       buildConfigField("String", "BASE_URL", "\"https://cyberraksha-backend.onrender.com\"")
     }
@@ -100,6 +102,10 @@ dependencies {
 
   // Coroutines
   implementation(libs.kotlinx.coroutines.android)
+
+  // Lean unbundled Google Play Services ML Kit for Screenshot OCR & QR decoding
+  implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
+  implementation("com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1")
 
   // Unit Tests
   testImplementation(libs.junit)

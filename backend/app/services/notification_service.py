@@ -179,12 +179,15 @@ class NotificationService:
         is_read: Optional[bool] = None,
         severity: Optional[str] = None,
         category: Optional[str] = None,
-        device_id: Optional[str] = None
+        device_id: Optional[str] = None,
+        device_ids: Optional[List[str]] = None
     ) -> NotificationListResponse:
         """Retrieves filtered, sorted notification history with unread count."""
         query = db.query(Notification)
 
-        if device_id:
+        if device_ids is not None:
+            query = query.filter(Notification.device_id.in_(device_ids))
+        elif device_id:
             query = query.filter(or_(Notification.device_id == device_id, Notification.device_id.is_(None)))
 
         if is_read is not None:
@@ -196,7 +199,9 @@ class NotificationService:
 
         total = query.count()
         unread_q = db.query(Notification).filter(Notification.is_read == False)
-        if device_id:
+        if device_ids is not None:
+            unread_q = unread_q.filter(Notification.device_id.in_(device_ids))
+        elif device_id:
             unread_q = unread_q.filter(or_(Notification.device_id == device_id, Notification.device_id.is_(None)))
         unread_count = unread_q.count()
 
@@ -213,9 +218,14 @@ class NotificationService:
             items=[self._to_response(item) for item in items]
         )
 
-    def get_unread_count(self, db: Session, device_id: Optional[str] = None) -> int:
+    def get_by_id(self, db: Session, notification_id: int) -> Optional[Notification]:
+        return db.query(Notification).filter(Notification.id == notification_id).first()
+
+    def get_unread_count(self, db: Session, device_id: Optional[str] = None, device_ids: Optional[List[str]] = None) -> int:
         q = db.query(Notification).filter(Notification.is_read == False)
-        if device_id:
+        if device_ids is not None:
+            q = q.filter(Notification.device_id.in_(device_ids))
+        elif device_id:
             q = q.filter(or_(Notification.device_id == device_id, Notification.device_id.is_(None)))
         return q.count()
 

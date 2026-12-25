@@ -214,6 +214,7 @@ def analyze_mobile_url(payload: MobileUrlAnalysisRequest, request: Request, db: 
     # 5. Persist privacy-safe AnalysisHistory (stripped query params/tokens)
     try:
         db.add(AnalysisHistory(
+            user_id=device.user_id,
             module_code="WEB_LINK_SCAN",
             target_identifier=sanitized_url,
             status="COMPLETED",

@@ -3,10 +3,12 @@ Cyber Raksha AI - Communication Fraud Detection Routes
 Provides endpoints for message threat evaluation, digital-arrest scam detection,
 engine health telemetry, and privacy-safe analysis history.
 """
-from fastapi import APIRouter, Depends, status, HTTPException
+from fastapi import APIRouter, Depends, Request, status, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db
+from app.models.user import User
+from app.api.routes.auth import get_current_user, get_optional_current_user
 from app.schemas.communication import (
     CommunicationAnalyzeRequest,
     CommunicationAnalyzeResponse,
@@ -27,6 +29,7 @@ router = APIRouter(prefix="/communication", tags=["Communication Fraud & Digital
 )
 def analyze_communication_message(
     payload: CommunicationAnalyzeRequest,
+    request: Request,
     db: Session = Depends(get_db)
 ) -> CommunicationAnalyzeResponse:
     if not payload.message or not payload.message.strip():
@@ -41,7 +44,8 @@ def analyze_communication_message(
             detail="Message exceeds maximum allowed length of 10,000 characters."
         )
 
-    return CommunicationService.analyze_message(payload, db, is_digital_arrest_focus=False)
+    user = get_optional_current_user(request, db)
+    return CommunicationService.analyze_message(payload, db, is_digital_arrest_focus=False, user_id=user.id if user else None)
 
 
 @router.post(
@@ -53,6 +57,7 @@ def analyze_communication_message(
 )
 def analyze_digital_arrest_message(
     payload: CommunicationAnalyzeRequest,
+    request: Request,
     db: Session = Depends(get_db)
 ) -> CommunicationAnalyzeResponse:
     if not payload.message or not payload.message.strip():
@@ -67,7 +72,8 @@ def analyze_digital_arrest_message(
             detail="Message exceeds maximum allowed length of 10,000 characters."
         )
 
-    return CommunicationService.analyze_message(payload, db, is_digital_arrest_focus=True)
+    user = get_optional_current_user(request, db)
+    return CommunicationService.analyze_message(payload, db, is_digital_arrest_focus=True, user_id=user.id if user else None)
 
 
 @router.get(
@@ -90,7 +96,9 @@ def get_communication_status() -> CommunicationStatusResponse:
 )
 def get_communication_history(
     limit: int = 50,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ) -> AnalysisHistoryResponse:
-    return CommunicationService.get_history(db, limit=limit)
+    is_admin = getattr(current_user, "role", "user") in ("admin", "superadmin")
+    return CommunicationService.get_history(db, limit=limit, user_id=None if is_admin else current_user.id)
 

@@ -1,13 +1,20 @@
 package com.cyberraksha.ai.ui
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.cyberraksha.ai.ui.components.CinematicBottomNavBar
 import androidx.room.Room
 import com.cyberraksha.ai.core.AppPreferences
 import com.cyberraksha.ai.data.local.AppDatabase
@@ -29,6 +36,7 @@ import com.cyberraksha.ai.ui.sms_protection.SmsProtectionViewModel
 import com.cyberraksha.ai.data.repository.KeypadProtectionRepository
 import com.cyberraksha.ai.ui.keypad.KeypadProtectionScreen
 import com.cyberraksha.ai.ui.keypad.KeypadProtectionViewModel
+import com.cyberraksha.ai.ui.safety_toolkit.SafetyToolkitScreen
 import com.cyberraksha.ai.ui.threat_history.ThreatHistoryScreen
 import com.cyberraksha.ai.ui.threat_history.ThreatHistoryViewModel
 import com.cyberraksha.ai.ui.web_protection.WebProtectionScreen
@@ -43,6 +51,7 @@ object Routes {
     const val SETTINGS          = "settings"
     const val SMS_PROTECTION    = "sms_protection"
     const val CALL_PROTECTION   = "call_protection"
+    const val SAFETY_TOOLKIT    = "safety_toolkit"
     const val WEB_PROTECTION    = "web_protection"
     const val THREAT_HISTORY    = "threat_history"
     const val COMPLAINTS        = "complaints"
@@ -91,7 +100,50 @@ fun CyberRakshaNavHost(prefs: AppPreferences) {
         else -> Routes.DASHBOARD
     }
 
-    NavHost(navController = navController, startDestination = Routes.SPLASH) {
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val elderlyMode by prefs.elderlyModeEnabled.collectAsState(initial = false)
+    val soundEnabled by prefs.interactionSoundsEnabled.collectAsState(initial = false)
+    val guardianPhone by prefs.guardianPhone.collectAsState(initial = null)
+    val showBottomBar = currentRoute in setOf(
+        Routes.DASHBOARD,
+        Routes.WEB_PROTECTION,
+        Routes.SAFETY_TOOLKIT,
+        Routes.ALERTS,
+        Routes.KEYPAD_PROTECTION
+    )
+
+    Scaffold(
+        bottomBar = {
+            if (showBottomBar) {
+                CinematicBottomNavBar(
+                    currentRoute = currentRoute,
+                    elderlyMode = elderlyMode,
+                    soundEnabled = soundEnabled,
+                    guardianPhone = guardianPhone,
+                    onNavigate = { route ->
+                        if (route != currentRoute) {
+                            navController.navigate(route) {
+                                launchSingleTop = true
+                            }
+                        }
+                    },
+                    onCallGuardian = {
+                        val target = if (!guardianPhone.isNullOrBlank()) guardianPhone else "1930"
+                        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$target")))
+                    },
+                    onCall1930 = {
+                        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:1930")))
+                    }
+                )
+            }
+        }
+    ) { innerPadding ->
+    NavHost(
+        navController = navController,
+        startDestination = Routes.SPLASH,
+        modifier = Modifier.padding(innerPadding)
+    ) {
         composable(Routes.SPLASH) {
             CyberSplashScreen(
                 onFinished = {
@@ -133,6 +185,7 @@ fun CyberRakshaNavHost(prefs: AppPreferences) {
                 onNavigateToThreatHistory  = { navController.navigate(Routes.THREAT_HISTORY) },
                 onNavigateToComplaints     = { navController.navigate(Routes.COMPLAINTS) },
                 onNavigateToKeypadProtection = { navController.navigate(Routes.KEYPAD_PROTECTION) },
+                onNavigateToSafetyToolkit  = { navController.navigate(Routes.SAFETY_TOOLKIT) },
                 onNavigateToOnboarding     = { navController.navigate(Routes.ONBOARDING) }
             )
         }
@@ -207,14 +260,32 @@ fun CyberRakshaNavHost(prefs: AppPreferences) {
                 onBack = { navController.popBackStack() }
             )
         }
+        composable(Routes.SAFETY_TOOLKIT) {
+            SafetyToolkitScreen(
+                prefs = prefs,
+                onBack = { navController.popBackStack() }
+            )
+        }
         composable(Routes.KEYPAD_PROTECTION) {
             val viewModel = remember {
-                KeypadProtectionViewModel(repository = keypadRepository)
+                KeypadProtectionViewModel(
+                    repository = keypadRepository,
+                    onGuardianAlert = { title, message, severity ->
+                        com.cyberraksha.ai.notifications.NotificationHelper.showNotification(
+                            context = context,
+                            title = title,
+                            message = message,
+                            severity = severity,
+                            notificationId = (title + message).hashCode()
+                        )
+                    }
+                )
             }
             KeypadProtectionScreen(
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() }
             )
         }
+    }
     }
 }

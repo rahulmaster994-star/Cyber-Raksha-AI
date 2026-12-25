@@ -70,6 +70,7 @@ def init_db() -> None:
                     "ALTER TABLE devices ADD COLUMN IF NOT EXISTS android_version VARCHAR(50)",
                     "ALTER TABLE cybercrime_complaints ADD COLUMN IF NOT EXISTS assigned_admin VARCHAR(100)",
                     "ALTER TABLE cybercrime_complaints ADD COLUMN IF NOT EXISTS resolution_details TEXT",
+                    "ALTER TABLE analysis_history ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id) ON DELETE SET NULL",
                 ]
                 for stmt in pg_migrations:
                     conn.execute(text(stmt))
@@ -88,6 +89,13 @@ def init_db() -> None:
             # Users migration
             user_info = conn.execute(text("PRAGMA table_info(users)")).fetchall()
             user_cols = {col[1] for col in user_info}
+
+            # AnalysisHistory user_id migration
+            ah_info = conn.execute(text("PRAGMA table_info(analysis_history)")).fetchall()
+            ah_cols = {col[1] for col in ah_info}
+            if ah_info and "user_id" not in ah_cols:
+                conn.execute(text("ALTER TABLE analysis_history ADD COLUMN user_id INTEGER"))
+                conn.commit()
             if user_cols:
                 new_user_cols = [
                     ("mobile_number", "VARCHAR(20)"),

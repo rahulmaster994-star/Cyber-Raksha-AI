@@ -4,7 +4,7 @@ Coordinates input sanitization, machine learning inference via ai_engine,
 and persistent recording of genuine security analyses in the database.
 """
 import json
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
@@ -28,7 +28,7 @@ class DetectionService:
     """
 
     @staticmethod
-    def analyze_url(request: URLDetectionRequest, db: Session) -> URLDetectionResponse:
+    def analyze_url(request: URLDetectionRequest, db: Session, user_id: Optional[int] = None) -> URLDetectionResponse:
         """
         Receives URL, validates, passes to genuine AI model, computes risk,
         and saves genuine history record to SQLite database.
@@ -43,6 +43,7 @@ class DetectionService:
 
         # Map to database AnalysisHistory entity
         analysis_record = AnalysisHistory(
+            user_id=user_id,
             module_code="PHISHING",
             target_identifier=sanitized_target,
             status="COMPLETED" if result.success else "FAILED",
@@ -111,16 +112,14 @@ class DetectionService:
         )
 
     @staticmethod
-    def get_history(db: Session, limit: int = 50) -> AnalysisHistoryResponse:
+    def get_history(db: Session, limit: int = 50, user_id: Optional[int] = None) -> AnalysisHistoryResponse:
         """
-        Retrieves recent analysis records.
+        Retrieves recent analysis records, scoped to user_id when provided.
         """
-        records = (
-            db.query(AnalysisHistory)
-            .order_by(desc(AnalysisHistory.created_at))
-            .limit(limit)
-            .all()
-        )
+        q = db.query(AnalysisHistory)
+        if user_id is not None:
+            q = q.filter(AnalysisHistory.user_id == user_id)
+        records = q.order_by(desc(AnalysisHistory.created_at)).limit(limit).all()
         items = [AnalysisHistoryItem.model_validate(r) for r in records]
         return AnalysisHistoryResponse(
             total_records=len(items),

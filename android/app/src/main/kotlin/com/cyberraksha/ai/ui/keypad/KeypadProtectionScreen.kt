@@ -55,7 +55,7 @@ fun KeypadProtectionScreen(
                             color = TextPrimary
                         )
                         Text(
-                            text = "Guardian Shield for Traditional Phones",
+                            text = "Guardian-Device Local Alert Shield",
                             fontSize = 12.sp,
                             color = CyberCyan
                         )

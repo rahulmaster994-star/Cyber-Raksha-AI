@@ -66,7 +66,8 @@ data class KeypadUiState(
 )
 
 class KeypadProtectionViewModel(
-    private val repository: KeypadProtectionRepository
+    private val repository: KeypadProtectionRepository,
+    private val onGuardianAlert: ((title: String, message: String, severity: String) -> Unit)? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(KeypadUiState())
@@ -207,6 +208,13 @@ class KeypadProtectionViewModel(
             )
             when (val res = repository.checkSms(req)) {
                 is Result.Success -> {
+                    if (res.data.riskLevel.equals("CRITICAL", true) || res.data.riskLevel.equals("HIGH", true)) {
+                        onGuardianAlert?.invoke(
+                            "Keypad Guardian: ${res.data.riskLevel} SMS Threat",
+                            "${res.data.category}: ${res.data.explanation}",
+                            res.data.riskLevel.uppercase()
+                        )
+                    }
                     _uiState.update {
                         it.copy(
                             isAnalyzingSms = false,
@@ -249,6 +257,13 @@ class KeypadProtectionViewModel(
             )
             when (val res = repository.checkCall(req)) {
                 is Result.Success -> {
+                    if (res.data.riskLevel.equals("CRITICAL", true) || res.data.riskLevel.equals("HIGH", true)) {
+                        onGuardianAlert?.invoke(
+                            "Keypad Guardian: ${res.data.riskLevel} Call Risk",
+                            "Number ${res.data.normalizedNumber}: ${res.data.explanation}",
+                            res.data.riskLevel.uppercase()
+                        )
+                    }
                     _uiState.update {
                         it.copy(
                             isCheckingCall = false,

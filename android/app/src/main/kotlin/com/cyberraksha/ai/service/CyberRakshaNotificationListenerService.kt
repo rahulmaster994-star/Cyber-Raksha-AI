@@ -38,7 +38,10 @@ class CyberRakshaNotificationListenerService : NotificationListenerService() {
             "com.whatsapp",
             "com.whatsapp.w4b",
             "org.telegram.messenger",
-            "org.thunderdog.challegram"
+            "org.thunderdog.challegram",
+            "com.google.android.gm",
+            "com.microsoft.office.outlook",
+            "com.instagram.android"
         )
         @Volatile
         var isServiceConnected: Boolean = false
@@ -118,10 +121,18 @@ class CyberRakshaNotificationListenerService : NotificationListenerService() {
             try {
                 val prefs = AppPreferences(applicationContext)
                 val autoEnabled = prefs.autonomousProtectionEnabled.firstOrNull() ?: true
-                val moduleEnabled = if (isWhatsApp) {
-                    prefs.whatsappProtectionEnabled.firstOrNull() ?: true
-                } else {
-                    prefs.telegramProtectionEnabled.firstOrNull() ?: true
+                val moduleEnabled = when (pkg) {
+                    "com.whatsapp", "com.whatsapp.w4b" ->
+                        prefs.whatsappProtectionEnabled.firstOrNull() ?: true
+                    "org.telegram.messenger", "org.thunderdog.challegram" ->
+                        prefs.telegramProtectionEnabled.firstOrNull() ?: true
+                    "com.google.android.gm" ->
+                        prefs.gmailProtectionEnabled.firstOrNull() ?: false
+                    "com.microsoft.office.outlook" ->
+                        prefs.outlookProtectionEnabled.firstOrNull() ?: false
+                    "com.instagram.android" ->
+                        prefs.instagramProtectionEnabled.firstOrNull() ?: false
+                    else -> false
                 }
 
                 if (!autoEnabled || !moduleEnabled) {
@@ -134,15 +145,17 @@ class CyberRakshaNotificationListenerService : NotificationListenerService() {
                     lastThreatDetected = "$source: ${eval.category} (${eval.severity})"
                     Log.w(TAG, "[$source THREAT DETECTED] Category: ${eval.category}, Score: ${eval.riskScore}")
 
-                    // 1. Alert citizen immediately via high-priority notification
+                    // 1. Alert citizen immediately via explainable notification with Call 1930 / Guardian / Report actions
+                    val guardianPhone = prefs.guardianPhone.firstOrNull()
                     val notifTitle = "⚠️ [FRAUD DETECTED] $source Alert"
-                    val notifBody = "Suspicious message from '$title' flagged as ${eval.category} (${eval.severity} Risk).\n${eval.recommendedAction}"
-                    NotificationHelper.showNotification(
+                    NotificationHelper.showExplainableAlert(
                         context = applicationContext,
                         title = notifTitle,
-                        message = notifBody,
+                        whyFlagged = eval.reasons.firstOrNull() ?: "Suspicious message from '$title' flagged as ${eval.category}.",
+                        doNotAction = eval.recommendedAction,
                         severity = eval.severity,
-                        notificationId = deduplicationKey.hashCode()
+                        notificationId = (title + eval.category).hashCode(),
+                        guardianPhone = guardianPhone
                     )
 
                     // 2. Persist threat incident into local Room database with unified incident structure

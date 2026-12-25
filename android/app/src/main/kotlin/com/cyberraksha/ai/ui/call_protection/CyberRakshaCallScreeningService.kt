@@ -47,11 +47,18 @@ class CyberRakshaCallScreeningService : CallScreeningService() {
             Log.w(TAG, "Error checking emergency number: ${e.message}")
         }
 
-        // Safety 2: Never block recognized contacts automatically
-        val callerName = callDetails.callerDisplayName?.toString()?.trim() ?: ""
+        // Safety 2: Check user's explicit "Not Spam" override first
+        if (CallBlocklistStore.isNotSpam(applicationContext, rawHandle)) {
+            Log.d(TAG, "Number explicitly marked Not Spam by user ($rawHandle). Permitted.")
+            allowCall(callDetails)
+            return
+        }
+
+        // Note: Network-provided callerDisplayName is intentionally NOT trusted (trivially spoofed).
+        // Only saved address book contacts (contactDisplayName) are treated as recognized contacts.
         val contactName = callDetails.contactDisplayName?.toString()?.trim() ?: ""
-        if (callerName.isNotBlank() || contactName.isNotBlank()) {
-            Log.d(TAG, "Recognized contact call ($rawHandle, '$contactName'). Permitted.")
+        if (contactName.isNotBlank()) {
+            Log.d(TAG, "Saved contact call ($rawHandle, '$contactName'). Permitted.")
             allowCall(callDetails)
             return
         }
@@ -68,12 +75,94 @@ class CyberRakshaCallScreeningService : CallScreeningService() {
                 return@launch
             }
 
+            // Fast offline check 1: Local blocklist
+            val locallyBlocked = CallBlocklistStore.isBlocked(applicationContext, rawHandle)
+            val cached = CallBlocklistStore.getCachedReputation(applicationContext, rawHandle)
+            val traiPrefix = CallBlocklistStore.classifyTraiPrefix(rawHandle)
+
+            if (locallyBlocked) {
+                if (blockingEnabled) {
+                    val response = CallResponse.Builder()
+                        .setDisallowCall(true)
+                        .setRejectCall(true)
+                        .setSkipCallLog(false)
+                        .setSkipNotification(false)
+                        .build()
+                    respondToCall(callDetails, response)
+                } else {
+                    allowCall(callDetails)
+                }
+                NotificationHelper.showNotification(
+                    context = applicationContext,
+                    title = if (blockingEnabled) "Blocked Scam Call (Local List)" else "Blocked List Call Warning",
+                    message = "Caller: $rawHandle\nMatched your local blocklist / confirmed offline cache.",
+                    severity = "CRITICAL",
+                    notificationId = rawHandle.hashCode()
+                )
+                return@launch
+            }
+
+            // Fast offline check 2: TRAI 140 (telemarketing) warning & 160 (service/transactional) info
+            if (traiPrefix == TraiPrefixType.TELEMARKETING_140) {
+                NotificationHelper.showNotification(
+                    context = applicationContext,
+                    title = "Telemarketing Call (140 Series)",
+                    message = "Caller: $rawHandle\nTRAI-registered promotional/telemarketing number. Do not share OTP or bank details.",
+                    severity = "HIGH",
+                    notificationId = rawHandle.hashCode()
+                )
+            } else if (traiPrefix == TraiPrefixType.SERVICE_160) {
+                NotificationHelper.showNotification(
+                    context = applicationContext,
+                    title = "Service Call (TRAI 160 Series)",
+                    message = "Caller: $rawHandle\nTRAI 160 series is allocated for authorized bank/government transactional calls. Never share OTP or PIN.",
+                    severity = "LOW",
+                    notificationId = rawHandle.hashCode()
+                )
+            }
+
+            // Fast offline check 2b: Remote-access apps installed while suspicious call arrives -> loud warning
+            val installedRemoteTools = com.cyberraksha.ai.engine.RemoteAccessDetector.detectInstalled(applicationContext)
+            if (installedRemoteTools.isNotEmpty() && (traiPrefix == TraiPrefixType.TELEMARKETING_140 || cached != null)) {
+                NotificationHelper.showExplainableAlert(
+                    context = applicationContext,
+                    title = "REMOTE-ACCESS APP WARNING",
+                    whyFlagged = "Installed remote-access app(s) detected during call: ${installedRemoteTools.joinToString()}",
+                    doNotAction = "NEVER open AnyDesk/TeamViewer/RustDesk or read a screen-share code on a call.",
+                    severity = "CRITICAL",
+                    notificationId = ("remote_" + rawHandle).hashCode()
+                )
+            }
+
+            // Fast offline check 3: Cached CRITICAL reputation (offline-safe immediate block)
+            if (cached != null && cached.riskLevel.equals("CRITICAL", ignoreCase = true)) {
+                if (blockingEnabled) {
+                    val response = CallResponse.Builder()
+                        .setDisallowCall(true)
+                        .setRejectCall(true)
+                        .setSkipCallLog(false)
+                        .setSkipNotification(false)
+                        .build()
+                    respondToCall(callDetails, response)
+                } else {
+                    allowCall(callDetails)
+                }
+                NotificationHelper.showNotification(
+                    context = applicationContext,
+                    title = if (blockingEnabled) "Scam Call Blocked (Offline Cache)" else "CRITICAL Threat Call Warning",
+                    message = "Caller: ${cached.normalizedNumber}\nCategory: ${cached.category}",
+                    severity = "CRITICAL",
+                    notificationId = rawHandle.hashCode()
+                )
+                return@launch
+            }
+
             val registeredId = prefs.deviceId.firstOrNull() ?: "android-call-screener"
             val backendUrl = prefs.backendUrl.firstOrNull() ?: AppPreferences.DEFAULT_BACKEND_URL
             val api = NetworkModule.getApiService(backendUrl)
 
-            // Telecom framework requires response within ~5 seconds; enforce strict sub-3s timeout for fail-open safety
-            val result = withTimeoutOrNull(3000L) {
+            // Backend enriches within strict 2.5s timeout; fail-open if offline
+            val result = withTimeoutOrNull(2500L) {
                 try {
                     val res = api.checkNumber(
                         NumberCheckRequest(
@@ -85,6 +174,26 @@ class CyberRakshaCallScreeningService : CallScreeningService() {
                 } catch (e: Exception) {
                     Log.w(TAG, "Call reputation check failed or offline: ${e.message}")
                     null
+                }
+            }
+
+            // Cache fresh backend reputation for future offline decisions
+            if (result != null) {
+                val score = when (result.riskLevel.uppercase()) {
+                    "CRITICAL" -> 95.0f
+                    "HIGH" -> 75.0f
+                    "MEDIUM" -> 50.0f
+                    else -> 10.0f
+                }
+                CallBlocklistStore.cacheReputation(
+                    applicationContext,
+                    rawHandle,
+                    result.riskLevel,
+                    result.fraudCategory ?: "UNKNOWN",
+                    score
+                )
+                if (result.riskLevel.equals("CRITICAL", ignoreCase = true)) {
+                    CallBlocklistStore.blockNumber(applicationContext, rawHandle)
                 }
             }
 

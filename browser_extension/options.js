@@ -41,17 +41,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
     await chrome.storage.local.set({ notificationPreferences: prefs });
 
-    // Also sync to backend API if reachable
+    // Also sync to backend API if user JWT is present (preferences endpoint requires user auth)
     try {
-      await fetch(`${val}/api/v1/notifications/preferences`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          browser_notifications_enabled: prefs.enabled,
-          min_severity: prefs.min_severity,
-          sound_enabled: prefs.sound
-        })
-      });
+      const authData = await chrome.storage.local.get(['userToken']);
+      if (authData.userToken) {
+        await fetch(`${val}/api/v1/notifications/preferences`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${authData.userToken}`
+          },
+          body: JSON.stringify({
+            browser_notifications_enabled: prefs.enabled,
+            min_severity: prefs.min_severity,
+            sound_enabled: prefs.sound
+          })
+        });
+      }
     } catch (_) {}
 
     showMsg('Settings and notification preferences saved successfully.', '#34d399');

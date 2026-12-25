@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, s
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db
+from app.api.routes.admin import require_admin_access, AdminAuthContext
 from app.services.threat_intel_service import ThreatIntelService
 from app.schemas.threat_intel import (
     ThreatSearchRequest,
@@ -52,7 +53,10 @@ def search_threat_indicator(request: ThreatSearchRequest):
     summary="Trigger Threat Feed Update",
     description="Fetches the latest verified malicious URLs from URLhaus community API."
 )
-def trigger_feed_update(db: Session = Depends(get_db)):
+def trigger_feed_update(
+    _admin: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
     return ThreatIntelService.trigger_feed_update(db)
 
 
@@ -84,7 +88,9 @@ def get_scheduler_status():
     summary="Trigger Immediate Threat Intel Scheduler Cycle",
     description="Forces an immediate execution of the background threat feed synchronization and indicator cleanup."
 )
-async def trigger_scheduler_cycle():
+async def trigger_scheduler_cycle(
+    _admin: AdminAuthContext = Depends(require_admin_access)
+):
     from app.services.threat_intel_scheduler import threat_intel_scheduler
     return await threat_intel_scheduler.run_sync_cycle()
 

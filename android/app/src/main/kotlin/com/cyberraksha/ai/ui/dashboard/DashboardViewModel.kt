@@ -3,6 +3,8 @@ package com.cyberraksha.ai.ui.dashboard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cyberraksha.ai.core.AppPreferences
+import com.cyberraksha.ai.core.ProtectionStatusHelper
+import com.cyberraksha.ai.core.RealProtectionStatus
 import com.cyberraksha.ai.data.local.NotificationDao
 import com.cyberraksha.ai.data.local.ThreatIncidentDao
 import com.cyberraksha.ai.data.local.ThreatIncidentEntity
@@ -25,7 +27,7 @@ data class DashboardUiState(
     val deviceName: String = "Cyber Raksha Client",
     val deviceId: String = "",
     val isConnected: Boolean = false,
-    val securityPosture: String = "PROTECTED",
+    val securityPosture: String = "UNKNOWN",
     val unreadCount: Int = 0,
     val criticalCount: Int = 0,
     val highCount: Int = 0,
@@ -48,7 +50,8 @@ data class DashboardUiState(
     val recentActivity: List<SecurityEventItem> = emptyList(),
     val localIncidents: List<ThreatIncidentEntity> = emptyList(),
     val isOffline: Boolean = false,
-    val diagnosticReport: com.cyberraksha.ai.data.repository.DiagnosticReport? = null
+    val diagnosticReport: com.cyberraksha.ai.data.repository.DiagnosticReport? = null,
+    val realProtectionStatus: RealProtectionStatus = RealProtectionStatus()
 )
 
 class DashboardViewModel(
@@ -206,6 +209,26 @@ class DashboardViewModel(
         }
     }
 
+    /**
+     * Updates dashboard posture and real service/permission indicators from actual OS state
+     * (never from cached DataStore preference toggles alone).
+     */
+    fun refreshRealProtectionStatus(context: android.content.Context) {
+        val real = ProtectionStatusHelper.inspect(context)
+        _uiState.update { state ->
+            val truthfulPosture = real.computePosture(
+                autonomousEnabled = state.autonomousProtectionEnabled,
+                smsPref = state.smsProtectionEnabled,
+                callPref = state.callProtectionEnabled,
+                webPref = state.webProtectionEnabled
+            )
+            state.copy(
+                realProtectionStatus = real,
+                securityPosture = truthfulPosture
+            )
+        }
+    }
+
     fun refresh() {
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshing = true) }
@@ -250,12 +273,10 @@ class DashboardViewModel(
             // 2. Sync notifications
             syncUseCase()
 
-            // 3. Status
+            // 3. Status (do NOT let backend posture override real on-device OS-state posture)
             var modules = ProtectionModulesStatus()
-            var posture = "PROTECTED"
             when (val statusRes = deviceRepo.getDeviceStatus()) {
                 is Result.Success -> {
-                    posture = statusRes.data.securityPosture
                     statusRes.data.protectionModules?.let { modules = it }
                 }
                 is Result.Error -> {}
@@ -280,12 +301,18 @@ class DashboardViewModel(
                 }
             } else "Never"
 
-            _uiState.update {
-                it.copy(
+            _uiState.update { state ->
+                val realPosture = state.realProtectionStatus.computePosture(
+                    autonomousEnabled = state.autonomousProtectionEnabled,
+                    smsPref = state.smsProtectionEnabled,
+                    callPref = state.callProtectionEnabled,
+                    webPref = state.webProtectionEnabled
+                )
+                state.copy(
                     isConnected = true,
                     isOffline = false,
                     isRefreshing = false,
-                    securityPosture = posture,
+                    securityPosture = realPosture,
                     protectionModules = modules,
                     recentActivity = activity,
                     lastSyncFormatted = lastSyncText

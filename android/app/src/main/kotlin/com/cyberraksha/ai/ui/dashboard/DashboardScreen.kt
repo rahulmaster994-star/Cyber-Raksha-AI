@@ -54,6 +54,7 @@ fun DashboardScreen(
     onNavigateToThreatHistory: () -> Unit = {},
     onNavigateToComplaints: () -> Unit = {},
     onNavigateToKeypadProtection: () -> Unit = {},
+    onNavigateToSafetyToolkit: () -> Unit = {},
     onNavigateToOnboarding: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -66,6 +67,25 @@ fun DashboardScreen(
     }
     val viewModel = remember { DashboardViewModel(prefs, db.notificationDao(), db.threatIncidentDao()) }
     val state by viewModel.uiState.collectAsState()
+    val lightTheme by prefs.lightThemeEnabled.collectAsState(initial = false)
+    val reducedMotion by prefs.reducedMotionEnabled.collectAsState(initial = false)
+    val elderlyMode by prefs.elderlyModeEnabled.collectAsState(initial = false)
+    val motionEnabled = com.cyberraksha.ai.ui.theme.CinematicStateMapper.is3DMotionEnabled(
+        reducedMotion = reducedMotion,
+        elderlyMode = elderlyMode,
+        isForeground = true
+    )
+    val tilt by com.cyberraksha.ai.ui.components.rememberDeviceTilt(enabled = motionEnabled)
+    val realActiveCount = listOf(
+        state.smsProtectionEnabled && state.realProtectionStatus.smsPermissionGranted,
+        state.callProtectionEnabled && state.realProtectionStatus.callScreeningRoleHeld,
+        state.webProtectionEnabled && state.realProtectionStatus.vpnServiceRunning,
+        state.realProtectionStatus.notificationListenerEnabled
+    ).count { it }
+
+    LaunchedEffect(Unit) {
+        viewModel.refreshRealProtectionStatus(context)
+    }
 
     val vpnLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -74,21 +94,23 @@ fun DashboardScreen(
             CyberRakshaDnsVpnService.start(context)
             viewModel.toggleWebProtection(true)
         }
+        viewModel.refreshRealProtectionStatus(context)
     }
 
     val smsPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         val smsGranted = permissions[Manifest.permission.RECEIVE_SMS] == true
-        if (smsGranted) {
-            viewModel.toggleSmsProtection(true)
-        }
+        viewModel.toggleSmsProtection(smsGranted)
+        viewModel.refreshRealProtectionStatus(context)
     }
 
     val callRoleLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) {
-        viewModel.toggleCallProtection(true)
+        val active = CallScreeningHelper.getScreeningStatus(context) == com.cyberraksha.ai.ui.call_protection.CallScreeningStatus.ACTIVE
+        viewModel.toggleCallProtection(active)
+        viewModel.refreshRealProtectionStatus(context)
     }
 
     fun enableProtection() {
@@ -190,6 +212,13 @@ fun DashboardScreen(
                             )
                         }
                     }
+                    IconButton(onClick = onNavigateToSafetyToolkit) {
+                        Icon(
+                            imageVector = Icons.Default.Security,
+                            contentDescription = "Safety Toolkit",
+                            tint = CyberCyan
+                        )
+                    }
                     IconButton(onClick = onNavigateToComplaints) {
                         Icon(
                             imageVector = Icons.Default.Gavel,
@@ -210,13 +239,29 @@ fun DashboardScreen(
         },
         containerColor = DarkBackground
     ) { padding ->
-        CyberBackgroundBox(modifier = Modifier.padding(padding)) {
+        com.cyberraksha.ai.ui.components.CinematicMeshBackground(
+            featureTheme = com.cyberraksha.ai.ui.theme.FeatureTheme.HOME,
+            lightTheme = lightTheme,
+            tilt = tilt,
+            modifier = Modifier.padding(padding)
+        ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            item {
+                com.cyberraksha.ai.ui.components.Hero3DShield(
+                    posture = state.securityPosture,
+                    activeShieldCount = realActiveCount,
+                    totalShieldCount = 4,
+                    tilt = tilt,
+                    motionEnabled = motionEnabled,
+                    elderlyMode = elderlyMode,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
             item { Spacer(modifier = Modifier.height(6.dp)) }
 
             // Futuristic Hero Welcome & Real Protection Score Card

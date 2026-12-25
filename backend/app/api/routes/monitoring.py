@@ -3,9 +3,10 @@ backend/app/api/routes/monitoring.py
 Stage 9: System Observability & Health Monitoring Endpoints.
 Provides detailed health checks, performance metrics, model monitoring, and feed health.
 """
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 from fastapi.responses import JSONResponse
 
+from app.api.routes.admin import require_admin_access, AdminAuthContext
 from app.core.observability import metrics_tracker, get_detailed_health_status
 from app.services.model_monitor import model_monitor
 from app.services.threat_intel_ops import threat_intel_ops
@@ -22,7 +23,7 @@ router = APIRouter(tags=["Monitoring & Observability"])
         "threat intelligence feeds, and the job worker pool."
     ),
 )
-def get_detailed_health():
+def get_detailed_health(_admin: AdminAuthContext = Depends(require_admin_access)):
     """Full subsystem health check with per-service status breakdown."""
     return get_detailed_health_status()
 
@@ -36,7 +37,7 @@ def get_detailed_health():
         "per-endpoint breakdowns, and resource usage."
     ),
 )
-def get_performance_metrics():
+def get_performance_metrics(_admin: AdminAuthContext = Depends(require_admin_access)):
     """Return real-time performance metrics collected since server startup."""
     return metrics_tracker.get_metrics_summary()
 
@@ -47,7 +48,7 @@ def get_performance_metrics():
     summary="AI Model Registry Overview",
     description="Lists all deployed AI models with their version, algorithm, evaluation metrics and deployment status.",
 )
-def get_models_overview():
+def get_models_overview(_admin: AdminAuthContext = Depends(require_admin_access)):
     """Return the full model registry with benchmark metrics."""
     return model_monitor.get_models_overview()
 
@@ -61,7 +62,7 @@ def get_models_overview():
         "input statistics for the specified model, with drift signals and governance rules."
     ),
 )
-def get_model_drift_report(model_id: str):
+def get_model_drift_report(model_id: str, _admin: AdminAuthContext = Depends(require_admin_access)):
     """
     Return drift monitoring report for a specific model.
 
@@ -97,7 +98,7 @@ def get_model_drift_report(model_id: str):
         "and known limitations of all configured threat intelligence sources."
     ),
 )
-def get_feed_health():
+def get_feed_health(_admin: AdminAuthContext = Depends(require_admin_access)):
     """Return comprehensive threat intelligence feed health report."""
     return threat_intel_ops.get_feed_health_report()
 

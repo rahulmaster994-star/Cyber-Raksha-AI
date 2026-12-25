@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db
+from app.models.user import User
+from app.api.routes.auth import get_current_user
 from app.core.job_manager import job_manager
 from app.core.feature_flags import feature_flags
 from ai_engine.inference.phishing_detector import detect_phishing
@@ -59,7 +61,8 @@ def _execute_job_sync(job_type: str, payload: Dict[str, Any]) -> Dict[str, Any]:
 )
 async def submit_analysis_job(
     request: JobSubmitRequest,
-    background_tasks: BackgroundTasks
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(get_current_user)
 ):
     if not feature_flags.is_enabled("enable_async_jobs"):
         raise HTTPException(
@@ -80,7 +83,7 @@ async def submit_analysis_job(
         "is_digital_arrest": request.is_digital_arrest
     }
 
-    job = job_manager.create_job(request.job_type, payload)
+    job = job_manager.create_job(request.job_type, payload, owner_user_id=current_user.id)
 
     # Dispatch to background task runner
     background_tasks.add_task(
@@ -103,17 +106,29 @@ async def submit_analysis_job(
     }
 
 
+def _is_admin_user(user: User) -> bool:
+    return getattr(user, "role", "user") in ("admin", "superadmin")
+
+
 @router.get(
     "/{job_id}",
     status_code=status.HTTP_200_OK,
     summary="Get Job Status and Result"
 )
-def get_job_status(job_id: str):
+def get_job_status(
+    job_id: str,
+    current_user: User = Depends(get_current_user)
+):
     job = job_manager.get_job(job_id)
     if not job:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Job with ID '{job_id}' not found."
+        )
+    if not _is_admin_user(current_user) and job.owner_user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to access this job."
         )
     return job.to_dict()
 
@@ -122,12 +137,20 @@ def get_job_status(job_id: str):
     "/{job_id}/stream",
     summary="Stream Real-Time Job Progress (Server-Sent Events)"
 )
-async def stream_job_progress(job_id: str):
+async def stream_job_progress(
+    job_id: str,
+    current_user: User = Depends(get_current_user)
+):
     job = job_manager.get_job(job_id)
     if not job:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Job with ID '{job_id}' not found."
+        )
+    if not _is_admin_user(current_user) and job.owner_user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to stream this job."
         )
 
     return StreamingResponse(
@@ -146,10 +169,15 @@ async def stream_job_progress(job_id: str):
     status_code=status.HTTP_200_OK,
     summary="List Recent Analysis Jobs"
 )
-def list_analysis_jobs(limit: int = Query(20, ge=1, le=100)):
+def list_analysis_jobs(
+    limit: int = Query(20, ge=1, le=100),
+    current_user: User = Depends(get_current_user)
+):
+    owner_filter = None if _is_admin_user(current_user) else current_user.id
+    jobs = job_manager.list_jobs(limit, owner_user_id=owner_filter)
     return {
-        "total_active_jobs": len(job_manager._jobs),
-        "jobs": job_manager.list_jobs(limit)
+        "total_active_jobs": len(jobs),
+        "jobs": jobs
     }
 
 
@@ -158,7 +186,21 @@ def list_analysis_jobs(limit: int = Query(20, ge=1, le=100)):
     status_code=status.HTTP_200_OK,
     summary="Cancel Analysis Job"
 )
-def cancel_analysis_job(job_id: str):
+def cancel_analysis_job(
+    job_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    job = job_manager.get_job(job_id)
+    if not job:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Job '{job_id}' not found."
+        )
+    if not _is_admin_user(current_user) and job.owner_user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to cancel this job."
+        )
     cancelled = job_manager.cancel_job(job_id)
     if not cancelled:
         raise HTTPException(

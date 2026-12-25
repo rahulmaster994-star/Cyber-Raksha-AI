@@ -1,12 +1,15 @@
 package com.cyberraksha.ai.vpn
 
+import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import androidx.core.app.NotificationCompat
 import androidx.room.Room
 import com.cyberraksha.ai.MainActivity
 import com.cyberraksha.ai.core.AppPreferences
@@ -32,6 +35,7 @@ class CyberRakshaDnsVpnService : VpnService() {
 
     companion object {
         private const val TAG = "CyberRakshaVpn"
+        private const val FOREGROUND_NOTIFICATION_ID = 88001
         const val ACTION_START = "com.cyberraksha.ai.vpn.START"
         const val ACTION_STOP  = "com.cyberraksha.ai.vpn.STOP"
 
@@ -69,6 +73,24 @@ class CyberRakshaDnsVpnService : VpnService() {
             )
         }
 
+        private val RISKY_TLDS = setOf("xyz", "top", "site", "online", "club", "tk", "vip", "live", "link", "ru", "cn")
+        private val BRAND_TERMS = listOf("sbi", "hdfc", "icici", "yono", "paytm", "phonepe", "kyc", "cbi", "customs", "indiapost", "axisbank", "kotak")
+        private val LEGIT_ROOTS = setOf("sbi.co.in", "onlinesbi.sbi", "hdfcbank.com", "icicibank.com", "paytm.com", "phonepe.com", "axisbank.com", "kotak.com", "indiapost.gov.in")
+
+        /**
+         * Detects suspicious domains heuristically (punycode or brand impersonation on risky TLDs).
+         * Normal mode warns only; optional strict mode blocks via DNS sinkhole.
+         */
+        fun isSuspiciousHeuristicDomain(rawDomain: String): Boolean {
+            val d = rawDomain.lowercase().trim().trimEnd('.')
+            if (d.isBlank() || LEGIT_ROOTS.any { d == it || d.endsWith(".$it") }) return false
+            if (d.startsWith("xn--") || d.contains(".xn--")) return true
+            val tld = d.substringAfterLast('.', "")
+            val hasRiskyTld = tld in RISKY_TLDS
+            val hasBrand = BRAND_TERMS.any { d.contains(it) }
+            return hasRiskyTld && hasBrand
+        }
+
         fun addBlockedDomains(domains: Collection<String>) {
             BLOCKED_DOMAINS.addAll(domains.map { it.lowercase().trim() })
         }
@@ -103,10 +125,53 @@ class CyberRakshaDnsVpnService : VpnService() {
                 stopSelf()
             }
             else -> {
+                promoteToForeground()
                 startVpn()
             }
         }
         return START_STICKY
+    }
+
+    private fun promoteToForeground() {
+        NotificationHelper.createChannels(this)
+        val notification = buildForegroundNotification()
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(
+                    FOREGROUND_NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                )
+            } else {
+                startForeground(FOREGROUND_NOTIFICATION_ID, notification)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to promote VPN service to foreground: ${e.message}", e)
+        }
+    }
+
+    private fun buildForegroundNotification(): Notification {
+        val openIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val stopIntent = PendingIntent.getService(
+            this,
+            1,
+            Intent(this, CyberRakshaDnsVpnService::class.java).apply { action = ACTION_STOP },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        return NotificationCompat.Builder(this, NotificationHelper.CHANNEL_GENERAL)
+            .setSmallIcon(android.R.drawable.ic_lock_lock)
+            .setContentTitle("Web & Domain Shield Active")
+            .setContentText("Filtering DNS queries against known phishing and malware domains.")
+            .setOngoing(true)
+            .setSilent(true)
+            .setContentIntent(openIntent)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop", stopIntent)
+            .build()
     }
 
     private fun startVpn() {
@@ -141,7 +206,13 @@ class CyberRakshaDnsVpnService : VpnService() {
             _isRunningFlow.value = true
             Log.i(TAG, "Cyber Raksha DNS Web Shield successfully established.")
 
-            // Sync active threat intelligence domains from backend
+            // Load persisted offline threat-intel domains immediately
+            val persisted = com.cyberraksha.ai.core.ThreatListStore.getDomains(applicationContext)
+            if (persisted.isNotEmpty()) {
+                addBlockedDomains(persisted)
+            }
+
+            // Sync active threat intelligence domains from backend and persist offline
             vpnScope.launch {
                 runCatching {
                     val prefs = AppPreferences(applicationContext)
@@ -159,6 +230,7 @@ class CyberRakshaDnsVpnService : VpnService() {
                             }
                         if (domains.isNotEmpty()) {
                             addBlockedDomains(domains)
+                            com.cyberraksha.ai.core.ThreatListStore.saveDomains(applicationContext, domains)
                         }
                     }
                 }
@@ -167,14 +239,6 @@ class CyberRakshaDnsVpnService : VpnService() {
             vpnJob = vpnScope.launch {
                 runDnsLoop(vpnInterface!!)
             }
-
-            NotificationHelper.showNotification(
-                context = this,
-                title = "Web & Domain Shield Active",
-                message = "Cyber Raksha is actively protecting your browser against malicious phishing domains.",
-                severity = "LOW",
-                notificationId = 88001
-            )
         } catch (e: Exception) {
             Log.e(TAG, "Error starting Cyber Raksha VPN", e)
             stopVpn()
@@ -215,6 +279,30 @@ class CyberRakshaDnsVpnService : VpnService() {
                                     }
                                 }
                                 continue
+                            } else if (isSuspiciousHeuristicDomain(domain)) {
+                                val strictMode = AppPreferences(applicationContext).dnsStrictBlockEnabled.firstOrNull() ?: false
+                                val now = System.currentTimeMillis()
+                                val prev = recentBlockedTimestamps[domain]
+                                if (prev == null || now - prev > DEDUP_COOLDOWN_MS) {
+                                    recentBlockedTimestamps[domain] = now
+                                    NotificationHelper.showExplainableAlert(
+                                        context = applicationContext,
+                                        title = if (strictMode) "Strict Mode: Suspicious Domain Blocked" else "Suspicious Domain Warning",
+                                        whyFlagged = "Domain '$domain' matches punycode or brand-impersonation heuristics on a risky TLD.",
+                                        doNotAction = "Do not enter banking passwords, OTPs, or UPI PINs on this website.",
+                                        severity = "HIGH",
+                                        notificationId = domain.hashCode()
+                                    )
+                                }
+                                if (strictMode) {
+                                    val sinkholeResponse = buildSinkholeResponse(packet)
+                                    if (sinkholeResponse != null) {
+                                        withContext(Dispatchers.IO) {
+                                            outputStream.write(sinkholeResponse)
+                                        }
+                                    }
+                                    continue
+                                }
                             }
                         }
 
@@ -469,6 +557,14 @@ class CyberRakshaDnsVpnService : VpnService() {
             vpnInterface?.close()
         } catch (_: Exception) {}
         vpnInterface = null
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            } else {
+                @Suppress("DEPRECATION")
+                stopForeground(true)
+            }
+        } catch (_: Exception) {}
         Log.i(TAG, "Cyber Raksha DNS Web Shield stopped.")
     }
 

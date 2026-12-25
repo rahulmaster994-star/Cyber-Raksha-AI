@@ -36,6 +36,17 @@ class AppPreferences(private val context: Context) {
         val KEY_NOTIF_LISTENER_ENABLED = booleanPreferencesKey("notif_listener_enabled")
         val KEY_WHATSAPP_PROTECTION = booleanPreferencesKey("whatsapp_protection_enabled")
         val KEY_TELEGRAM_PROTECTION = booleanPreferencesKey("telegram_protection_enabled")
+        val KEY_GMAIL_PROTECTION = booleanPreferencesKey("gmail_protection_enabled")
+        val KEY_OUTLOOK_PROTECTION = booleanPreferencesKey("outlook_protection_enabled")
+        val KEY_INSTAGRAM_PROTECTION = booleanPreferencesKey("instagram_protection_enabled")
+        val KEY_GUARDIAN_PHONE = stringPreferencesKey("guardian_phone")
+        val KEY_FAMILY_CODE_WORD = stringPreferencesKey("family_code_word")
+        val KEY_DNS_STRICT_BLOCK = booleanPreferencesKey("dns_strict_block_enabled")
+        val KEY_LIGHT_THEME = booleanPreferencesKey("light_theme_enabled")
+        val KEY_REDUCED_MOTION = booleanPreferencesKey("reduced_motion_enabled")
+        val KEY_ELDERLY_MODE = booleanPreferencesKey("elderly_mode_enabled")
+        val KEY_INTERACTION_SOUNDS = booleanPreferencesKey("interaction_sounds_enabled")
+        val KEY_APP_LANGUAGE = stringPreferencesKey("app_language_code")
         val KEY_CALL_BLOCKING_ENABLED = booleanPreferencesKey("call_blocking_enabled")
         const val DEFAULT_BACKEND_URL = "https://cyberraksha-backend.onrender.com"
     }
@@ -58,6 +69,17 @@ class AppPreferences(private val context: Context) {
     val notifListenerEnabled: Flow<Boolean> = context.dataStore.data.map { it[KEY_NOTIF_LISTENER_ENABLED] ?: true }
     val whatsappProtectionEnabled: Flow<Boolean> = context.dataStore.data.map { it[KEY_WHATSAPP_PROTECTION] ?: true }
     val telegramProtectionEnabled: Flow<Boolean> = context.dataStore.data.map { it[KEY_TELEGRAM_PROTECTION] ?: true }
+    val gmailProtectionEnabled: Flow<Boolean> = context.dataStore.data.map { it[KEY_GMAIL_PROTECTION] ?: false }
+    val outlookProtectionEnabled: Flow<Boolean> = context.dataStore.data.map { it[KEY_OUTLOOK_PROTECTION] ?: false }
+    val instagramProtectionEnabled: Flow<Boolean> = context.dataStore.data.map { it[KEY_INSTAGRAM_PROTECTION] ?: false }
+    val guardianPhone: Flow<String?> = context.dataStore.data.map { it[KEY_GUARDIAN_PHONE] }
+    val familyCodeWord: Flow<String?> = context.dataStore.data.map { it[KEY_FAMILY_CODE_WORD] }
+    val dnsStrictBlockEnabled: Flow<Boolean> = context.dataStore.data.map { it[KEY_DNS_STRICT_BLOCK] ?: false }
+    val lightThemeEnabled: Flow<Boolean> = context.dataStore.data.map { it[KEY_LIGHT_THEME] ?: false }
+    val reducedMotionEnabled: Flow<Boolean> = context.dataStore.data.map { it[KEY_REDUCED_MOTION] ?: false }
+    val elderlyModeEnabled: Flow<Boolean> = context.dataStore.data.map { it[KEY_ELDERLY_MODE] ?: false }
+    val interactionSoundsEnabled: Flow<Boolean> = context.dataStore.data.map { it[KEY_INTERACTION_SOUNDS] ?: false }
+    val appLanguageCode: Flow<String> = context.dataStore.data.map { it[KEY_APP_LANGUAGE] ?: "en" }
     val callBlockingEnabled: Flow<Boolean> = context.dataStore.data.map { it[KEY_CALL_BLOCKING_ENABLED] ?: true }
     val onboardingComplete: Flow<Boolean> = context.dataStore.data.map { it[KEY_ONBOARDING_COMPLETE] ?: false }
     val backendUrl: Flow<String> = context.dataStore.data.map { 
@@ -93,6 +115,17 @@ class AppPreferences(private val context: Context) {
     suspend fun setNotifListenerEnabled(enabled: Boolean) = context.dataStore.edit { it[KEY_NOTIF_LISTENER_ENABLED] = enabled }
     suspend fun setWhatsappProtectionEnabled(enabled: Boolean) = context.dataStore.edit { it[KEY_WHATSAPP_PROTECTION] = enabled }
     suspend fun setTelegramProtectionEnabled(enabled: Boolean) = context.dataStore.edit { it[KEY_TELEGRAM_PROTECTION] = enabled }
+    suspend fun setGmailProtectionEnabled(enabled: Boolean) = context.dataStore.edit { it[KEY_GMAIL_PROTECTION] = enabled }
+    suspend fun setOutlookProtectionEnabled(enabled: Boolean) = context.dataStore.edit { it[KEY_OUTLOOK_PROTECTION] = enabled }
+    suspend fun setInstagramProtectionEnabled(enabled: Boolean) = context.dataStore.edit { it[KEY_INSTAGRAM_PROTECTION] = enabled }
+    suspend fun saveGuardianPhone(phone: String) = context.dataStore.edit { it[KEY_GUARDIAN_PHONE] = phone.trim() }
+    suspend fun saveFamilyCodeWord(word: String) = context.dataStore.edit { it[KEY_FAMILY_CODE_WORD] = word.trim() }
+    suspend fun setDnsStrictBlockEnabled(enabled: Boolean) = context.dataStore.edit { it[KEY_DNS_STRICT_BLOCK] = enabled }
+    suspend fun setLightThemeEnabled(enabled: Boolean) = context.dataStore.edit { it[KEY_LIGHT_THEME] = enabled }
+    suspend fun setReducedMotionEnabled(enabled: Boolean) = context.dataStore.edit { it[KEY_REDUCED_MOTION] = enabled }
+    suspend fun setElderlyModeEnabled(enabled: Boolean) = context.dataStore.edit { it[KEY_ELDERLY_MODE] = enabled }
+    suspend fun setInteractionSoundsEnabled(enabled: Boolean) = context.dataStore.edit { it[KEY_INTERACTION_SOUNDS] = enabled }
+    suspend fun saveAppLanguageCode(code: String) = context.dataStore.edit { it[KEY_APP_LANGUAGE] = code.trim() }
     suspend fun setCallBlockingEnabled(enabled: Boolean) = context.dataStore.edit { it[KEY_CALL_BLOCKING_ENABLED] = enabled }
     suspend fun setConsentGiven(given: Boolean) = context.dataStore.edit { it[KEY_CONSENT_GIVEN] = given }
     suspend fun saveUserToken(token: String) = context.dataStore.edit {

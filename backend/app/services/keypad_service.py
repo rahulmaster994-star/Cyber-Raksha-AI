@@ -395,7 +395,7 @@ class KeypadService:
             category = "OTP_FRAUD"
 
         # Check for Electricity Bill Disconnection
-        if any(re.search(pat, lower_msg) for pat in SmsAnalysisService.PATTERNS.get("UTILITY_FRAUD", [])) or (
+        if any(re.search(pat, lower_msg) for pat in SmsAnalysisService.UTILITY_PATTERNS) or (
             "electricity" in lower_msg and ("disconnect" in lower_msg or "bill" in lower_msg or "power" in lower_msg)
         ):
             signatures.append("ELECTRICITY_BILL_DISCONNECTION_SCAM")
@@ -403,7 +403,7 @@ class KeypadService:
             category = "ELECTRICITY_BILL"
 
         # Check for Bank KYC Suspension
-        if any(re.search(pat, lower_msg) for pat in SmsAnalysisService.PATTERNS.get("BANK_IMPERSONATION", [])) or (
+        if any(re.search(pat, lower_msg) for pat in SmsAnalysisService.PATTERNS.get("BANKING_FRAUD", [])) or (
             "kyc" in lower_msg and ("block" in lower_msg or "expire" in lower_msg or "suspend" in lower_msg)
         ):
             signatures.append("BANK_KYC_ACCOUNT_SUSPENSION_SCAM")
@@ -411,7 +411,7 @@ class KeypadService:
             category = "BANK_KYC"
 
         # Check for Lottery or Prize Scams
-        if any(re.search(pat, lower_msg) for pat in SmsAnalysisService.PATTERNS.get("LOTTERY_FRAUD", [])) or (
+        if any(re.search(pat, lower_msg) for pat in SmsAnalysisService.PATTERNS.get("LOTTERY_SCAM", [])) or (
             "lottery" in lower_msg or "winner" in lower_msg or "25 lakh" in lower_msg or "kbc" in lower_msg
         ):
             signatures.append("LOTTERY_OR_PRIZE_SCAM")
@@ -419,9 +419,20 @@ class KeypadService:
             category = "LOTTERY_PRIZE"
 
         # Check for Fake Urgency
-        if any(re.search(pat, lower_msg) for pat in SmsAnalysisService.PATTERNS.get("URGENCY", [])):
+        if any(re.search(pat, lower_msg) for pat in SmsAnalysisService.URGENCY_KEYWORDS):
             signatures.append("ARTIFICIAL_URGENCY_DEADLINE")
             risk_score += 15.0
+
+        # Genuine bank / OTP / KYC false-positive suppression with DLT sender allowlist
+        if SmsAnalysisService.is_genuine_transactional_message(message, sender):
+            if SmsAnalysisService.is_trusted_dlt_sender(sender):
+                risk_score = 0.0
+                signatures = ["VERIFIED_DLT_TRANSACTIONAL_ALERT"]
+                category = "GENERAL"
+            else:
+                risk_score = max(0.0, risk_score - 35.0)
+                if risk_score < 20.0:
+                    category = "GENERAL"
 
         # Check for embedded URLs and malicious shorteners
         urls = SmsAnalysisService.URL_REGEX.findall(message)

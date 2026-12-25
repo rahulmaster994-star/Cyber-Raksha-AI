@@ -26,7 +26,8 @@ class AudioService:
     @staticmethod
     async def analyze_audio_upload(
         file: UploadFile,
-        db: Session
+        db: Session,
+        user_id: Optional[int] = None
     ) -> AudioAnalysisResponse:
         """
         Processes an uploaded audio file, executes Stage 4 detection pipeline,
@@ -72,6 +73,7 @@ class AudioService:
         target_id = f"{filename} ({meta.get('duration_seconds', 0)}s, {meta.get('format', 'WAV')})"
 
         analysis_record = AnalysisHistory(
+            user_id=user_id,
             module_code="VOICE_DETECT",
             target_identifier=target_id,
             status="COMPLETED",
@@ -141,15 +143,12 @@ class AudioService:
         )
 
     @staticmethod
-    def get_history(db: Session, limit: int = 20) -> AnalysisHistoryResponse:
-        """Retrieve recent audio analysis logs."""
-        records = (
-            db.query(AnalysisHistory)
-            .filter(AnalysisHistory.module_code == "VOICE_DETECT")
-            .order_by(desc(AnalysisHistory.created_at))
-            .limit(limit)
-            .all()
-        )
+    def get_history(db: Session, limit: int = 20, user_id: Optional[int] = None) -> AnalysisHistoryResponse:
+        """Retrieve recent audio analysis logs, scoped to user_id when provided."""
+        q = db.query(AnalysisHistory).filter(AnalysisHistory.module_code == "VOICE_DETECT")
+        if user_id is not None:
+            q = q.filter(AnalysisHistory.user_id == user_id)
+        records = q.order_by(desc(AnalysisHistory.created_at)).limit(limit).all()
         items = [AnalysisHistoryItem.model_validate(r) for r in records]
         return AnalysisHistoryResponse(
             total_records=len(items),
@@ -157,16 +156,15 @@ class AudioService:
         )
 
     @staticmethod
-    def get_analysis_by_id(db: Session, analysis_id: int) -> Optional[AnalysisHistoryItem]:
-        """Fetch a specific audio analysis record."""
-        record = (
-            db.query(AnalysisHistory)
-            .filter(
-                AnalysisHistory.id == analysis_id,
-                AnalysisHistory.module_code == "VOICE_DETECT"
-            )
-            .first()
+    def get_analysis_by_id(db: Session, analysis_id: int, user_id: Optional[int] = None) -> Optional[AnalysisHistoryItem]:
+        """Fetch a specific audio analysis record, optionally enforcing owner user_id."""
+        q = db.query(AnalysisHistory).filter(
+            AnalysisHistory.id == analysis_id,
+            AnalysisHistory.module_code == "VOICE_DETECT"
         )
+        if user_id is not None:
+            q = q.filter(AnalysisHistory.user_id == user_id)
+        record = q.first()
         if not record:
             return None
         return AnalysisHistoryItem.model_validate(record)

@@ -21,6 +21,13 @@ import com.cyberraksha.ai.core.AppPreferences
 import com.cyberraksha.ai.data.remote.NetworkModule
 import com.cyberraksha.ai.notifications.NotificationHelper
 import com.cyberraksha.ai.sync.SyncScheduler
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalLayoutDirection
+import com.cyberraksha.ai.core.AppLanguage
+import com.cyberraksha.ai.core.AppStrings
+import com.cyberraksha.ai.core.LocalAppStrings
 import com.cyberraksha.ai.ui.CyberRakshaNavHost
 import com.cyberraksha.ai.ui.theme.CyberRakshaTheme
 import kotlinx.coroutines.flow.firstOrNull
@@ -72,8 +79,18 @@ class MainActivity : ComponentActivity() {
         handleIncomingShareIntent(intent)
 
         setContent {
-            CyberRakshaTheme {
-                CyberRakshaNavHost(prefs = prefs)
+            val lightTheme by prefs.lightThemeEnabled.collectAsState(initial = false)
+            val elderlyMode by prefs.elderlyModeEnabled.collectAsState(initial = false)
+            val langCode by prefs.appLanguageCode.collectAsState(initial = "en")
+            val appLang = AppLanguage.fromCode(langCode)
+            val appStrings = AppStrings.forLanguage(appLang)
+            CompositionLocalProvider(
+                LocalLayoutDirection provides appLang.layoutDirection,
+                LocalAppStrings provides appStrings
+            ) {
+                CyberRakshaTheme(darkTheme = !lightTheme, elderlyMode = elderlyMode) {
+                    CyberRakshaNavHost(prefs = prefs)
+                }
             }
         }
     }

@@ -593,28 +593,9 @@ async function showSecurityNotification(threatData) {
     });
   } catch (err) {}
 
-  // Forward to backend notifications API
-  try {
-    await fetch(`${apiBase}/api/v1/notifications`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        title: `Malicious Website Intercepted: ${domain}`,
-        message: `Navigation to ${sanitizedUrl} was blocked. Threat: ${threatData.threatType || 'PHISHING'}`,
-        severity: (threatData.severity || 'HIGH').toUpperCase(),
-        category: 'MALICIOUS_WEBSITE',
-        target_domain: domain,
-        recommended_action: 'Navigation was blocked. Avoid sharing credentials on this domain.',
-        source_component: 'BROWSER_EXTENSION',
-        metadata_json: {
-          url: sanitizedUrl,
-          rule_id: threatData.ruleId,
-          device_id: deviceId,
-          source: threatData.source || 'BROWSER_SHIELD'
-        }
-      })
-    });
-  } catch (err) {}
+  // Note: security event above (/api/v1/security/events) is the authenticated device-scoped
+  // reporting path. POST /api/v1/notifications requires admin auth and is intentionally not called
+  // from untrusted extension contexts.
 }
 
 // Notification Click Handler: Opens Dashboard

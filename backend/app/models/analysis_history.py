@@ -2,7 +2,7 @@
 Cyber Raksha AI - Analysis History Database Model
 """
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, String, Text, Float, DateTime
+from sqlalchemy import Column, Integer, String, Text, Float, DateTime, ForeignKey
 from app.database.base import Base
 
 
@@ -10,6 +10,7 @@ class AnalysisHistory(Base):
     __tablename__ = "analysis_history"
 
     id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     module_code = Column(String(50), index=True, nullable=False)  # PHISHING, URL, VOICE, COMM, INTEL, RISK
     target_identifier = Column(String(255), nullable=False)  # Hash, URL, Phone, Domain, or Text snippet
     status = Column(String(50), default="PENDING", nullable=False)  # PENDING, ANALYZING, COMPLETED, FAILED

@@ -14,6 +14,9 @@ from sqlalchemy.orm import Session
 
 from app.database.session import get_db
 from app.models.feedback import AnalysisFeedback
+from app.models.user import User
+from app.api.routes.auth import get_current_user
+from app.api.routes.admin import require_admin_access, AdminAuthContext
 from app.core.feature_flags import feature_flags
 
 router = APIRouter(tags=["User Feedback & Review"])
@@ -90,6 +93,7 @@ class ReviewUpdateRequest(BaseModel):
 )
 def submit_feedback(
     payload: FeedbackSubmitRequest,
+    _user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     if not feature_flags.is_enabled("enable_user_feedback"):
@@ -146,6 +150,7 @@ def submit_feedback(
 )
 def get_feedback_history(
     limit: int = 20,
+    _admin: AdminAuthContext = Depends(require_admin_access),
     db: Session = Depends(get_db),
 ):
     limit = max(1, min(limit, 50))

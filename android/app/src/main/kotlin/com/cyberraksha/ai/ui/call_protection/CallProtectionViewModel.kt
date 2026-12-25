@@ -20,7 +20,9 @@ data class CallProtectionUiState(
     val isLoading: Boolean = false,
     val checkResult: NumberCheckResponse? = null,
     val reportSuccessMessage: String? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val blockedNumbers: Set<String> = emptySet(),
+    val notSpamNumbers: Set<String> = emptySet()
 )
 
 class CallProtectionViewModel(
@@ -33,7 +35,48 @@ class CallProtectionViewModel(
 
     fun updateStatus(context: Context) {
         val status = CallScreeningHelper.getScreeningStatus(context)
-        _uiState.update { it.copy(screeningStatus = status) }
+        _uiState.update {
+            it.copy(
+                screeningStatus = status,
+                blockedNumbers = CallBlocklistStore.getBlockedNumbers(context),
+                notSpamNumbers = CallBlocklistStore.getNotSpamNumbers(context)
+            )
+        }
+    }
+
+    fun blockNumber(context: Context, number: String) {
+        if (number.isBlank()) return
+        CallBlocklistStore.blockNumber(context, number)
+        _uiState.update {
+            it.copy(
+                blockedNumbers = CallBlocklistStore.getBlockedNumbers(context),
+                notSpamNumbers = CallBlocklistStore.getNotSpamNumbers(context),
+                reportSuccessMessage = "Number added to local blocklist."
+            )
+        }
+    }
+
+    fun unblockNumber(context: Context, number: String) {
+        if (number.isBlank()) return
+        CallBlocklistStore.unblockNumber(context, number)
+        _uiState.update {
+            it.copy(
+                blockedNumbers = CallBlocklistStore.getBlockedNumbers(context),
+                reportSuccessMessage = "Number removed from local blocklist."
+            )
+        }
+    }
+
+    fun markNotSpam(context: Context, number: String) {
+        if (number.isBlank()) return
+        CallBlocklistStore.markNotSpam(context, number)
+        _uiState.update {
+            it.copy(
+                blockedNumbers = CallBlocklistStore.getBlockedNumbers(context),
+                notSpamNumbers = CallBlocklistStore.getNotSpamNumbers(context),
+                reportSuccessMessage = "Number marked as Not Spam (allowlisted locally)."
+            )
+        }
     }
 
     fun onInputNumberChanged(number: String) {

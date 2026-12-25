@@ -78,9 +78,58 @@ object UnifiedRiskEngine {
             Regex("""\byoutube\s+(?:like|subscribe|video)\s+and\s+earn\b""", RegexOption.IGNORE_CASE)
         ),
         "INVESTMENT_FRAUD" to listOf(
-            Regex("""\bguaranteed\s+(?:returns|profit|income)\b""", RegexOption.IGNORE_CASE),
-            Regex("""\bdouble\s+your\s+money\b""", RegexOption.IGNORE_CASE),
-            Regex("""\bcrypto\s+(?:trading|investment)\s+returns\b""", RegexOption.IGNORE_CASE)
+            Regex("""\bguaranteed\s+(?:\d+%\s*)?(?:returns|profit|roi|income)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\bdouble\s+(?:your\s+)?(?:money|paisa|investment)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:crypto|usdt|bitcoin|forex)\s+(?:vip|signal|group|trading\s+profit|doubler|pump|investment)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:paisa\s+double|nivesh\s+karo|daily\s+profit\s+group|guaranteed\s+munafa)\b""", RegexOption.IGNORE_CASE)
+        ),
+        "LOAN_APP_SCAM" to listOf(
+            Regex("""\binstant\s+(?:personal\s+)?loan\s+(?:approved|without\s+cibil|zero\s+cibil|no\s+documents)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:loan|advance)\s+(?:processing|approval|disbursement)\s+fee\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:contact\s+list|morphed\s+photo|send\s+to\s+relatives|loan\s+repayment\s+threat)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:turant\s+loan|bina\s+cibil|kam\s+byaj\s+loan)\b""", RegexOption.IGNORE_CASE)
+        ),
+        "UTILITY_DISCONNECTION_SCAM" to listOf(
+            Regex("""\belectricity\s+(?:bill|power|connection)\s+(?:unpaid|overdue|disconnected|will\s+be\s+cut)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\bpower\s+(?:will\s+be\s+)?disconnected\s+(?:tonight|today|in\s+\d+)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:gas|water|broadband)\s+(?:bill|connection)\s+(?:unpaid|disconnected|suspended)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:bijli\s+(?:bill|connection|kat|kaat)|light\s+kat\s+jayegi)\b""", RegexOption.IGNORE_CASE)
+        ),
+        "SEXTORTION_SCAM" to listOf(
+            Regex("""\b(?:video\s+call|intimate\s+video|private\s+video)\s+(?:recorded|viral|upload|leak)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:upload|post|share)\s+(?:your\s+)?video\s+(?:on\s+)?(?:youtube|facebook|instagram|contacts)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:sextortion|pay\s+to\s+delete|nude\s+video|compromised\s+video)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:ashleel\s+video|video\s+viral\s+kar\s+dunga|badnaam)\b""", RegexOption.IGNORE_CASE)
+        ),
+        "REFUND_ECOMMERCE_SCAM" to listOf(
+            Regex("""\b(?:amazon|flipkart|meesho|myntra|swiggy|zomato)\s+(?:refund|order\s+cancelled|cashback|customer\s+care)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:scan\s+qr|enter\s+pin|click\s+link)\s+(?:to\s+)?(?:get|receive|claim)\s+refund\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:wapas\s+paise|refund\s+lijiye|order\s+cancel\s+refund)\b""", RegexOption.IGNORE_CASE)
+        ),
+        "RENTAL_TICKET_SCAM" to listOf(
+            Regex("""\b(?:army|military|cisf|defence)\s+(?:officer|posting|transfer)\s+(?:flat|house|rent|bike|car)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:token\s+amount|gate\s+pass|visit\s+pass|advance\s+booking)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:tatkal|ipl|concert|match)\s+tickets?\s+(?:available|urgent|advance)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:kiraya\s+token|olx\s+qr|fauji\s+officer)\b""", RegexOption.IGNORE_CASE)
+        ),
+        "TECH_SUPPORT_REMOTE_ACCESS" to listOf(
+            Regex("""\b(?:anydesk|teamviewer|quicksupport|rustdesk|ammyy|screen\s*share)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:install|download)\s+(?:remote|support|apk)\s*(?:app|tool)?\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:virus|malware|hacked)\s+detected.*(?:call|support|helpline)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:remote\s+access\s+app|screen\s+share\s+karo|apk\s+install\s+karo)\b""", RegexOption.IGNORE_CASE)
+        ),
+        "CHARITY_SCAM" to listOf(
+            Regex("""\b(?:urgent|emergency)\s+(?:\w+\s+){0,2}(?:medical|cancer|hospital|surgery|flood|disaster)(?:\s+\w+){0,2}\s+(?:donation|help|fund|upi)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:donate\s+via\s+upi|send\s+help\s+(?:on|via)\s+(?:gpay|upi|phonepe|paytm)|orphanage\s+donation|temple\s+fund)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:madad\s+kare|chanda|ilaj\s+ke\s+liye\s+paise|daan\s+kare)\b""", RegexOption.IGNORE_CASE)
+        ),
+        "REGIONAL_SCAM_KEYWORDS" to listOf(
+            // Kannada
+            Regex("""(?:khate\s+block|otp\s+kodi|vidyut\s+bill|lottery\s+geddiddira|ಖಾತೆ\s+ಬ್ಲಾಕ್|ಒಟಿಪಿ|ವಿದ್ಯುತ್\s+ಸಂಪರ್ಕ|ಲಾಟರಿ)""", RegexOption.IGNORE_CASE),
+            // Tamil
+            Regex("""(?:kanakku\s+block|otp\s+anuppunga|minsaara\s+kattanam|lottery\s+vendru|கணக்கு\s+முடக்கப்படும்|ஓடிபி|மின்சார\s+இணைப்பு|லாட்டரி)""", RegexOption.IGNORE_CASE),
+            // Telugu
+            Regex("""(?:khata\s+block|otp\s+pampandi|current\s+bill\s+cut|lottery\s+gelicharu|ఖాతా\s+బ్లాక్|ఓటీపీ|విద్యుత్\s+కనెక్షన్|లాటరీ)""", RegexOption.IGNORE_CASE)
         )
     )
 
@@ -92,6 +141,35 @@ object UnifiedRiskEngine {
     private val SUSPICIOUS_DOMAINS = listOf(
         "xyz", "top", "site", "online", "club", "live", "link", "vip", "ru", "cn", "cc", "tk"
     )
+
+    // Verified Indian TRAI DLT header entity suffixes (e.g., AD-SBIINB, VK-HDFCBK, VM-ICICIB)
+    private val DLT_HEADER_REGEX = Regex("""^[A-Z]{2}-([A-Z0-9]{4,8})(?:-[STPG])?$""")
+    private val TRUSTED_DLT_SENDERS = setOf(
+        "SBIINB", "SBIPSG", "CBSSBI", "SBIUPI", "SBICRD",
+        "HDFCBK", "HDFCCC", "ICICIB", "ICICIT", "AXISBK", "AXISMR",
+        "KOTAKB", "PNBSMS", "BOBTXN", "CANBNK", "UNIONB", "IDFCFB",
+        "INDUSB", "YESBNK", "CENTBK", "IOBCHN", "PAYTMB", "PHONEP",
+        "GOOGLE", "NPCIUP", "UIDAI", "EPFOHO", "INCOMT"
+    )
+
+    // Genuine transactional bank/OTP/KYC notices that should not trigger false positives
+    // unless they contain a suspicious URL, personal mobile sender, or credential-harvesting ask.
+    private val GENUINE_TRANSACTIONAL_REGEX = listOf(
+        Regex("""\b(?:is\s+your|use)\s+(?:one\s+time\s+password|otp)\b""", RegexOption.IGNORE_CASE),
+        Regex("""\botp\s+(?:is\s+)?\d{4,8}\b""", RegexOption.IGNORE_CASE),
+        Regex("""\b\d{4,8}\s+is\s+(?:your\s+)?(?:otp|verification\s+code)\b""", RegexOption.IGNORE_CASE),
+        Regex("""\b(?:debited|credited)\s+(?:with|by|for)\s+(?:inr|rs\.?)\s*[\d,]+""", RegexOption.IGNORE_CASE),
+        Regex("""\bavail(?:able)?\s+bal(?:ance)?\s*(?:is|:)\s*(?:inr|rs\.?)\s*[\d,]+""", RegexOption.IGNORE_CASE),
+        Regex("""\b(?:do\s+not|never|don't|dont)\s+share\s+(?:this\s+|your\s+)?(?:otp|pin|cvv|password)\b""", RegexOption.IGNORE_CASE),
+        Regex("""\bkyc\s+(?:successfully\s+)?(?:completed|updated|verified|approved)\b""", RegexOption.IGNORE_CASE)
+    )
+
+    fun isTrustedDltSender(sender: String?): Boolean {
+        if (sender.isNullOrBlank()) return false
+        val upper = sender.trim().uppercase()
+        val match = DLT_HEADER_REGEX.find(upper) ?: return false
+        return TRUSTED_DLT_SENDERS.contains(match.groupValues[1])
+    }
 
     fun extractUrls(text: String): List<String> {
         val urls = mutableListOf<String>()
@@ -106,11 +184,40 @@ object UnifiedRiskEngine {
     }
 
     /**
+     * Normalizes common scammer obfuscations (zero-width chars, defanged URLs, spaced letters, leetspeak).
+     */
+    fun normalizeObfuscatedText(text: String): String {
+        var s = text.replace(Regex("[\u200b\u200c\u200d\ufeff]"), "")
+        s = s.replace(Regex("""\bhxxps://""", RegexOption.IGNORE_CASE), "https://")
+        s = s.replace(Regex("""\bhxxp://""", RegexOption.IGNORE_CASE), "http://")
+        s = s.replace("[.]", ".").replace("(.)", ".")
+        listOf(
+            """\bo\s+t\s+p\b""" to "otp",
+            """\bk\s+y\s+c\b""" to "kyc",
+            """\bu\s+p\s+i\b""" to "upi",
+            """\bp\s+i\s+n\b""" to "pin",
+            """\bc\s+b\s+i\b""" to "cbi",
+            """\bc\s+v\s+v\b""" to "cvv",
+            """\bp\s+a\s+n\b""" to "pan"
+        ).forEach { (pattern, replacement) ->
+            s = s.replace(Regex(pattern, RegexOption.IGNORE_CASE), replacement)
+        }
+        s = s.replace(Regex("""\b0tp\b""", RegexOption.IGNORE_CASE), "otp")
+            .replace(Regex("""\bup1\b""", RegexOption.IGNORE_CASE), "upi")
+            .replace(Regex("""\bp1n\b""", RegexOption.IGNORE_CASE), "pin")
+            .replace(Regex("""\bfr33\b""", RegexOption.IGNORE_CASE), "free")
+            .replace(Regex("""\bcl@im\b""", RegexOption.IGNORE_CASE), "claim")
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+        return s
+    }
+
+    /**
      * Autonomous local AI evaluation of any text content (SMS, Shared Message, Link description).
      * Returns an immediate, non-blocking risk assessment.
      */
     fun evaluate(text: String, sender: String? = null): RiskAssessment {
-        val trimmed = text.trim()
+        val trimmed = normalizeObfuscatedText(text)
         val extractedUrls = extractUrls(trimmed)
         val reasons = mutableListOf<String>()
 
@@ -131,21 +238,39 @@ object UnifiedRiskEngine {
             for (regex in regexList) {
                 if (regex.containsMatchIn(textToEvaluate)) {
                     val score = when (category) {
-                        "GOV_IMPERSONATION" -> 98.0f
-                        "OTP_THEFT"          -> 95.0f
-                        "UPI_FRAUD"          -> 92.0f
-                        "BANKING_FRAUD"      -> 94.0f
-                        "LOTTERY_SCAM"        -> 85.0f
-                        "DELIVERY_SCAM"       -> 88.0f
-                        "LOAN_SCAM"           -> 80.0f
-                        "INVESTMENT_FRAUD"    -> 82.0f
-                        "JOB_SCAM"            -> 78.0f
-                        else                  -> 70.0f
+                        "GOV_IMPERSONATION"          -> 98.0f
+                        "OTP_THEFT"                  -> 95.0f
+                        "UPI_FRAUD"                  -> 92.0f
+                        "BANKING_FRAUD"              -> 94.0f
+                        "LOTTERY_SCAM"               -> 85.0f
+                        "DELIVERY_SCAM"              -> 88.0f
+                        "LOAN_SCAM", "LOAN_APP_SCAM" -> 62.0f
+                        "INVESTMENT_FRAUD"           -> 65.0f
+                        "JOB_SCAM"                   -> 62.0f
+                        "UTILITY_DISCONNECTION_SCAM" -> 62.0f
+                        "SEXTORTION_SCAM"            -> 92.0f
+                        "REFUND_ECOMMERCE_SCAM"      -> 52.0f
+                        "RENTAL_TICKET_SCAM"         -> 52.0f
+                        "TECH_SUPPORT_REMOTE_ACCESS" -> 58.0f
+                        "CHARITY_SCAM"               -> 48.0f
+                        "REGIONAL_SCAM_KEYWORDS"     -> 80.0f
+                        else                         -> 50.0f
                     }
-                    if (score > maxScore) {
-                        maxScore = score
+                    // Corroboration boost: push Phase B categories to HIGH/CRITICAL when paired
+                    // with a second signal (link, urgency, payment/credential ask, or remote share).
+                    val hasSecondSignal = extractedUrls.isNotEmpty() || Regex(
+                        """\b(?:urgent|immediately|tonight|today|aaj\s+raat|turant|unpaid|overdue|kat\s+jayega|otp|pin|cvv|scan\s+qr|upi|pay|advance|fee|token|share\s+screen|screen\s+share|apk\s+install|double\s+your\s+money|guaranteed\s+\d+%|vip\s+group)\b""",
+                        RegexOption.IGNORE_CASE
+                    ).containsMatchIn(trimmed)
+                    val adjustedScore = if (hasSecondSignal && score in 48.0f..68.0f) {
+                        (score + 22.0f).coerceAtMost(94.0f)
+                    } else {
+                        score
+                    }
+                    if (adjustedScore > maxScore) {
+                        maxScore = adjustedScore
                         detectedCategory = category
-                        reasons.add("Detected high-risk signature matching $category: '${regex.find(trimmed)?.value ?: regex.pattern}'")
+                        reasons.add("Detected risk signature matching $category: '${regex.find(trimmed)?.value ?: regex.pattern}'")
                     }
                     break
                 }
@@ -195,11 +320,38 @@ object UnifiedRiskEngine {
         }
 
         // 5. Sender evaluation (suspicious 10-digit mobile numbers sending banking alerts)
-        if (sender != null) {
+        val trustedDlt = isTrustedDltSender(sender)
+        if (sender != null && !trustedDlt) {
             val cleanSender = sender.replace(Regex("""[^0-9]"""), "")
             if (cleanSender.length == 10 && (detectedCategory == "BANKING_FRAUD" || detectedCategory == "OTP_THEFT")) {
                 maxScore = (maxScore + 5.0f).coerceAtMost(100.0f)
                 reasons.add("Institutional alert originated from personal 10-digit number ($sender) instead of authorized bank sender ID.")
+            }
+        }
+
+        // 5b. Genuine bank / OTP / KYC false-positive suppression
+        val hasSuspiciousLink = extractedUrls.any { url ->
+            val lower = url.lowercase()
+            SUSPICIOUS_DOMAINS.any { lower.contains(".$it") }
+        }
+        val isGenuineTransactional = GENUINE_TRANSACTIONAL_REGEX.any { it.containsMatchIn(trimmed) }
+        val hasCoercionAsk = Regex(
+            """\b(?:share\s+(?:your\s+)?(?:otp|pin)|send\s+(?:back\s+)?otp|enter\s+(?:your\s+)?upi\s*pin|digital\s+arrest|call\s+\+?\d{10})\b""",
+            RegexOption.IGNORE_CASE
+        ).containsMatchIn(trimmed)
+
+        if (isGenuineTransactional && !hasSuspiciousLink && !hasCoercionAsk) {
+            if (trustedDlt) {
+                maxScore = 5.0f
+                detectedCategory = "BENIGN"
+                reasons.clear()
+                reasons.add("Verified TRAI DLT bank/service sender ($sender) with genuine transactional OTP/alert pattern.")
+            } else if (detectedCategory == "OTP_THEFT" || detectedCategory == "BANKING_FRAUD") {
+                maxScore = (maxScore - 45.0f).coerceAtLeast(10.0f)
+                if (maxScore < 40.0f) {
+                    detectedCategory = "BENIGN"
+                }
+                reasons.add("Score reduced: matches genuine transactional OTP/bank alert wording without suspicious links or coercion.")
             }
         }
 

@@ -4,7 +4,7 @@ Coordinates input sanitization, privacy redaction, ML inference via ai_engine,
 and persistent recording of genuine communication threat analyses in SQLite.
 """
 import json
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
@@ -33,7 +33,8 @@ class CommunicationService:
     def analyze_message(
         request: CommunicationAnalyzeRequest,
         db: Session,
-        is_digital_arrest_focus: bool = False
+        is_digital_arrest_focus: bool = False,
+        user_id: Optional[int] = None
     ) -> CommunicationAnalyzeResponse:
         raw_msg = request.message.strip()
 
@@ -47,6 +48,7 @@ class CommunicationService:
 
         # Log genuine analysis history to database
         analysis_record = AnalysisHistory(
+            user_id=user_id,
             module_code=module_code,
             target_identifier=sanitized_snippet,
             status="COMPLETED" if result.get("success", False) else "FAILED",
@@ -106,14 +108,11 @@ class CommunicationService:
         )
 
     @staticmethod
-    def get_history(db: Session, limit: int = 50) -> AnalysisHistoryResponse:
-        records = (
-            db.query(AnalysisHistory)
-            .filter(AnalysisHistory.module_code.in_(["COMM_RISK", "DIGITAL_ARREST"]))
-            .order_by(desc(AnalysisHistory.created_at))
-            .limit(limit)
-            .all()
-        )
+    def get_history(db: Session, limit: int = 50, user_id: Optional[int] = None) -> AnalysisHistoryResponse:
+        q = db.query(AnalysisHistory).filter(AnalysisHistory.module_code.in_(["COMM_RISK", "DIGITAL_ARREST"]))
+        if user_id is not None:
+            q = q.filter(AnalysisHistory.user_id == user_id)
+        records = q.order_by(desc(AnalysisHistory.created_at)).limit(limit).all()
         items = [AnalysisHistoryItem.model_validate(r) for r in records]
         return AnalysisHistoryResponse(
             total_records=len(items),
