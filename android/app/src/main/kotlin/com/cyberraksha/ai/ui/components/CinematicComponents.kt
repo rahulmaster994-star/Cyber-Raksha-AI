@@ -255,6 +255,14 @@ fun Hero3DShield(
                 )
             }
 
+            val appStrings = com.cyberraksha.ai.core.LocalAppStrings.current
+            val localizedPosture = when (posture.uppercase()) {
+                "PROTECTED" -> appStrings.shieldsActive
+                "PARTIAL" -> appStrings.partialCoverage
+                "AT_RISK" -> appStrings.atRisk
+                "PAUSED" -> appStrings.protectionPaused
+                else -> appStrings.actionNeeded
+            }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = "$activeShieldCount/$totalShieldCount",
@@ -263,7 +271,7 @@ fun Hero3DShield(
                     color = Color.White
                 )
                 Text(
-                    text = palette.label,
+                    text = localizedPosture,
                     fontSize = if (elderlyMode) 13.sp else 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White.copy(alpha = 0.9f)

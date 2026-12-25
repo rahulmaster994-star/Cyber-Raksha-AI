@@ -49,7 +49,7 @@ fun KeypadProtectionScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Keypad User Protection",
+                            text = com.cyberraksha.ai.core.LocalAppStrings.current.keypadShieldTitle,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary

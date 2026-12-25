@@ -285,7 +285,7 @@ fun OnboardingScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "ACTION REQUIRED: $missingShields core shield permission(s) are not granted yet. You can continue, but protection will show ACTION_REQUIRED / PARTIAL until enabled.",
+                            text = com.cyberraksha.ai.core.LocalAppStrings.current.onboardingActionWarning + " ($missingShields)",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextPrimary
                         )

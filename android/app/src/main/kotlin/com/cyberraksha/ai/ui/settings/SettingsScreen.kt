@@ -314,6 +314,7 @@ fun SettingsScreen(
                     val reducedMotionOn by prefs.reducedMotionEnabled.collectAsState(initial = false)
                     val elderlyModeOn by prefs.elderlyModeEnabled.collectAsState(initial = false)
                     val soundsOn by prefs.interactionSoundsEnabled.collectAsState(initial = false)
+                    val appStrings = com.cyberraksha.ai.core.LocalAppStrings.current
 
                     HorizontalDivider(color = DarkOutline)
                     Spacer(modifier = Modifier.height(10.dp))
@@ -322,28 +323,28 @@ fun SettingsScreen(
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Light Theme", fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text(appStrings.lightThemeLabel, fontWeight = FontWeight.Medium, color = TextPrimary)
                             Text("Default is Dark Cinema; enable for bright daylight", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         }
                         Switch(checked = lightThemeOn, onCheckedChange = { coroutineScope.launch { prefs.setLightThemeEnabled(it) } })
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Reduced Motion", fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text(appStrings.reducedMotionLabel, fontWeight = FontWeight.Medium, color = TextPrimary)
                             Text("Pauses 3D tilt, float, and shield pulse animations", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         }
                         Switch(checked = reducedMotionOn, onCheckedChange = { coroutineScope.launch { prefs.setReducedMotionEnabled(it) } })
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Elderly Mode (Hindi + Big Text)", fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text(appStrings.elderlyModeLabel, fontWeight = FontWeight.Medium, color = TextPrimary)
                             Text("Larger fonts, Hindi nav labels, always-visible Guardian/1930 bar", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         }
                         Switch(checked = elderlyModeOn, onCheckedChange = { coroutineScope.launch { prefs.setElderlyModeEnabled(it) } })
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Interaction Sounds", fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text(appStrings.soundsLabel, fontWeight = FontWeight.Medium, color = TextPrimary)
                             Text("Optional tap feedback (OFF by default; no background music)", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         }
                         Switch(checked = soundsOn, onCheckedChange = { coroutineScope.launch { prefs.setInteractionSoundsEnabled(it) } })
@@ -352,7 +353,6 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                     val currentLangCode by prefs.appLanguageCode.collectAsState(initial = "en")
                     val currentLang = com.cyberraksha.ai.core.AppLanguage.fromCode(currentLangCode)
-                    val appStrings = com.cyberraksha.ai.core.LocalAppStrings.current
                     var showLanguagePicker by remember { mutableStateOf(false) }
 
                     OutlinedButton(

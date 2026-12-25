@@ -34,6 +34,7 @@ fun SafetyToolkitScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val strings = com.cyberraksha.ai.core.LocalAppStrings.current
     val scope = rememberCoroutineScope()
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("UPI/QR", "OCR", "Apps/APK", "Email", "Settings", "SIM-Swap")
@@ -144,7 +145,7 @@ fun SafetyToolkitScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Safety Toolkit", color = TextPrimary, fontWeight = FontWeight.Bold) },
+                title = { Text(strings.safetyToolkitTitle, color = TextPrimary, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = CyberCyan)

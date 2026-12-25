@@ -29,6 +29,7 @@ fun CallProtectionScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val strings = com.cyberraksha.ai.core.LocalAppStrings.current
     val state by viewModel.uiState.collectAsState()
     var showReportDialog by remember { mutableStateOf(false) }
 
@@ -55,7 +56,7 @@ fun CallProtectionScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            "Call Fraud Shield",
+                            strings.callShieldTitle,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary
