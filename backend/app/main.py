@@ -34,6 +34,7 @@ from app.api.routes.privacy import router as privacy_router
 from app.api.routes.jobs import router as jobs_router
 from app.api.routes.monitoring import router as monitoring_router
 from app.api.routes.admin import router as admin_router
+from app.api.routes.live_feed import router as live_feed_router
 from app.api.routes.feedback import router as feedback_router
 from app.api.routes.notifications import router as notification_router
 from app.api.routes.devices import router as device_router
@@ -194,6 +195,7 @@ app.include_router(jobs_router, prefix="/api")
 app.include_router(monitoring_router, prefix="/api")
 app.include_router(feedback_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
+app.include_router(live_feed_router, prefix="/api")
 app.include_router(notification_router, prefix="/api")
 app.include_router(device_router, prefix="/api")
 app.include_router(mobile_router, prefix="/api")
@@ -218,6 +220,7 @@ app.include_router(jobs_router, prefix="/api/v1")
 app.include_router(monitoring_router, prefix="/api/v1")
 app.include_router(feedback_router, prefix="/api/v1")
 app.include_router(admin_router, prefix="/api/v1")
+app.include_router(live_feed_router, prefix="/api/v1")
 app.include_router(notification_router, prefix="/api/v1")
 app.include_router(device_router, prefix="/api/v1")
 app.include_router(mobile_router, prefix="/api/v1")

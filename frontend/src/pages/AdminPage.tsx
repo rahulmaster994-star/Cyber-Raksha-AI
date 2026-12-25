@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
+import { LiveSocFeedCard } from '../components/soc/LiveSocFeedCard';
+const HeroShield3D = lazy(() => import('../components/three/HeroShield3D'));
 import {
   Shield,
   ShieldAlert,
@@ -999,6 +1001,23 @@ export const AdminPage: React.FC<AdminPageProps> = () => {
           {/* =============================================================== */}
           {activeTab === 'dashboard' && (
             <div className="space-y-6">
+              {/* Cinematic 3D SOC Hero + Live Feed */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                <div className="lg:col-span-5">
+                  <Suspense
+                    fallback={
+                      <div className="w-full h-[220px] rounded-2xl border border-cyan-500/20 bg-[#0A1328]/70 flex items-center justify-center text-xs font-mono text-cyan-300">
+                        Loading 3D SOC Shield...
+                      </div>
+                    }
+                  >
+                    <HeroShield3D accentHex={0x00f0ff} ringHex={0xff9933} compact label="SOC 3D SHIELD" />
+                  </Suspense>
+                </div>
+                <div className="lg:col-span-7">
+                  <LiveSocFeedCard />
+                </div>
+              </div>
               {/* Futuristic Hero Section */}
               <div className="rounded-2xl border border-cyan-500/25 bg-gradient-to-br from-[#0A142D]/90 via-[#081024]/90 to-[#110D28]/90 backdrop-blur-xl p-6 sm:p-8 shadow-[0_0_40px_rgba(0,240,255,0.08)] flex flex-col lg:flex-row items-center justify-between gap-6">
                 <div className="space-y-3 max-w-2xl">

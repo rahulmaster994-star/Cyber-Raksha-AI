@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Shield, Cpu, Lock, ArrowRight, CheckCircle2, AlertTriangle, Activity } from 'lucide-react';
-import { ThreeCyberOrb } from '../components/ThreeCyberOrb';
+import { FeatureSyncStrip } from '../components/FeatureSyncStrip';
+
+const HeroShield3D = lazy(() => import('../components/three/HeroShield3D'));
 
 interface LandingPageProps {
   onGetStarted: () => void;
@@ -85,8 +87,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <span className="text-xs font-mono text-cyan-400">TELEMETRY_3D_SUB_NODE</span>
               </div>
               
-              {/* Three.js Orb */}
-              <ThreeCyberOrb className="w-full h-full" />
+              {/* Lazy-loaded Three.js Procedural 3D Shield */}
+              <Suspense
+                fallback={
+                  <div className="w-full h-[340px] flex items-center justify-center text-xs font-mono text-cyan-300">
+                    Loading 3D Shield...
+                  </div>
+                }
+              >
+                <HeroShield3D accentHex={0x00f0ff} ringHex={0x8b5cf6} label="CYBER RAKSHA 3D SHIELD" />
+              </Suspense>
 
               <div className="absolute bottom-3 inset-x-4 flex justify-between items-center text-[11px] font-mono text-gray-400 border-t border-slate-800/80 pt-2 z-10">
                 <span>CANVAS: WebGL Active</span>
@@ -96,6 +106,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Public Anonymised Aggregate Counters & Feature Sync */}
+      <FeatureSyncStrip />
 
       {/* Purpose & Objectives Section */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-20">
