@@ -29,8 +29,10 @@ export const App: React.FC = () => {
       const hashTab = window.location.hash.replace('#', '');
       if (hashTab) return hashTab as any;
     }
-    // Default website entry is now the personal Cyber Raksha AI SOC Admin Control Room
-    return 'admin';
+    const path = window.location.pathname.replace(/\/+$/, '');
+    if (path === '/admin') return 'admin';
+    // Default website entry is the public landing page with cinematic 3D shield + anonymised counters
+    return 'landing';
   });
   const [health, setHealth] = useState<HealthCheckData | null>(null);
   const [systemInfo, setSystemInfo] = useState<SystemInfoData | null>(null);
@@ -89,8 +91,10 @@ export const App: React.FC = () => {
       } else if (window.location.hash) {
         const hashTab = window.location.hash.replace('#', '');
         if (hashTab) setCurrentTab(hashTab as any);
-      } else {
+      } else if (window.location.pathname.replace(/\/+$/, '') === '/admin') {
         setCurrentTab('admin');
+      } else {
+        setCurrentTab('landing');
       }
     };
     window.addEventListener('hashchange', syncRoute);

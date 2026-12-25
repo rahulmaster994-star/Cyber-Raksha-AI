@@ -28,9 +28,10 @@ export const LiveSocFeedCard: React.FC<LiveSocFeedCardProps> = ({
     let active = true;
     const load = async () => {
       const token =
-        localStorage.getItem('cyber_raksha_admin_token') ||
+        sessionStorage.getItem('cyber_raksha_admin_key') ||
+        localStorage.getItem('cyber_raksha_admin_key') ||
         sessionStorage.getItem('cyber_raksha_admin_token') ||
-        localStorage.getItem('admin_api_key') ||
+        localStorage.getItem('cyber_raksha_admin_token') ||
         '';
       if (!token) {
         if (active) setStatus('AUTH_REQUIRED');
