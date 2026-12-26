@@ -65,7 +65,7 @@ fun KeypadProtectionScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = com.cyberraksha.ai.core.LocalAppStrings.current.tr("backDesc"),
                             tint = TextPrimary
                         )
                     }
@@ -147,7 +147,7 @@ fun KeypadProtectionScreen(
                 ) {
                     Text(text = msg, color = textCol, fontSize = 12.sp, modifier = Modifier.weight(1f))
                     IconButton(onClick = { viewModel.clearFeedback() }, modifier = Modifier.size(20.dp)) {
-                        Icon(imageVector = Icons.Default.Close, contentDescription = "Close", tint = textCol, modifier = Modifier.size(14.dp))
+                        Icon(imageVector = Icons.Default.Close, contentDescription = com.cyberraksha.ai.core.LocalAppStrings.current.closeBtn, tint = textCol, modifier = Modifier.size(14.dp))
                     }
                 }
             }

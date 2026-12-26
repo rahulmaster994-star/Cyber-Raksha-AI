@@ -450,7 +450,7 @@ fun SettingsScreen(
                                     OutlinedTextField(
                                         value = query,
                                         onValueChange = { query = it },
-                                        label = { Text("Search language") },
+                                        label = { Text(appStrings.searchLanguage) },
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth()
                                     )
@@ -479,7 +479,7 @@ fun SettingsScreen(
                             },
                             confirmButton = {
                                 TextButton(onClick = { showLanguagePicker = false }) {
-                                    Text("Close", color = CyberCyan)
+                                    Text(appStrings.closeBtn, color = CyberCyan)
                                 }
                             },
                             containerColor = DarkSurface

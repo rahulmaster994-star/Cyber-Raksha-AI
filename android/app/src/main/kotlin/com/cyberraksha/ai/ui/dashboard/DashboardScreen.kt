@@ -204,7 +204,7 @@ fun DashboardScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Notifications,
-                                contentDescription = "Alerts",
+                                contentDescription = com.cyberraksha.ai.core.LocalAppStrings.current.navAlerts,
                                 tint = TextPrimary
                             )
                         }
@@ -212,7 +212,7 @@ fun DashboardScreen(
                     IconButton(onClick = onNavigateToSafetyToolkit) {
                         Icon(
                             imageVector = Icons.Default.Security,
-                            contentDescription = "Safety Toolkit",
+                            contentDescription = com.cyberraksha.ai.core.LocalAppStrings.current.safetyToolkitTitle,
                             tint = CyberCyan
                         )
                     }
@@ -226,7 +226,7 @@ fun DashboardScreen(
                     IconButton(onClick = onNavigateToSettings) {
                         Icon(
                             imageVector = Icons.Default.Settings,
-                            contentDescription = "Settings",
+                            contentDescription = com.cyberraksha.ai.core.LocalAppStrings.current.settingsTitle,
                             tint = TextPrimary
                         )
                     }

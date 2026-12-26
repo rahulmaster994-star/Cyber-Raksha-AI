@@ -78,7 +78,7 @@ fun ComplaintAssistantScreen(
                 title = { Text("Cybercrime Complaint Assistant", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.Default.ArrowBack, contentDescription = com.cyberraksha.ai.core.LocalAppStrings.current.tr("backDesc"))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

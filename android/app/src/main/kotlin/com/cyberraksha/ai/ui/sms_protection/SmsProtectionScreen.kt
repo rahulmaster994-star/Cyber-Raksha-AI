@@ -72,7 +72,7 @@ fun SmsProtectionScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = CyberCyan)
+                        Icon(Icons.Default.ArrowBack, contentDescription = com.cyberraksha.ai.core.LocalAppStrings.current.tr("backDesc"), tint = CyberCyan)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkMidnight)
@@ -375,7 +375,7 @@ private fun AnalysisResultCard(
                 }
 
                 IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "Dismiss", tint = TextSecondary)
+                    Icon(Icons.Default.Close, contentDescription = com.cyberraksha.ai.core.LocalAppStrings.current.tr("dismissDesc"), tint = TextSecondary)
                 }
             }
 

@@ -55,7 +55,7 @@ fun WebProtectionScreen(
                 onBack = onBack,
                 actions = {
                     IconButton(onClick = { showReportDialog = true }) {
-                        Icon(Icons.Default.Flag, contentDescription = "Report URL", tint = CyberCyan)
+                        Icon(Icons.Default.Flag, contentDescription = com.cyberraksha.ai.core.LocalAppStrings.current.reportBtn, tint = CyberCyan)
                     }
                 }
             )

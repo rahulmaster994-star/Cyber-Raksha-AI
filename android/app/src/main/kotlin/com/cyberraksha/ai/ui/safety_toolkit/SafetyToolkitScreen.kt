@@ -469,7 +469,7 @@ fun SafetyToolkitScreen(
                                 OutlinedButton(
                                     onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$guardianInput"))) },
                                     modifier = Modifier.weight(1f)
-                                ) { Text("Call Guardian") }
+                                ) { Text(com.cyberraksha.ai.core.LocalAppStrings.current.callGuardian) }
                                 OutlinedButton(
                                     onClick = {
                                         context.startActivity(
@@ -492,7 +492,7 @@ fun SafetyToolkitScreen(
                             onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:1930"))) },
                             colors = ButtonDefaults.buttonColors(containerColor = SeverityCritical),
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Call 1930 Helpline", color = TextPrimary, fontWeight = FontWeight.Bold) }
+                        ) { Text(com.cyberraksha.ai.core.LocalAppStrings.current.call1930, color = TextPrimary, fontWeight = FontWeight.Bold) }
                     }
                 }
             }

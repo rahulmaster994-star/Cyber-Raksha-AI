@@ -179,7 +179,7 @@ fun CyberTopBar(
                 IconButton(onClick = onBack) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = com.cyberraksha.ai.core.LocalAppStrings.current.tr("backDesc"),
                         tint = CyberCyan
                     )
                 }

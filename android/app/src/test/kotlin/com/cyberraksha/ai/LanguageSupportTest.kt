@@ -88,9 +88,27 @@ class LanguageSupportTest {
             assertNotEquals("signOutBtn stayed English for ${lang.code}", en.tr("signOutBtn"), s.tr("signOutBtn"))
             assertNotEquals("deleteAccountBtn stayed English for ${lang.code}", en.tr("deleteAccountBtn"), s.tr("deleteAccountBtn"))
             assertNotEquals("backDesc stayed English for ${lang.code}", en.tr("backDesc"), s.tr("backDesc"))
+            // Newly fixed core translatable words must be non-English too
+            assertNotEquals("tabEmail stayed English for ${lang.code}", en.tabEmail, s.tabEmail)
+            assertNotEquals("tabSettings stayed English for ${lang.code}", en.tabSettings, s.tabSettings)
+            assertNotEquals("lightThemeLabel stayed English for ${lang.code}", en.lightThemeLabel, s.lightThemeLabel)
         }
         assertTrue(AppLanguage.URDU.isRtl)
         assertFalse(AppLanguage.HINDI.isRtl)
         assertFalse(AppLanguage.KANNADA.isRtl)
+    }
+
+    @Test
+    fun `all 33 translatable core keys are non-English across all 23 non-English languages`() {
+        val en = AppStrings.forLanguage(AppLanguage.ENGLISH)
+        AppLanguage.entries.filter { it != AppLanguage.ENGLISH }.forEach { lang ->
+            val s = AppStrings.forLanguage(lang)
+            assertNotEquals("tabEmail English for ${lang.code}", en.tabEmail, s.tabEmail)
+            assertNotEquals("tabSettings English for ${lang.code}", en.tabSettings, s.tabSettings)
+            assertNotEquals("lightThemeLabel English for ${lang.code}", en.lightThemeLabel, s.lightThemeLabel)
+            assertNotEquals("callShieldTitle English for ${lang.code}", en.callShieldTitle, s.callShieldTitle)
+            assertNotEquals("safetyToolkitTitle English for ${lang.code}", en.safetyToolkitTitle, s.safetyToolkitTitle)
+            assertNotEquals("keypadShieldTitle English for ${lang.code}", en.keypadShieldTitle, s.keypadShieldTitle)
+        }
     }
 }

@@ -21,7 +21,8 @@ object AppStringsCatalog {
             settingsTitle = "Setting", languageTitle = "App Bhasha", searchLanguage = "Bhasha khojein", closeBtn = "Band",
             callShieldTitle = "Call Suraksha", safetyToolkitTitle = "Suraksha Toolkit", keypadShieldTitle = "Parivar Suraksha",
             onboardingActionWarning = "KADAM ZAROORI: Kuch mukhya suraksha permissions abhi nahi mili hain.",
-            lightThemeLabel = "Light Theme", reducedMotionLabel = "Kam Animation", elderlyModeLabel = "Buzurg Mode", soundsLabel = "Tap Awaaz",
+            lightThemeLabel = "Halki Theme", reducedMotionLabel = "Kam Animation", elderlyModeLabel = "Buzurg Mode", soundsLabel = "Tap Awaaz",
+            tabEmail = "E-mail", tabSettings = "Setting",
             blockBtn = "Block Karo", unblockBtn = "Unblock Karo", notSpamBtn = "Spam Nahi"
         )
 
@@ -39,6 +40,7 @@ object AppStringsCatalog {
             callShieldTitle = "कॉल सुरक्षा", safetyToolkitTitle = "सुरक्षा टूलकिट", keypadShieldTitle = "परिवार सुरक्षा",
             onboardingActionWarning = "कार्रवाई आवश्यक: कुछ मुख्य सुरक्षा अनुमतियाँ अभी नहीं दी गई हैं।",
             lightThemeLabel = "लाइट थीम", reducedMotionLabel = "कम एनीमेशन", elderlyModeLabel = "बुजुर्ग मोड", soundsLabel = "टच ध्वनि",
+            tabEmail = "ईमेल", tabSettings = "सेटिंग्स",
             blockBtn = "ब्लॉक करें", unblockBtn = "अनब्लॉक करें", notSpamBtn = "स्पैम नहीं"
         )
 
@@ -56,6 +58,7 @@ object AppStringsCatalog {
             callShieldTitle = "কল সুরক্ষা", safetyToolkitTitle = "সুরক্ষা টুলকিট", keypadShieldTitle = "পরিবার সুরক্ষা",
             onboardingActionWarning = "ব্যবস্থা প্রয়োজন: কিছু মূল সুরক্ষা অনুমতি এখনও দেওয়া হয়নি।",
             lightThemeLabel = "হালকা থিম", reducedMotionLabel = "কম অ্যানিমেশন", elderlyModeLabel = "প্রবীণ মোড", soundsLabel = "ট্যাপ সাউন্ড",
+            tabEmail = "ইমেইল", tabSettings = "সেটিংস",
             blockBtn = "ব্লক", unblockBtn = "আনব্লক", notSpamBtn = "স্প্যাম নয়"
         )
 
@@ -73,6 +76,7 @@ object AppStringsCatalog {
             callShieldTitle = "కాల్ రక్షణ", safetyToolkitTitle = "భద్రతా టూల్‌కిట్", keypadShieldTitle = "కుటుంబ రక్షణ",
             onboardingActionWarning = "చర్య అవసరం: కొన్ని ముఖ్య భద్రతా అనుమతులు ఇంకా ఇవ్వలేదు.",
             lightThemeLabel = "లైట్ థీమ్", reducedMotionLabel = "తక్కువ యానిమేషన్", elderlyModeLabel = "పెద్దల మోడ్", soundsLabel = "టచ్ శబ్దం",
+            tabEmail = "ఈమెయిల్", tabSettings = "సెట్టింగ్‌లు",
             blockBtn = "బ్లాక్", unblockBtn = "అన్‌బ్లాక్", notSpamBtn = "స్పామ్ కాదు"
         )
 
@@ -90,6 +94,7 @@ object AppStringsCatalog {
             callShieldTitle = "कॉल सुरक्षा", safetyToolkitTitle = "सुरक्षा टूलकिट", keypadShieldTitle = "कुटुंब सुरक्षा",
             onboardingActionWarning = "कृती आवश्यक: काही मुख्य सुरक्षा परवानग्या अद्याप दिलेल्या नाहीत.",
             lightThemeLabel = "लाईट थीम", reducedMotionLabel = "कमी अ‍ॅनिमेशन", elderlyModeLabel = "ज्येष्ठ मोड", soundsLabel = "टच आवाज",
+            tabEmail = "ईमेल", tabSettings = "सेटिंग्ज",
             blockBtn = "ब्लॉक", unblockBtn = "अनब्लॉक", notSpamBtn = "स्पॅम नाही"
         )
 
@@ -107,6 +112,7 @@ object AppStringsCatalog {
             callShieldTitle = "அழைப்பு பாதுகாப்பு", safetyToolkitTitle = "பாதுகாப்பு கருவிகள்", keypadShieldTitle = "குடும்ப பாதுகாப்பு",
             onboardingActionWarning = "நடவடிக்கை தேவை: சில முக்கிய பாதுகாப்பு அனுமதிகள் வழங்கப்படவில்லை.",
             lightThemeLabel = "ஒளி தீம்", reducedMotionLabel = "குறைந்த அனிமேஷன்", elderlyModeLabel = "முதியோர் முறை", soundsLabel = "ஒலி",
+            tabEmail = "மின்னஞ்சல்", tabSettings = "அமைப்புகள்",
             blockBtn = "தடு", unblockBtn = "தடுப்பு நீக்கு", notSpamBtn = "ஸ்பேம் அல்ல"
         )
 
@@ -124,6 +130,7 @@ object AppStringsCatalog {
             callShieldTitle = "کال حفاظت", safetyToolkitTitle = "حفاظتی ٹول کٹ", keypadShieldTitle = "خاندانی حفاظت",
             onboardingActionWarning = "کارروائی درکار: کچھ بنیادی حفاظتی اجازتیں ابھی نہیں دی گئیں۔",
             lightThemeLabel = "لائٹ تھیم", reducedMotionLabel = "کم حرکت", elderlyModeLabel = "بزرگ موڈ", soundsLabel = "آواز",
+            tabEmail = "ای میل", tabSettings = "ترتیبات",
             blockBtn = "بلاک", unblockBtn = "ان بلاک", notSpamBtn = "اسپام نہیں"
         )
 
@@ -141,6 +148,7 @@ object AppStringsCatalog {
             callShieldTitle = "કૉલ સુરક્ષા", safetyToolkitTitle = "સુરક્ષા ટૂલકિટ", keypadShieldTitle = "પરિવાર સુરક્ષા",
             onboardingActionWarning = "પગલાં જરૂરી: કેટલીક મુખ્ય સુરક્ષા પરવાનગીઓ બાકી છે.",
             lightThemeLabel = "લાઇટ થીમ", reducedMotionLabel = "ઓછું એનિમેશન", elderlyModeLabel = "વડીલ મોડ", soundsLabel = "ટચ અવાજ",
+            tabEmail = "ઇમેઇલ", tabSettings = "સેટિંગ્સ",
             blockBtn = "બ્લોક", unblockBtn = "અનબ્લોક", notSpamBtn = "સ્પામ નથી"
         )
 
@@ -158,7 +166,8 @@ object AppStringsCatalog {
             callShieldTitle = "ಕರೆ ರಕ್ಷಣೆ", safetyToolkitTitle = "ಸುರಕ್ಷತಾ ಟೂಲ್‌ಕಿಟ್", keypadShieldTitle = "ಕುಟುಂಬ ರಕ್ಷಣೆ",
             onboardingActionWarning = "ಕ್ರಮ ಅಗತ್ಯ: ಕೆಲವು ಮುಖ್ಯ ಭದ್ರತಾ ಅನುಮತಿಗಳು ಇನ್ನೂ ನೀಡಿಲ್ಲ.",
             lightThemeLabel = "ಲೈಟ್ ಥೀಮ್", reducedMotionLabel = "ಕಡಿಮೆ ಅನಿಮೇಷನ್", elderlyModeLabel = "ಹಿರಿಯರ ಮೋಡ್", soundsLabel = "ಟಚ್ ಶಬ್ದ",
-            blockBtn = "ಬ್ಲಾಕ್", unblockBtn = "ಅನ್‌ಬ್ಲಾಕ್", notSpamBtn = "ಸ್ಪ್ಯಾಮ್ ಅಲ್ಲ"
+            tabEmail = "ಇಮೇಲ್", tabSettings = "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+            blockBtn = "ಬ್ಲಾಕ್", unblockBtn = "ಅನ್‌ಬ್ಲಾక్", notSpamBtn = "ಸ್ಪ್ಯಾಮ್ ಅಲ್ಲ"
         )
 
         AppLanguage.MALAYALAM -> AppStrings(
@@ -175,6 +184,7 @@ object AppStringsCatalog {
             callShieldTitle = "കോൾ സുരക്ഷ", safetyToolkitTitle = "സുരക്ഷാ ടൂൾകിറ്റ്", keypadShieldTitle = "കുടുംബ സുരക്ഷ",
             onboardingActionWarning = "നടപടി ആവശ്യമാണ്: ചില പ്രധാന അനുമതികൾ നൽകിയിട്ടില്ല.",
             lightThemeLabel = "ലൈറ്റ് തീം", reducedMotionLabel = "കുറഞ്ഞ ആനിമേഷൻ", elderlyModeLabel = "മുതിർന്നവർ മോഡ്", soundsLabel = "ശബ്ദം",
+            tabEmail = "ഇമെയിൽ", tabSettings = "ക്രമീകരണങ്ങൾ",
             blockBtn = "ബ്ലോക്ക്", unblockBtn = "അൺബ്ലോക്ക്", notSpamBtn = "സ്പാം അല്ല"
         )
 
@@ -192,7 +202,7 @@ object AppStringsCatalog {
             callShieldTitle = "କଲ୍ ସୁରକ୍ଷା", safetyToolkitTitle = "ସୁରକ୍ଷା ଟୁଲକିଟ୍", keypadShieldTitle = "ପରିବାର ସୁରକ୍ଷା",
             onboardingActionWarning = "ପଦକ୍ଷେପ ଆବଶ୍ୟକ: କିଛି ମୁଖ୍ୟ ଅନୁମତି ଦିଆଯାଇନାହିଁ।",
             lightThemeLabel = "ଲାଇଟ୍ ଥିମ୍", reducedMotionLabel = "କମ୍ ଆନିମେସନ୍", elderlyModeLabel = "ବୟସ୍କ ମୋଡ୍", soundsLabel = "ଟଚ୍ ଶବ୍ଦ",
-            tabSettings = "ସେଟିଂସ୍",
+            tabEmail = "ଇମେଲ୍", tabSettings = "ସେଟିଂସ୍",
             blockBtn = "ବ୍ଲକ୍", unblockBtn = "ଅନବ୍ଲକ୍", notSpamBtn = "ସ୍ପାମ୍ ନୁହେଁ"
         )
 
@@ -210,7 +220,7 @@ object AppStringsCatalog {
             callShieldTitle = "ਕਾਲ ਸੁਰੱਖਿਆ", safetyToolkitTitle = "ਸੁਰੱਖਿਆ ਟੂਲਕਿੱਟ", keypadShieldTitle = "ਪਰਿਵਾਰ ਸੁਰੱਖਿਆ",
             onboardingActionWarning = "ਕਾਰਵਾਈ ਲੋੜੀਂਦੀ: ਕੁਝ ਮੁੱਖ ਸੁਰੱਖਿਆ ਇਜਾਜ਼ਤਾਂ ਬਾਕੀ ਹਨ।",
             lightThemeLabel = "ਲਾਈਟ ਥੀਮ", reducedMotionLabel = "ਘੱਟ ਐਨੀਮੇਸ਼ਨ", elderlyModeLabel = "ਬਜ਼ੁਰਗ ਮੋਡ", soundsLabel = "ਟੈਪ ਆਵਾਜ਼",
-            tabSettings = "ਸੈਟਿੰਗਾਂ",
+            tabEmail = "ਈਮੇਲ", tabSettings = "ਸੈਟਿੰਗਾਂ",
             blockBtn = "ਬਲਾਕ", unblockBtn = "ਅਨਬਲਾਕ", notSpamBtn = "ਸਪੈਮ ਨਹੀਂ"
         )
 
@@ -228,7 +238,7 @@ object AppStringsCatalog {
             callShieldTitle = "কল সুৰক্ষা", safetyToolkitTitle = "সুৰক্ষা টুলকিট", keypadShieldTitle = "পৰিয়াল সুৰক্ষা",
             onboardingActionWarning = "ব্যৱস্থা প্ৰয়োজন: কিছুমান মূল সুৰক্ষা অনুমতি বাকী আছে।",
             lightThemeLabel = "লাইট থিম", reducedMotionLabel = "কম এনিমেচন", elderlyModeLabel = "জ্যেষ্ঠ মোড", soundsLabel = "টেপ ধ্বনি",
-            tabSettings = "ছেটিংছ",
+            tabEmail = "ইমেইল", tabSettings = "ছেটিংছ",
             blockBtn = "ব্লক", unblockBtn = "আনব্লক", notSpamBtn = "স্পেম নহয়"
         )
 
@@ -246,7 +256,7 @@ object AppStringsCatalog {
             callShieldTitle = "कॉल सुरक्षा", safetyToolkitTitle = "सुरक्षा टूलकिट", keypadShieldTitle = "परिवार सुरक्षा",
             onboardingActionWarning = "कार्रवाई आवश्यक: किछु मुख्य सुरक्षा अनुमति बाकी अछि।",
             lightThemeLabel = "लाइट थीम", reducedMotionLabel = "कम एनीमेशन", elderlyModeLabel = "बुजुर्ग मोड", soundsLabel = "टच ध्वनि",
-            tabSettings = "सेटिंग्स",
+            tabEmail = "ईमेल", tabSettings = "सेटिंग्स",
             blockBtn = "ब्लॉक", unblockBtn = "अनब्लॉक", notSpamBtn = "स्पैम नहि"
         )
 
@@ -264,7 +274,7 @@ object AppStringsCatalog {
             callShieldTitle = "दूरवाणी रक्षा", safetyToolkitTitle = "रक्षा साधनानि", keypadShieldTitle = "कुटुम्ब रक्षा",
             onboardingActionWarning = "क्रिया आवश्यकी: काश्चन मुख्य रक्षा अनुमतयः अप्राप्ताः।",
             lightThemeLabel = "प्रकाशः", reducedMotionLabel = "न्यून गतिः", elderlyModeLabel = "वृद्ध मोड", soundsLabel = "स्पर्श ध्वनिः",
-            tabSettings = "विन्यासः",
+            tabEmail = "ईमेलपत्रम्", tabSettings = "विन्यासः",
             blockBtn = "अवरुद्ध्यतु", unblockBtn = "मोचयतु", notSpamBtn = "न स्पैम"
         )
 
@@ -282,7 +292,7 @@ object AppStringsCatalog {
             callShieldTitle = "कल सुरक्षा", safetyToolkitTitle = "सुरक्षा टुलकिट", keypadShieldTitle = "परिवार सुरक्षा",
             onboardingActionWarning = "कार्य आवश्यक: केही मुख्य सुरक्षा अनुमतिहरू बाँकी छन्।",
             lightThemeLabel = "लाइट थिम", reducedMotionLabel = "कम एनिमेसन", elderlyModeLabel = "ज्येष्ठ मोड", soundsLabel = "स्पर्श ध्वनि",
-            tabSettings = "सेटिङ",
+            tabEmail = "इमेल", tabSettings = "सेटिङ",
             blockBtn = "ब्लक", unblockBtn = "अनब्लक", notSpamBtn = "स्प्याम होइन"
         )
 
@@ -300,7 +310,7 @@ object AppStringsCatalog {
             callShieldTitle = "कॉल सुरक्षा", safetyToolkitTitle = "सुरक्षा टूलकिट", keypadShieldTitle = "कुटुंब सुरक्षा",
             onboardingActionWarning = "कृती गरजेची: कांय मुख्य सुरक्षा परवानग्यो उरल्यात.",
             lightThemeLabel = "लाईट थीम", reducedMotionLabel = "कमी अ‍ॅनिमेशन", elderlyModeLabel = "ज्येष्ठ मोड", soundsLabel = "टच आवाज",
-            tabSettings = "सेटिंग्ज",
+            tabEmail = "ईमेल", tabSettings = "सेटिंग्ज",
             blockBtn = "ब्लॉक", unblockBtn = "अनब्लॉक", notSpamBtn = "स्पॅम न्हय"
         )
 
@@ -318,7 +328,7 @@ object AppStringsCatalog {
             callShieldTitle = "ڪال حفاظت", safetyToolkitTitle = "حفاظت ٽول کٽ", keypadShieldTitle = "خانداني حفاظت",
             onboardingActionWarning = "ڪارروائي ضروري: ڪجهه اهم حفاظتي اجازتون باقي آهن.",
             lightThemeLabel = "لائٽ ٿيم", reducedMotionLabel = "گھٽ اينيميشن", elderlyModeLabel = "وڏي عمر موڊ", soundsLabel = "ٽچ آواز",
-            tabSettings = "سيٽنگز",
+            tabEmail = "اي ميل", tabSettings = "سيٽنگز",
             blockBtn = "بلاڪ", unblockBtn = "ان بلاڪ", notSpamBtn = "اسپام نه"
         )
 
@@ -336,7 +346,7 @@ object AppStringsCatalog {
             callShieldTitle = "कॉल सुरक्षा", safetyToolkitTitle = "सुरक्षा टूलकिट", keypadShieldTitle = "परिवार सुरक्षा",
             onboardingActionWarning = "कदम जरूरी: किश मुख्य सुरक्षा इजाजतां बाकी न।",
             lightThemeLabel = "लाइट थीम", reducedMotionLabel = "घट्ट एनीमेशन", elderlyModeLabel = "बजुर्ग मोड", soundsLabel = "टच अवाज",
-            tabSettings = "सेटिंग",
+            tabEmail = "ईमेल", tabSettings = "सेटिंग",
             blockBtn = "ब्लॉक", unblockBtn = "अनब्लॉक", notSpamBtn = "स्पैम नेईं"
         )
 
@@ -354,7 +364,7 @@ object AppStringsCatalog {
             callShieldTitle = "ꯀꯣꯜ ꯉꯥꯛꯊꯣꯛ", safetyToolkitTitle = "ꯉꯥꯛꯊꯣꯛ ꯇꯨꯜꯀꯤꯠ", keypadShieldTitle = "ꯏꯃꯨꯡ ꯉꯥꯛꯊꯣꯛ",
             onboardingActionWarning = "ꯊꯕꯛ ꯃꯊꯧ ꯇꯥꯏ: ꯃꯔꯨꯑꯣꯏꯕꯥ ꯑꯌꯥꯕꯥ ꯈꯔꯥ ꯋꯥꯠꯂꯤ꯫",
             lightThemeLabel = "ꯂꯥꯏꯠ ꯊꯤꯝ", reducedMotionLabel = "ꯑꯦꯅꯤꯃꯦꯁꯟ ꯍꯟꯊꯍꯟ", elderlyModeLabel = "ꯑꯍꯜ ꯃꯣꯗ", soundsLabel = "ꯈꯣꯟꯖꯦꯜ",
-            tabSettings = "ꯁꯦꯇꯤꯡ",
+            tabEmail = "ꯏꯃꯦꯜ", tabSettings = "ꯁꯦꯇꯤꯡ",
             blockBtn = "ꯕ꯭ꯂꯣꯛ", unblockBtn = "ꯑꯟꯕ꯭ꯂꯣꯛ", notSpamBtn = "ꯁ꯭ꯄꯦꯝ ꯅꯠꯇꯦ"
         )
 
@@ -372,7 +382,7 @@ object AppStringsCatalog {
             callShieldTitle = "कल रैखा", safetyToolkitTitle = "रैखा टुलकिट", keypadShieldTitle = "नखर रैखा",
             onboardingActionWarning = "हाबा गोनां: खायसे गाहाय रैखा गनायथि मोनाखै।",
             lightThemeLabel = "लाइट थिम", reducedMotionLabel = "खम एनिमेसन", elderlyModeLabel = "बोराइ मड", soundsLabel = "टच सोदोब",
-            tabSettings = "सेटिं",
+            tabEmail = "इमेल", tabSettings = "सेटिं",
             blockBtn = "ब्लक", unblockBtn = "आनब्लक", notSpamBtn = "स्पैम नङा"
         )
 
@@ -390,7 +400,7 @@ object AppStringsCatalog {
             callShieldTitle = "ᱠᱚᱞ ᱨᱩᱠᱷᱤᱭᱟᱹ", safetyToolkitTitle = "ᱨᱩᱠᱷᱤᱭᱟᱹ ᱴᱩᱞᱠᱤᱴ", keypadShieldTitle = "ᱜᱷᱟᱨᱚᱸᱡᱽ ᱨᱩᱠᱷᱤᱭᱟᱹ",
             onboardingActionWarning = "ᱠᱟᱹᱢᱤ ᱞᱟᱹᱠᱛᱤ: ᱛᱤᱱᱟᱹᱜ ᱜᱟᱱ ᱢᱩᱬ ᱨᱩᱠᱷᱤᱭᱟᱹ ᱟᱸᱜᱚᱪ ᱵᱟᱹᱠᱤ ᱜᱮᱭᱟ।",
             lightThemeLabel = "ᱞᱟᱭᱤᱴ ᱛᱷᱤᱢ", reducedMotionLabel = "ᱠᱚᱢ ᱮᱱᱤᱢᱮᱥᱚᱱ", elderlyModeLabel = "ᱦᱟᱲᱟᱢ ᱢᱳᱰ", soundsLabel = "ᱥᱟᱰᱮ",
-            tabSettings = "ᱥᱮᱴᱤᱝ",
+            tabEmail = "ᱤᱢᱮᱞ", tabSettings = "ᱥᱮᱴᱤᱝ",
             blockBtn = "ᱵᱽᱞᱚᱠ", unblockBtn = "ᱟᱱᱵᱽᱞᱚᱠ", notSpamBtn = "ᱥᱯᱮᱢ ᱵᱟᱝ"
         )
 
@@ -408,7 +418,7 @@ object AppStringsCatalog {
             callShieldTitle = "کال حفاظت", safetyToolkitTitle = "حفاظت ٹول کٹ", keypadShieldTitle = "خاندان حفاظت",
             onboardingActionWarning = "کارروائی ضروری: کینٛہہ اہم حفاظتی اجازتہٕ چھِ باقی۔",
             lightThemeLabel = "لائٹ تھیم", reducedMotionLabel = "کم اینیمیشن", elderlyModeLabel = "بزرگ موڈ", soundsLabel = "آواز",
-            tabSettings = "سیٹنگز",
+            tabEmail = "ای میل", tabSettings = "سیٹنگز",
             blockBtn = "بلاک", unblockBtn = "ان بلاک", notSpamBtn = "اسپام نَہ"
         )
     }
