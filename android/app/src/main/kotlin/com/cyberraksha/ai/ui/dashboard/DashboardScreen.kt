@@ -121,10 +121,7 @@ fun DashboardScreen(
         ) == PackageManager.PERMISSION_GRANTED
         if (!hasSms) {
             smsPermissionLauncher.launch(
-                arrayOf(
-                    Manifest.permission.RECEIVE_SMS,
-                    Manifest.permission.READ_SMS
-                )
+                arrayOf(Manifest.permission.RECEIVE_SMS)
             )
         }
 

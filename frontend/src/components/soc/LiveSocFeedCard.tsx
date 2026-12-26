@@ -12,19 +12,28 @@ interface LiveFeedEvent {
 
 interface LiveSocFeedCardProps {
   apiBase?: string;
+  externalEvents?: LiveFeedEvent[];
+  externalStatus?: 'LIVE' | 'AUTH_REQUIRED' | 'OFFLINE';
 }
 
 /**
  * Authenticated SOC real-time feed polling /api/v1/admin/live-feed every 10s.
- * Uses admin token/key stored by the existing admin login flow; never leaks data publicly.
+ * Supports shared externalEvents/externalStatus to avoid double-polling when paired with AdminHeartbeat3D.
  */
 export const LiveSocFeedCard: React.FC<LiveSocFeedCardProps> = ({
   apiBase = import.meta.env.VITE_API_BASE_URL || 'https://cyberraksha-backend.onrender.com',
+  externalEvents,
+  externalStatus,
 }) => {
-  const [events, setEvents] = useState<LiveFeedEvent[]>([]);
-  const [status, setStatus] = useState<'LIVE' | 'AUTH_REQUIRED' | 'OFFLINE'>('LIVE');
+  const [events, setEvents] = useState<LiveFeedEvent[]>(externalEvents ?? []);
+  const [status, setStatus] = useState<'LIVE' | 'AUTH_REQUIRED' | 'OFFLINE'>(externalStatus ?? 'LIVE');
 
   useEffect(() => {
+    if (externalEvents !== undefined) {
+      setEvents(externalEvents);
+      if (externalStatus) setStatus(externalStatus);
+      return;
+    }
     let active = true;
     const load = async () => {
       const token =
@@ -66,7 +75,7 @@ export const LiveSocFeedCard: React.FC<LiveSocFeedCardProps> = ({
       active = false;
       clearInterval(timer);
     };
-  }, [apiBase]);
+  }, [apiBase, externalEvents, externalStatus]);
 
   return (
     <div className="rounded-2xl border border-cyan-500/30 bg-[#0A1328]/80 backdrop-blur-md p-4 space-y-3">

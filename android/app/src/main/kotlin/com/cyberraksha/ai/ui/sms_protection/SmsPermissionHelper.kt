@@ -28,18 +28,13 @@ object SmsPermissionHelper {
             }
         }
 
-        // 2. Check standard runtime permissions (RECEIVE_SMS & READ_SMS)
+        // 2. Check standard runtime permission (RECEIVE_SMS only — app never reads inbox history)
         val hasReceive = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.RECEIVE_SMS
         ) == PackageManager.PERMISSION_GRANTED
 
-        val hasRead = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.READ_SMS
-        ) == PackageManager.PERMISSION_GRANTED
-
-        if (hasReceive && hasRead) {
+        if (hasReceive) {
             return SmsAccessMode.PERMISSION_GRANTED
         }
 

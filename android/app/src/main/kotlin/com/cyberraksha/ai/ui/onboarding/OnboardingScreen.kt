@@ -151,10 +151,7 @@ fun OnboardingScreen(
                 actionLabel = "Grant SMS Permission",
                 onAction = {
                     smsLauncher.launch(
-                        arrayOf(
-                            Manifest.permission.RECEIVE_SMS,
-                            Manifest.permission.READ_SMS
-                        )
+                        arrayOf(Manifest.permission.RECEIVE_SMS)
                     )
                 }
             )

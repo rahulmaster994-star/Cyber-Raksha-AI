@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
@@ -8,13 +10,36 @@ plugins {
 android {
   namespace = "com.cyberraksha.ai"
   compileSdk = 36
+
+  val keystorePropsFile = sequenceOf(
+    rootProject.file("../keystore.properties"),
+    rootProject.file("keystore.properties")
+  ).firstOrNull { it.exists() }
+  val keystoreProps = Properties()
+  if (keystorePropsFile != null) {
+    keystorePropsFile.inputStream().use { keystoreProps.load(it) }
+  }
+
   defaultConfig {
     applicationId = "com.cyberraksha.ai"
     minSdk = 26
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0.0"
+    versionCode = 2
+    versionName = "1.0.1"
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+  }
+
+  signingConfigs {
+    if (keystorePropsFile != null) {
+      create("release") {
+        storeFile = file(keystoreProps.getProperty("storeFile") ?: error("Missing storeFile in keystore.properties"))
+        storePassword = keystoreProps.getProperty("storePassword") ?: error("Missing storePassword in keystore.properties")
+        keyAlias = keystoreProps.getProperty("keyAlias") ?: error("Missing keyAlias in keystore.properties")
+        keyPassword = keystoreProps.getProperty("keyPassword") ?: error("Missing keyPassword in keystore.properties")
+        enableV2Signing = true
+        enableV3Signing = true
+      }
+    }
   }
 
   buildTypes {
@@ -25,7 +50,15 @@ android {
     release {
       isMinifyEnabled = true
       isShrinkResources = true
-      signingConfig = signingConfigs.getByName("debug")
+      val releaseSigning = signingConfigs.findByName("release")
+      if (releaseSigning != null) {
+        signingConfig = releaseSigning
+      } else {
+        val isReleaseTask = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+        if (isReleaseTask) {
+          throw GradleException("Release signing requires keystore.properties (never falls back to debug). See docs/RELEASE_SIGNING.md.")
+        }
+      }
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       buildConfigField("String", "BASE_URL", "\"https://cyberraksha-backend.onrender.com\"")
     }

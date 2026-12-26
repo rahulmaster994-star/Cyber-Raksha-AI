@@ -97,12 +97,9 @@ fun SmsProtectionScreen(
                 StatusBanner(
                     accessMode = state.accessMode,
                     onRequestRole = {
-                        // First request standard SMS runtime permissions for seamless background monitoring
+                        // Request RECEIVE_SMS only (app inspects incoming broadcasts; never reads inbox history)
                         smsPermissionLauncher.launch(
-                            arrayOf(
-                                android.Manifest.permission.RECEIVE_SMS,
-                                android.Manifest.permission.READ_SMS
-                            )
+                            arrayOf(android.Manifest.permission.RECEIVE_SMS)
                         )
                     }
                 )

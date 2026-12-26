@@ -233,16 +233,27 @@ def test_admin_feature_flags_management():
 
 def test_admin_feedback_review_workflow():
     """Verify human reviewer can inspect pending feedback and record a verdict."""
-    # 1. Submit feedback
-    client.post(
-        "/api/v1/feedback/submit",
-        json={
-            "target_identifier": "https://suspicious-review-test.net",
-            "feedback_category": "FALSE_NEGATIVE",
-            "user_explanation": "Missed malicious login page."
-        },
-        headers=TEST_BYPASS
-    )
+    from types import SimpleNamespace
+    from app.api.routes.auth import get_current_user
+
+    def _mock_user():
+        return SimpleNamespace(id=1, username="pilot_test_user", email="pilot@test.local", role="USER", is_active=True)
+
+    app.dependency_overrides[get_current_user] = _mock_user
+    try:
+        # 1. Submit feedback (authenticated user required)
+        res_submit = client.post(
+            "/api/v1/feedback/submit",
+            json={
+                "target_identifier": "https://suspicious-review-test.net",
+                "feedback_category": "FALSE_NEGATIVE",
+                "user_explanation": "Missed malicious login page."
+            },
+            headers=TEST_BYPASS
+        )
+        assert res_submit.status_code == 201
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
 
     # 2. Get pending items
     res_pending = client.get("/api/v1/admin/feedback/pending", headers=COMBINED_ADMIN_HEADERS)
