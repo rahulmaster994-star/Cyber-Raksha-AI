@@ -10,6 +10,8 @@ a multi-day window, and expire. See SPAM_NUMBER_SOURCES.md for the full source
 review (TRAI/Chakshu publish no downloadable scam-number list for India).
 """
 import csv
+import json
+import urllib.parse
 import io
 import re
 import time
@@ -177,6 +179,56 @@ def ingest_counts(
     return stats
 
 
+def parse_ftc_api_page(payload: Dict) -> Tuple[Counter, Dict[str, Counter], int]:
+    counts: Counter = Counter()
+    subjects: Dict[str, Counter] = defaultdict(Counter)
+    for item in payload.get("data", []):
+        attrs = item.get("attributes", {})
+        number = normalize_us_number(attrs.get("company-phone-number") or "")
+        if not number:
+            continue
+        counts[number] += 1
+        subjects[number][_category_for_subject(attrs.get("subject") or "")] += 1
+    total = int(payload.get("meta", {}).get("records-total", 0) or 0)
+    return counts, subjects, total
+
+
+def fetch_ftc_api_counts(api_key: str, now: datetime, page_fetcher=None):
+    """Aggregate recent complaints via api.ftc.gov (50 records/page)."""
+    date_from = (now - timedelta(days=settings.FTC_DNC_WINDOW_DAYS)).date().isoformat()
+    date_to = now.date().isoformat()
+    counts: Counter = Counter()
+    subjects: Dict[str, Counter] = defaultdict(Counter)
+    offset, total, rows = 0, None, 0
+    for _ in range(settings.FTC_DNC_API_MAX_PAGES):
+        query = urllib.parse.urlencode({
+            "created_date_from": f'"{date_from}"',
+            "created_date_to": f'"{date_to}"',
+            "items_per_page": 50, "offset": offset,
+        })
+        url = f"https://api.ftc.gov/v0/dnc-complaints?{query}"
+        if page_fetcher is not None:
+            payload = page_fetcher(url)
+        else:
+            request = urllib.request.Request(url, headers={
+                "User-Agent": "CyberRaksha/1.0.6 (+spam-number-feed)",
+                "X-Api-Key": api_key,
+            })
+            with urllib.request.urlopen(request, timeout=30) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+        page_counts, page_subjects, page_total = parse_ftc_api_page(payload)
+        if total is None:
+            total = page_total
+        counts.update(page_counts)
+        for number, cats in page_subjects.items():
+            subjects[number].update(cats)
+        rows += len(payload.get("data", []))
+        offset += 50
+        if rows >= (total or 0) or not payload.get("data"):
+            break
+    return counts, subjects, rows, total or rows
+
+
 def fetch_csv(url: str) -> str:
     request = urllib.request.Request(url, headers={"User-Agent": "CyberRaksha/1.0.6 (+spam-number-feed)"})
     with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - fixed FTC template
@@ -227,6 +279,14 @@ def ingest_ftc_dnc(
         except Exception as exc:
             errors.append(f"{template}: {type(exc).__name__}: {exc}")
 
+    if not files and settings.FTC_DNC_API_KEY:
+        try:
+            counts, subjects, total_rows, _total = fetch_ftc_api_counts(settings.FTC_DNC_API_KEY, now)
+            if total_rows:
+                files = [f"api.ftc.gov {settings.FTC_DNC_WINDOW_DAYS}d window"]
+        except Exception as exc:
+            errors.append(f"api.ftc.gov: {type(exc).__name__}")
+
     if not files:
         db.add(ThreatFeedLog(source_name=SOURCE_FTC, feed_url=template[:512], status="FAILED",
                              records_added=0, records_updated=0,
@@ -236,7 +296,7 @@ def ingest_ftc_dnc(
         return {"status": "FAILED", "source": SOURCE_FTC, "errors": errors}
 
     stats = ingest_counts(db, counts, subjects,
-                          source_reference=f"FTC DNC daily CSVs: {', '.join(files)}", now=now)
+                          source_reference=f"FTC DNC feed: {', '.join(files)}", now=now)
     db.add(ThreatFeedLog(source_name=SOURCE_FTC, feed_url=template[:512], status="SUCCESS",
                          records_added=stats["added"], records_updated=stats["updated"],
                          duration_seconds=round(time.time() - started, 2),

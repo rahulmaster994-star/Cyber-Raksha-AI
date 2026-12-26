@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     FTC_DNC_WINDOW_DAYS: int = 7
     FTC_DNC_EXPIRY_DAYS: int = 90
     SPAM_NUMBER_SYNC_MAX_LIMIT: int = 5000
+    # Optional api.data.gov key: enables api.ftc.gov fallback when the FTC CSV
+    # CDN is unreachable (Akamai returned 404 to laptop and Render IPs in Dec 2026).
+    FTC_DNC_API_KEY: str = ""
+    FTC_DNC_API_MAX_PAGES: int = 1200
 
     # Phase B2.1 & B3 Cryptographic Secrets
     # Pepper key for HMAC-based SMS threat hashing (immune to rainbow table attacks)

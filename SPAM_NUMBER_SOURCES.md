@@ -43,10 +43,13 @@ complaints: threshold + expiry + warn-only.
   `ThreatFeedLog`. Config: `SPAM_NUMBER_FEED_ENABLED`, `FTC_DNC_CSV_URL`
   (template with `{date}`), `FTC_DNC_MIN_REPORTS`, `FTC_DNC_WINDOW_DAYS`,
   `FTC_DNC_EXPIRY_DAYS`.
-- Note: FTC's CDN (Akamai) returned HTTP 404 to the developer laptop/VM IPs
-  during v1.0.6 development, so local seeding could not complete there; the
-  production backend (Render, US) performs ingestion on its scheduler cycle.
-  Numbers are never fabricated and raw CSVs are not bundled into the app.
+- Note: FTC's CDN (Akamai) returned HTTP 404 to the developer laptop, the
+  build VM, and the production Render backend during v1.0.6 (verified
+  2026-12-26 in the production scheduler status), so no numbers were seeded
+  yet — numbers are never fabricated and raw CSVs are not bundled into the
+  app. Remedy: set `FTC_DNC_API_KEY` (free api.data.gov key) on the backend;
+  ingestion then falls back to `api.ftc.gov/v0/dnc-complaints` automatically
+  when the CSVs are unreachable.
 
 ## Mobile sync
 

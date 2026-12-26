@@ -36,7 +36,9 @@ labelled, expiring, and never blocking on unverified data alone.
 - FTC complaints are unverified and caller ID can be spoofed — that is why
   these numbers warn instead of blocking, and why they expire.
 - Backend ingestion runs on the production scheduler (daily due-check) or via
-  the admin trigger. During development the FTC CDN returned 404 to the
-  laptop, so first seeding happens on the production backend, not locally.
+  the admin trigger. The FTC CSV CDN returned 404 to the laptop and to the
+  production backend (verified 2026-12-26), so no numbers are seeded yet;
+  setting a free `FTC_DNC_API_KEY` (api.data.gov) on the backend enables the
+  automatic api.ftc.gov fallback.
 - Version: 1.0.6 (versionCode 7). No new UI strings; existing 24-language
   catalog keys reused (i18n audit remains 0).
