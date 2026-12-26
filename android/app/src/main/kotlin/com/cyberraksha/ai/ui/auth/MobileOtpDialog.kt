@@ -71,12 +71,12 @@ fun MobileOtpDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = state.message,
+                    text = com.cyberraksha.ai.core.CurrentStrings.localizeDynamic(state.message),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
                 Text(
-                    text = "Valid for ${state.expiryMinutes} minutes. ${strings.doNotActionLabel}",
+                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_valid_for_0_minutes_1_97ce00", state.expiryMinutes, strings.doNotActionLabel),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary
                 )

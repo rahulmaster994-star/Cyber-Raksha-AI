@@ -50,8 +50,8 @@ fun WebProtectionScreen(
     Scaffold(
         topBar = {
             CyberTopBar(
-                title = "Website & Link Protection",
-                subtitle = if (state.isVpnRunning) "DNS SHIELD ACTIVE" else "URL AI SCANNER READY",
+                title = com.cyberraksha.ai.core.CurrentStrings.trf("f_website_link_protection_b96d85"),
+                subtitle = if (state.isVpnRunning) com.cyberraksha.ai.core.CurrentStrings.trf("f_dns_shield_active_4d797d") else com.cyberraksha.ai.core.CurrentStrings.trf("f_url_ai_scanner_ready_9fc2ca"),
                 onBack = onBack,
                 actions = {
                     IconButton(onClick = { showReportDialog = true }) {
@@ -85,24 +85,24 @@ fun WebProtectionScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 CyberStatusBadge(
-                                    text = if (state.isVpnRunning) "DNS VPN CONNECTED" else "DNS VPN DISCONNECTED",
+                                    text = if (state.isVpnRunning) com.cyberraksha.ai.core.CurrentStrings.trf("f_dns_vpn_connected_688d15") else com.cyberraksha.ai.core.CurrentStrings.trf("f_dns_vpn_disconnected_b39dec"),
                                     color = vpnColor
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "Real-Time DNS Web Shield",
+                                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_real_time_dns_web_shield_3ec09c"),
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TextPrimary
                                 )
                                 Text(
-                                    text = "Blocked domains this session: ${state.blockedDomainsCount}",
+                                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_blocked_domains_this_session_0_5c51d0", state.blockedDomainsCount),
                                     fontSize = 12.sp,
                                     color = TextSecondary
                                 )
                                 state.lastBlockedDomain?.let { dom ->
                                     Text(
-                                        text = "Last blocked: $dom",
+                                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_last_blocked_0_e7e66a", dom),
                                         fontSize = 11.sp,
                                         color = SeverityCritical
                                     )
@@ -113,14 +113,14 @@ fun WebProtectionScreen(
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "Note: DNS filtering inspects domain lookups without decrypting HTTPS traffic or reading cookies/passwords. Private DNS / DoH in browsers may bypass local DNS filtering.",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_note_dns_filtering_inspects_domain_lookups_witho_226397"),
                             fontSize = 11.sp,
                             color = TextSecondary,
                             lineHeight = 15.sp
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         CyberGlowButton(
-                            text = if (state.isVpnRunning) "Disconnect DNS Web Shield" else "Enable Real-Time DNS Shield",
+                            text = if (state.isVpnRunning) com.cyberraksha.ai.core.CurrentStrings.trf("f_disconnect_dns_web_shield_249a6f") else com.cyberraksha.ai.core.CurrentStrings.trf("f_enable_real_time_dns_shield_60fb00"),
                             onClick = {
                                 if (state.isVpnRunning) {
                                     CyberRakshaDnsVpnService.stop(context)
@@ -139,14 +139,14 @@ fun WebProtectionScreen(
                 item {
                     CyberGlassCard {
                         Text(
-                            text = "AI Website & Link Scanner",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_ai_website_link_scanner_6ab238"),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Paste any link to analyze domain structure, Punycode/homoglyphs, brand impersonation, and threat intelligence.",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_paste_any_link_to_analyze_domain_structure_punyc_73fdf7"),
                             fontSize = 12.sp,
                             color = TextSecondary
                         )
@@ -155,8 +155,8 @@ fun WebProtectionScreen(
                         OutlinedTextField(
                             value = state.urlInput,
                             onValueChange = viewModel::onUrlInputChanged,
-                            label = { Text("Enter Website URL") },
-                            placeholder = { Text("https://example.com") },
+                            label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_enter_website_url_26a1e8")) },
+                            placeholder = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_https_example_com_c984d0")) },
                             leadingIcon = { Icon(Icons.Default.Link, contentDescription = null, tint = CyberCyan) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -180,7 +180,7 @@ fun WebProtectionScreen(
 
                         Spacer(modifier = Modifier.height(12.dp))
                         CyberGlowButton(
-                            text = "Scan Website",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_scan_website_5c1833"),
                             onClick = { viewModel.scanUrl() },
                             isLoading = state.isScanning,
                             icon = Icons.Default.Search
@@ -206,13 +206,13 @@ fun WebProtectionScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Scan History (${state.scanHistory.size})",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_scan_history_0_f197c9", state.scanHistory.size),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary
                         )
                         Text(
-                            text = "Tap any scan for details",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_tap_any_scan_for_details_3db870"),
                             fontSize = 11.sp,
                             color = TextSecondary
                         )
@@ -223,7 +223,7 @@ fun WebProtectionScreen(
                     item {
                         CyberGlassCard {
                             Text(
-                                text = "No website scans recorded yet. Enter a URL above to run your first AI scan.",
+                                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_no_website_scans_recorded_yet_enter_a_url_above_761612"),
                                 fontSize = 12.sp,
                                 color = TextSecondary
                             )
@@ -277,26 +277,26 @@ fun WebProtectionScreen(
         AlertDialog(
             onDismissRequest = { selectedHistoryItem = null },
             containerColor = DarkSurface,
-            title = { Text(item.normalizedDomain.ifBlank { "Scan Report" }, color = CyberCyan, fontWeight = FontWeight.Bold) },
+            title = { Text(item.normalizedDomain.ifBlank { com.cyberraksha.ai.core.CurrentStrings.trf("f_scan_report_c6395f") }, color = CyberCyan, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Classification: ${item.riskClassification} (${item.riskScore.toInt()}/100)", color = classificationColor(item.riskClassification), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text("HTTPS: ${if (item.isHttps) "Enabled" else "Not HTTPS"} • Subdomains: ${item.subdomainCount}", color = TextSecondary, fontSize = 12.sp)
-                    Text("IP URL: ${if (item.hasIpAddress) "Yes" else "No"} • Punycode: ${if (item.hasPunycode) "Detected" else "No"}", color = TextSecondary, fontSize = 12.sp)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_classification_0_1_100_3bbf8d", item.riskClassification, item.riskScore.toInt()), color = classificationColor(item.riskClassification), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_https_0_subdomains_1_aeda3e", if (item.isHttps) com.cyberraksha.ai.core.CurrentStrings.trf("f_enabled_00d23a") else com.cyberraksha.ai.core.CurrentStrings.trf("f_not_https_7e786c"), item.subdomainCount), color = TextSecondary, fontSize = 12.sp)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_ip_url_0_punycode_1_c9fa30", if (item.hasIpAddress) com.cyberraksha.ai.core.CurrentStrings.trf("f_yes_93cba0") else com.cyberraksha.ai.core.CurrentStrings.trf("f_no_bafd73"), if (item.hasPunycode) com.cyberraksha.ai.core.CurrentStrings.trf("f_detected_495ede") else com.cyberraksha.ai.core.CurrentStrings.trf("f_no_bafd73")), color = TextSecondary, fontSize = 12.sp)
                     item.brandImpersonation?.let {
-                        Text("Brand Impersonation: $it", color = SeverityHigh, fontSize = 12.sp)
+                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_brand_impersonation_0_294dab", it), color = SeverityHigh, fontSize = 12.sp)
                     }
                     if (item.detectionReasons.isNotBlank()) {
-                        Text("Detection Reasons:", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_detection_reasons_97c3c8"), color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                         Text(item.detectionReasons, color = TextSecondary, fontSize = 11.sp)
                     }
-                    Text("Recommendation: ${item.recommendedAction}", color = CyberCyan, fontSize = 12.sp)
-                    Text("Model: ${item.modelVersion}", color = TextDisabled, fontSize = 10.sp)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_recommendation_0_917aa4", item.recommendedAction), color = CyberCyan, fontSize = 12.sp)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_model_0_20574b", item.modelVersion), color = TextDisabled, fontSize = 10.sp)
                 }
             },
             confirmButton = {
                 TextButton(onClick = { selectedHistoryItem = null }) {
-                    Text("Close", color = CyberCyan)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("closeBtn"), color = CyberCyan)
                 }
             }
         )
@@ -311,27 +311,27 @@ fun WebProtectionScreen(
         AlertDialog(
             onDismissRequest = { showReportDialog = false },
             containerColor = DarkSurface,
-            title = { Text("Report Suspicious Website", color = CyberCyan, fontWeight = FontWeight.Bold) },
+            title = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_report_suspicious_website_a04d89"), color = CyberCyan, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
                         value = reportUrl,
                         onValueChange = { reportUrl = it },
-                        label = { Text("Website URL or Domain") },
+                        label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_website_url_or_domain_2888fa")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = reportCategory,
                         onValueChange = { reportCategory = it },
-                        label = { Text("Threat Category (e.g. PHISHING, SCAM)") },
+                        label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_threat_category_e_g_phishing_scam_225105")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = reportDesc,
                         onValueChange = { reportDesc = it },
-                        label = { Text("Description (optional)") },
+                        label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_description_optional_0ba330")) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -344,12 +344,12 @@ fun WebProtectionScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = CyberCyan, contentColor = DarkBackground)
                 ) {
-                    Text("Submit Report", fontWeight = FontWeight.Bold)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("submitReportBtn"), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showReportDialog = false }) {
-                    Text("Cancel", color = TextSecondary)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("cancelBtn"), color = TextSecondary)
                 }
             }
         )
@@ -388,7 +388,7 @@ private fun UrlAnalysisResultCard(
 
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = "HTTPS: ${if (result.isHttps) "Yes" else "No (Insecure HTTP)"}  •  Subdomains: ${result.subdomainCount}  •  IP URL: ${if (result.hasIpAddress) "Yes" else "No"}  •  Punycode: ${if (result.hasPunycode) "Yes" else "No"}",
+            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_https_0_subdomains_1_ip_url_2_punycode_3_7517b5", if (result.isHttps) com.cyberraksha.ai.core.CurrentStrings.trf("f_yes_93cba0") else com.cyberraksha.ai.core.CurrentStrings.trf("f_no_insecure_http_285367"), result.subdomainCount, if (result.hasIpAddress) com.cyberraksha.ai.core.CurrentStrings.trf("f_yes_93cba0") else com.cyberraksha.ai.core.CurrentStrings.trf("f_no_bafd73"), if (result.hasPunycode) com.cyberraksha.ai.core.CurrentStrings.trf("f_yes_93cba0") else com.cyberraksha.ai.core.CurrentStrings.trf("f_no_bafd73")),
             fontSize = 11.sp,
             color = TextSecondary
         )
@@ -396,7 +396,7 @@ private fun UrlAnalysisResultCard(
         result.brandImpersonation?.let { brand ->
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Brand Impersonation Indicator: $brand",
+                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_brand_impersonation_indicator_0_3da24a", brand),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = SeverityHigh
@@ -405,7 +405,7 @@ private fun UrlAnalysisResultCard(
 
         if (result.detectionReasons.isNotEmpty()) {
             Spacer(modifier = Modifier.height(10.dp))
-            Text("Detection Reasons:", fontWeight = FontWeight.SemiBold, color = TextPrimary, fontSize = 12.sp)
+            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_detection_reasons_97c3c8"), fontWeight = FontWeight.SemiBold, color = TextPrimary, fontSize = 12.sp)
             Spacer(modifier = Modifier.height(4.dp))
             result.detectionReasons.forEach { reason ->
                 Text("• $reason", fontSize = 12.sp, color = TextSecondary)
@@ -413,7 +413,7 @@ private fun UrlAnalysisResultCard(
         }
 
         Spacer(modifier = Modifier.height(10.dp))
-        Text("Recommended Action:", fontWeight = FontWeight.SemiBold, color = CyberCyan, fontSize = 12.sp)
+        Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_recommended_action_79a5a5"), fontWeight = FontWeight.SemiBold, color = CyberCyan, fontSize = 12.sp)
         Text(result.recommendedAction, fontSize = 12.sp, color = TextPrimary)
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -422,11 +422,11 @@ private fun UrlAnalysisResultCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Model v${result.modelVersion}", fontSize = 10.sp, color = TextDisabled)
+            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_model_v_0_43add5", result.modelVersion), fontSize = 10.sp, color = TextDisabled)
             TextButton(onClick = onReportClick) {
                 Icon(Icons.Default.Flag, contentDescription = null, tint = SeverityHigh, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Report Suspicious URL", color = SeverityHigh, fontSize = 12.sp)
+                Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_report_suspicious_url_f129ab"), color = SeverityHigh, fontSize = 12.sp)
             }
         }
     }

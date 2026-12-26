@@ -75,7 +75,7 @@ fun ComplaintAssistantScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Cybercrime Complaint Assistant", fontWeight = FontWeight.Bold) },
+                title = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_cybercrime_complaint_assistant_d00729"), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = com.cyberraksha.ai.core.LocalAppStrings.current.tr("backDesc"))
@@ -111,13 +111,13 @@ fun ComplaintAssistantScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "🚨 Financial Fraud Emergency",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_financial_fraud_emergency_e0b93d"),
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFFFF453A),
                             fontSize = 14.sp
                         )
                         Text(
-                            text = "Dial 1930 within the 'Golden Hour' to request immediate bank account freeze.",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_dial_1930_within_the_golden_hour_to_request_imme_143255"),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -148,12 +148,12 @@ fun ComplaintAssistantScreen(
                 Tab(
                     selected = activeTab == 0,
                     onClick = { activeTab = 0 },
-                    text = { Text("Draft Complaint", fontWeight = FontWeight.Bold) }
+                    text = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_draft_complaint_68c107"), fontWeight = FontWeight.Bold) }
                 )
                 Tab(
                     selected = activeTab == 1,
                     onClick = { activeTab = 1 },
-                    text = { Text("Tracked Cases (${complaintsList.size})", fontWeight = FontWeight.Bold) }
+                    text = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_tracked_cases_0_cc8cfc", complaintsList.size), fontWeight = FontWeight.Bold) }
                 )
             }
 
@@ -164,7 +164,7 @@ fun ComplaintAssistantScreen(
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
                     item {
                         Text(
-                            "Step 1: Incident Evidence Summary",
+                            com.cyberraksha.ai.core.CurrentStrings.trf("f_step_1_incident_evidence_summary_e5ee22"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = CyberCyan
@@ -174,14 +174,14 @@ fun ComplaintAssistantScreen(
                         OutlinedTextField(
                             value = suspectIdentifier,
                             onValueChange = { suspectIdentifier = it },
-                            label = { Text("Suspect Identifier (Phone / UPI / URL)") },
+                            label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_suspect_identifier_phone_upi_url_afdf0c")) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
                         )
                         Spacer(modifier = Modifier.height(10.dp))
 
                         // Category Dropdown / Pills
-                        Text("Fraud Category:", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_fraud_category_5ceda9"), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -214,7 +214,7 @@ fun ComplaintAssistantScreen(
                         OutlinedTextField(
                             value = financialLoss,
                             onValueChange = { financialLoss = it },
-                            label = { Text("Financial Loss in INR (0 if none)") },
+                            label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_financial_loss_in_inr_0_if_none_f8b8a6")) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
@@ -224,7 +224,7 @@ fun ComplaintAssistantScreen(
                         OutlinedTextField(
                             value = description,
                             onValueChange = { description = it },
-                            label = { Text("Incident Description & Sequence of Events") },
+                            label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_incident_description_sequence_of_events_7b04db")) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(110.dp),
@@ -236,7 +236,7 @@ fun ComplaintAssistantScreen(
                         Button(
                             onClick = {
                                 if (description.length < 10) {
-                                    Toast.makeText(context, "Please describe the incident in detail.", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, com.cyberraksha.ai.core.CurrentStrings.trf("f_please_describe_the_incident_in_detail_6e0639"), Toast.LENGTH_SHORT).show()
                                     return@Button
                                 }
                                 isSubmitting = true
@@ -258,9 +258,9 @@ fun ComplaintAssistantScreen(
                                         if (resp.isSuccessful && resp.body() != null) {
                                             generatedComplaint = resp.body()
                                             complaintsList = listOf(resp.body()!!) + complaintsList
-                                            Toast.makeText(context, "Draft Generated Successfully!", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, com.cyberraksha.ai.core.CurrentStrings.trf("f_draft_generated_successfully_787977"), Toast.LENGTH_SHORT).show()
                                         } else {
-                                            Toast.makeText(context, "Draft creation failed: ${resp.message()}", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, com.cyberraksha.ai.core.CurrentStrings.trf("f_draft_creation_failed_0_328a82", resp.message()), Toast.LENGTH_SHORT).show()
                                         }
                                     } catch (e: Exception) {
                                         Toast.makeText(context, "Error: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
@@ -279,7 +279,7 @@ fun ComplaintAssistantScreen(
                             if (isSubmitting) {
                                 CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(20.dp))
                             } else {
-                                Text("Generate Structured Draft", fontWeight = FontWeight.Bold)
+                                Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_generate_structured_draft_34835e"), fontWeight = FontWeight.Bold)
                             }
                         }
 
@@ -292,7 +292,7 @@ fun ComplaintAssistantScreen(
                             ) {
                                 Column(modifier = Modifier.padding(16.dp)) {
                                     Text(
-                                        "Complaint Draft: ${draft.complaintId}",
+                                        com.cyberraksha.ai.core.CurrentStrings.trf("f_complaint_draft_0_a133d7", draft.complaintId),
                                         fontWeight = FontWeight.Bold,
                                         color = CyberCyan
                                     )
@@ -308,16 +308,16 @@ fun ComplaintAssistantScreen(
                                         Button(
                                             onClick = {
                                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                                val clip = ClipData.newPlainText("Evidence Summary", draft.evidenceSummary ?: draft.description)
+                                                val clip = ClipData.newPlainText(com.cyberraksha.ai.core.CurrentStrings.trf("f_evidence_summary_52c56a"), draft.evidenceSummary ?: draft.description)
                                                 clipboard.setPrimaryClip(clip)
-                                                Toast.makeText(context, "Copied evidence summary!", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, com.cyberraksha.ai.core.CurrentStrings.trf("f_copied_evidence_summary_71b74c"), Toast.LENGTH_SHORT).show()
                                             },
                                             modifier = Modifier.weight(1f),
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0x3300E5FF), contentColor = CyberCyan)
                                         ) {
                                             Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Copy Evidence")
+                                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_copy_evidence_723924"))
                                         }
 
                                         Button(
@@ -330,7 +330,7 @@ fun ComplaintAssistantScreen(
                                         ) {
                                             Icon(Icons.Default.Launch, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.width(4.dp))
-                                            Text("cybercrime.gov.in")
+                                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_cybercrime_gov_in_bba397"))
                                         }
                                     }
 
@@ -339,7 +339,7 @@ fun ComplaintAssistantScreen(
                                     Spacer(modifier = Modifier.height(14.dp))
 
                                     Text(
-                                        "Step 2: Enter Official Acknowledgement Number",
+                                        com.cyberraksha.ai.core.CurrentStrings.trf("f_step_2_enter_official_acknowledgement_number_a9e0cc"),
                                         fontWeight = FontWeight.Bold,
                                         color = SeverityLow,
                                         fontSize = 13.sp
@@ -348,8 +348,8 @@ fun ComplaintAssistantScreen(
                                     OutlinedTextField(
                                         value = ackInput,
                                         onValueChange = { ackInput = it },
-                                        label = { Text("Ack / FIR Reference Number") },
-                                        placeholder = { Text("e.g. 2026/001930/XXXX") },
+                                        label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_ack_fir_reference_number_3eccb2")) },
+                                        placeholder = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_e_g_2026_001930_xxxx_6d3688")) },
                                         modifier = Modifier.fillMaxWidth(),
                                         singleLine = true
                                     )
@@ -368,7 +368,7 @@ fun ComplaintAssistantScreen(
                                                     )
                                                     if (resp.isSuccessful && resp.body() != null) {
                                                         generatedComplaint = resp.body()
-                                                        Toast.makeText(context, "Official Ack Recorded!", Toast.LENGTH_SHORT).show()
+                                                        Toast.makeText(context, com.cyberraksha.ai.core.CurrentStrings.trf("f_official_ack_recorded_bc9218"), Toast.LENGTH_SHORT).show()
                                                     }
                                                 } catch (e: Exception) {
                                                     Toast.makeText(context, "Error: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
@@ -378,7 +378,7 @@ fun ComplaintAssistantScreen(
                                         modifier = Modifier.fillMaxWidth(),
                                         colors = ButtonDefaults.buttonColors(containerColor = SeverityLow, contentColor = Color.Black)
                                     ) {
-                                        Text("Record & Start Official Tracking", fontWeight = FontWeight.Bold)
+                                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_record_start_official_tracking_6d2b7c"), fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -389,7 +389,7 @@ fun ComplaintAssistantScreen(
                 // Tracked Cases Tab
                 if (complaintsList.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No complaints filed yet.", color = TextSecondary)
+                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_no_complaints_filed_yet_a670be"), color = TextSecondary)
                     }
                 } else {
                     LazyColumn(
@@ -431,10 +431,10 @@ fun ComplaintAssistantScreen(
                                         }
                                     }
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    Text("Category: ${item.complaintCategory}", style = MaterialTheme.typography.bodySmall, color = TextPrimary)
+                                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_category_0_0b9d06", item.complaintCategory), style = MaterialTheme.typography.bodySmall, color = TextPrimary)
                                     if (item.officialAckNumber != null) {
                                         Text(
-                                            "Official Ack: ${item.officialAckNumber}",
+                                            com.cyberraksha.ai.core.CurrentStrings.trf("f_official_ack_0_936474", item.officialAckNumber),
                                             style = MaterialTheme.typography.bodySmall,
                                             fontWeight = FontWeight.Bold,
                                             color = SeverityLow

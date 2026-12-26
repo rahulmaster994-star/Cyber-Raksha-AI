@@ -170,7 +170,7 @@ fun DashboardScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.Shield,
-                            contentDescription = "Shield",
+                            contentDescription = com.cyberraksha.ai.core.CurrentStrings.trf("f_shield_970da5"),
                             tint = CyberCyan,
                             modifier = Modifier.size(24.dp)
                         )
@@ -184,7 +184,7 @@ fun DashboardScreen(
                                 letterSpacing = 1.sp
                             )
                             Text(
-                                text = if (state.isConnected) "SOC CLOUD LINKED" else "LOCAL DEFENSE ACTIVE",
+                                text = if (state.isConnected) com.cyberraksha.ai.core.CurrentStrings.trf("f_soc_cloud_linked_8d7705") else com.cyberraksha.ai.core.CurrentStrings.trf("f_local_defense_active_7f97bb"),
                                 fontSize = 10.sp,
                                 color = if (state.isConnected) SeverityLow else SeverityMedium
                             )
@@ -219,7 +219,7 @@ fun DashboardScreen(
                     IconButton(onClick = onNavigateToComplaints) {
                         Icon(
                             imageVector = Icons.Default.Gavel,
-                            contentDescription = "Cybercrime Complaint Assistant",
+                            contentDescription = com.cyberraksha.ai.core.CurrentStrings.trf("f_cybercrime_complaint_assistant_d00729"),
                             tint = CyberCyan
                         )
                     }
@@ -279,25 +279,25 @@ fun DashboardScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             CyberStatusBadge(
-                                text = if (state.autonomousProtectionEnabled) "DEVICE ${state.securityPosture}" else "SHIELDS PAUSED",
+                                text = if (state.autonomousProtectionEnabled) "DEVICE ${state.securityPosture}" else com.cyberraksha.ai.core.CurrentStrings.trf("f_shields_paused_683a1c"),
                                 color = scoreColor
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Welcome, ${userName?.takeIf { it.isNotBlank() } ?: "Protector"}",
+                                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_welcome_0_68cc4b", userName?.takeIf { it.isNotBlank() } ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_protector_abf2ef")),
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "$activeShieldsCount/5 defense shields enabled • ${state.totalThreatsBlocked} threats flagged",
+                                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_0_5_defense_shields_enabled_1_threats_flagged_97e4d0", activeShieldsCount, state.totalThreatsBlocked),
                                 fontSize = 12.sp,
                                 color = TextSecondary
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Security Score: $realProtectionScore%",
+                                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_security_score_0_bcf2fd", realProtectionScore),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = scoreColor
@@ -327,32 +327,32 @@ fun DashboardScreen(
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
                                 Text(
-                                    text = "Website & Link Protection",
+                                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_website_link_protection_b96d85"),
                                     fontWeight = FontWeight.Bold,
                                     color = TextPrimary,
                                     fontSize = 15.sp
                                 )
                                 Text(
-                                    text = if (vpnConnected) "DNS Web Shield Connected" else "URL AI Scanner Ready (VPN Off)",
+                                    text = if (vpnConnected) com.cyberraksha.ai.core.CurrentStrings.trf("f_dns_web_shield_connected_70a59c") else com.cyberraksha.ai.core.CurrentStrings.trf("f_url_ai_scanner_ready_vpn_off_0e909d"),
                                     fontSize = 11.sp,
                                     color = if (vpnConnected) SeverityLow else TextSecondary
                                 )
                             }
                         }
                         CyberStatusBadge(
-                            text = if (state.webProtectionEnabled) "ENABLED" else "PAUSED",
+                            text = if (state.webProtectionEnabled) com.cyberraksha.ai.core.CurrentStrings.trf("f_enabled_c8cf6e") else com.cyberraksha.ai.core.CurrentStrings.trf("f_paused_99b243"),
                             color = if (state.webProtectionEnabled) SeverityLow else SeverityMedium
                         )
                     }
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "URLs Scanned: $totalUrlsScanned  •  Domains Blocked: $blockedDomainsCount",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_urls_scanned_0_domains_blocked_1_750ea5", totalUrlsScanned, blockedDomainsCount),
                         fontSize = 12.sp,
                         color = TextPrimary,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "Last threat: ${lastBlockedDomain ?: state.localIncidents.firstOrNull { it.incidentType.startsWith("WEB") }?.indicator ?: "None recorded"}",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_last_threat_0_6332a6", lastBlockedDomain ?: state.localIncidents.firstOrNull { it.incidentType.startsWith("WEB") }?.indicator ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_none_recorded_a4b5a9")),
                         fontSize = 11.sp,
                         color = TextSecondary
                     )
@@ -363,7 +363,7 @@ fun DashboardScreen(
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Open Website & Link Protection", fontWeight = FontWeight.Bold)
+                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_open_website_link_protection_a8da88"), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -397,7 +397,7 @@ fun DashboardScreen(
                 SmsDiagnosticsCard(
                     onTriggerTestSms = {
                         val testSender = "+919876501234"
-                        val testBody = "URGENT: Your bank account will be blocked within 30 minutes! Your KYC verification has expired. Immediately verify your account and provide your banking credentials to avoid permanent suspension."
+                        val testBody = com.cyberraksha.ai.core.CurrentStrings.trf("f_urgent_your_bank_account_will_be_blocked_within_72c4cf")
                         val assessment = com.cyberraksha.ai.engine.UnifiedRiskEngine.evaluate(testBody, testSender)
 
                         CoroutineScope(Dispatchers.IO).launch {
@@ -408,13 +408,13 @@ fun DashboardScreen(
                                     category = assessment.category,
                                     severity = assessment.severity,
                                     riskScore = assessment.riskScore,
-                                    description = "Test SMS fraud intercepted: ${assessment.category}"
+                                    description = com.cyberraksha.ai.core.CurrentStrings.trf("f_test_sms_fraud_intercepted_0_634387", assessment.category)
                                 )
                             )
                             com.cyberraksha.ai.notifications.NotificationHelper.showNotification(
                                 context = context,
-                                title = "⚠️ Fake Bank KYC / Suspension Alert",
-                                message = "Sender: $testSender\n${assessment.recommendedAction}",
+                                title = com.cyberraksha.ai.core.CurrentStrings.trf("f_fake_bank_kyc_suspension_alert_70e66e"),
+                                message = com.cyberraksha.ai.core.CurrentStrings.trf("f_sender_0_n_1_03005f", testSender, assessment.recommendedAction),
                                 severity = assessment.severity,
                                 notificationId = testBody.hashCode()
                             )
@@ -431,7 +431,7 @@ fun DashboardScreen(
                                     incidentSaved = true,
                                     permissionReceiveSms = true,
                                     permissionPostNotifications = true,
-                                    statusMessage = "Self-test executed successfully"
+                                    statusMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_self_test_executed_successfully_79743d")
                                 )
                             )
                         }
@@ -504,7 +504,7 @@ fun DashboardScreen(
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column {
                                     Text(
-                                        text = "Cybercrime Complaint Assistant",
+                                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_cybercrime_complaint_assistant_d00729"),
                                         fontWeight = FontWeight.Bold,
                                         color = TextPrimary,
                                         fontSize = 15.sp
@@ -519,7 +519,7 @@ fun DashboardScreen(
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "Structure legal evidence drafts from detected incidents and track your official FIR / Acknowledgement status.",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_structure_legal_evidence_drafts_from_detected_in_d34fc3"),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -530,7 +530,7 @@ fun DashboardScreen(
                             shape = RoundedCornerShape(8.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Open Complaint Assistant", fontWeight = FontWeight.Bold)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_open_complaint_assistant_e6c45a"), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -559,13 +559,13 @@ fun DashboardScreen(
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column {
                                     Text(
-                                        text = "Keypad User Protection",
+                                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_keypad_user_protection_26cf66"),
                                         fontWeight = FontWeight.Bold,
                                         color = TextPrimary,
                                         fontSize = 15.sp
                                     )
                                     Text(
-                                        text = "Elderly Shield for Nokia, Samsung, Jio Bharat",
+                                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_elderly_shield_for_nokia_samsung_jio_bharat_3c5ef8"),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = TextSecondary
                                     )
@@ -574,7 +574,7 @@ fun DashboardScreen(
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "Protect elderly family members against Digital Arrest, fake electricity bills, and KYC scams using guardian threat intelligence.",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_protect_elderly_family_members_against_digital_a_ff3e78"),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -585,7 +585,7 @@ fun DashboardScreen(
                             shape = RoundedCornerShape(8.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Open Keypad Protection Shield", fontWeight = FontWeight.Bold)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_open_keypad_protection_shield_9a52f0"), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -599,13 +599,13 @@ fun DashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Recent Security Events",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_recent_security_events_3546d3"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = TextPrimary
                     )
                     TextButton(onClick = onNavigateToAlerts) {
-                        Text("View All", color = CyberCyan)
+                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("viewAllBtn"), color = CyberCyan)
                     }
                 }
             }
@@ -633,7 +633,7 @@ fun DashboardScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                "No recent security incidents recorded.",
+                                com.cyberraksha.ai.core.CurrentStrings.trf("f_no_recent_security_incidents_recorded_5a773c"),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = TextSecondary
                             )
@@ -673,7 +673,7 @@ private fun OfflineBanner(
                 ) {
                     Icon(
                         imageVector = Icons.Default.CloudOff,
-                        contentDescription = "Offline",
+                        contentDescription = com.cyberraksha.ai.core.CurrentStrings.trf("f_offline_8d9da4"),
                         tint = SeverityHigh,
                         modifier = Modifier.size(20.dp)
                     )
@@ -683,13 +683,13 @@ private fun OfflineBanner(
                             text = if (diagnosticReport?.exceptionType != null)
                                 "Offline: ${diagnosticReport.exceptionType}"
                             else
-                                "Backend Offline",
+                                com.cyberraksha.ai.core.CurrentStrings.trf("f_backend_offline_1c945f"),
                             fontWeight = FontWeight.SemiBold,
                             color = SeverityHigh,
                             fontSize = 13.sp
                         )
                         Text(
-                            text = diagnosticReport?.exceptionMessage?.take(40) ?: "Tap for network diagnostics",
+                            text = diagnosticReport?.exceptionMessage?.take(40) ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_tap_for_network_diagnostics_a791b7"),
                             style = MaterialTheme.typography.labelSmall,
                             color = TextSecondary,
                             maxLines = 1
@@ -697,7 +697,7 @@ private fun OfflineBanner(
                     }
                 }
                 TextButton(onClick = onRetry) {
-                    Text("Retry", color = CyberCyan, fontWeight = FontWeight.Bold)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("retryBtn"), color = CyberCyan, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -711,12 +711,12 @@ private fun OfflineBanner(
                     color = TextPrimary
                 )
                 Text(
-                    text = "HTTP Code: ${diagnosticReport.httpStatusCode ?: "No HTTP response"}",
+                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_http_code_0_bfd091", diagnosticReport.httpStatusCode ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_no_http_response_375a3f")),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextPrimary
                 )
                 Text(
-                    text = "DNS IPs: ${diagnosticReport.dnsResolvedIps.joinToString(", ")}",
+                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_dns_ips_0_6c44cc", diagnosticReport.dnsResolvedIps.joinToString(", ")),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextPrimary
                 )
@@ -778,7 +778,7 @@ private fun ProtectionStatusCard(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (isConnected) "Backend Online" else "Offline Fallback",
+                            text = if (isConnected) com.cyberraksha.ai.core.CurrentStrings.trf("f_backend_online_c0b723") else com.cyberraksha.ai.core.CurrentStrings.trf("f_offline_fallback_e75995"),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isConnected) SeverityLow else SeverityHigh
                         )
@@ -795,7 +795,7 @@ private fun ProtectionStatusCard(
                     } else {
                         Icon(
                             imageVector = Icons.Default.Refresh,
-                            contentDescription = "Sync",
+                            contentDescription = com.cyberraksha.ai.core.CurrentStrings.trf("f_sync_d8e87c"),
                             tint = CyberCyan
                         )
                     }
@@ -824,13 +824,13 @@ private fun ProtectionStatusCard(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = if (isProtected) "SYSTEM PROTECTED" else "ATTENTION REQUIRED",
+                            text = if (isProtected) com.cyberraksha.ai.core.CurrentStrings.trf("f_system_protected_01f274") else com.cyberraksha.ai.core.CurrentStrings.trf("f_attention_required_aeb10d"),
                             fontWeight = FontWeight.Bold,
                             color = if (isProtected) SeverityLow else SeverityCritical,
                             fontSize = 14.sp
                         )
                         Text(
-                            text = "Threat rules synchronized: $lastSync",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_threat_rules_synchronized_0_438300", lastSync),
                             style = MaterialTheme.typography.labelSmall,
                             color = TextSecondary
                         )
@@ -877,13 +877,13 @@ private fun MasterProtectionCard(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "AUTONOMOUS PROTECTION",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_autonomous_protection_2f5449"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = if (isProtected) SeverityLow else TextPrimary
                         )
                         Text(
-                            text = if (isProtected) "Live AI Fraud Interception Active" else "Protection Inactive • Tap to Enable",
+                            text = if (isProtected) com.cyberraksha.ai.core.CurrentStrings.trf("f_live_ai_fraud_interception_active_182124") else com.cyberraksha.ai.core.CurrentStrings.trf("f_protection_inactive_tap_to_enable_cb5358"),
                             style = MaterialTheme.typography.labelSmall,
                             color = TextSecondary
                         )
@@ -909,9 +909,9 @@ private fun MasterProtectionCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                StatusPill("SMS Shield", isProtected)
-                StatusPill("Call Screener", isProtected)
-                StatusPill("DNS Sinkhole", isProtected)
+                StatusPill(com.cyberraksha.ai.core.CurrentStrings.trf("f_sms_shield_4c6f55"), isProtected)
+                StatusPill(com.cyberraksha.ai.core.CurrentStrings.trf("f_call_screener_e63858"), isProtected)
+                StatusPill(com.cyberraksha.ai.core.CurrentStrings.trf("f_dns_sinkhole_bdc92a"), isProtected)
             }
         }
     }
@@ -952,20 +952,20 @@ private fun SmsDiagnosticsCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.BugReport,
-                        contentDescription = "Diagnostics",
+                        contentDescription = com.cyberraksha.ai.core.CurrentStrings.trf("f_diagnostics_36b64a"),
                         tint = CyberCyan,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        "Autonomous SMS Shield Health",
+                        com.cyberraksha.ai.core.CurrentStrings.trf("f_autonomous_sms_shield_health_ae84c9"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
                 }
                 TextButton(onClick = { isExpanded = !isExpanded }) {
-                    Text(if (isExpanded) "Hide" else "Inspect", color = CyberCyan, fontSize = 12.sp)
+                    Text(if (isExpanded) com.cyberraksha.ai.core.CurrentStrings.trf("f_hide_62a5e4") else com.cyberraksha.ai.core.CurrentStrings.trf("f_inspect_35a9db"), color = CyberCyan, fontSize = 12.sp)
                 }
             }
 
@@ -979,11 +979,11 @@ private fun SmsDiagnosticsCard(
                     isOk = hasReceiveSms
                 )
                 StatusBadge(
-                    label = "NOTIFICATIONS",
+                    label = com.cyberraksha.ai.core.CurrentStrings.trf("f_notifications_222037"),
                     isOk = hasPostNotif
                 )
                 StatusBadge(
-                    label = "RECEIVER",
+                    label = com.cyberraksha.ai.core.CurrentStrings.trf("f_receiver_c2e128"),
                     isOk = true
                 )
             }
@@ -994,12 +994,12 @@ private fun SmsDiagnosticsCard(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = "Broadcasts Intercepted: ${com.cyberraksha.ai.receiver.SmsReceiverDiagnostics.totalBroadcastsReceived}",
+                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_broadcasts_intercepted_0_ca7964", com.cyberraksha.ai.receiver.SmsReceiverDiagnostics.totalBroadcastsReceived),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextPrimary
                 )
                 Text(
-                    text = "Threats Detected: ${com.cyberraksha.ai.receiver.SmsReceiverDiagnostics.totalThreatsDetected}",
+                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_threats_detected_0_34b76c", com.cyberraksha.ai.receiver.SmsReceiverDiagnostics.totalThreatsDetected),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (com.cyberraksha.ai.receiver.SmsReceiverDiagnostics.totalThreatsDetected > 0) SeverityCritical else TextSecondary
                 )
@@ -1007,18 +1007,18 @@ private fun SmsDiagnosticsCard(
                 if (lastTrace != null) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Last Broadcast Trace:",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_last_broadcast_trace_1124e5"),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = CyberCyan
                     )
                     Text(
-                        text = "• Sender: ${lastTrace.senderMasked} (${lastTrace.partsCount} parts, ${lastTrace.charLength} chars)",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_sender_0_1_parts_2_chars_989e29", lastTrace.senderMasked, lastTrace.partsCount, lastTrace.charLength),
                         style = MaterialTheme.typography.labelSmall,
                         color = TextPrimary
                     )
                     Text(
-                        text = "• Classification: ${lastTrace.category} (${lastTrace.severity}, Risk: ${lastTrace.riskScore})",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_classification_0_1_risk_2_97e823", lastTrace.category, lastTrace.severity, lastTrace.riskScore),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (lastTrace.severity == "CRITICAL" || lastTrace.severity == "HIGH") SeverityCritical else SeverityLow
                     )
@@ -1035,7 +1035,7 @@ private fun SmsDiagnosticsCard(
                 } else {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "No incoming SMS intercepted yet. Receiver is registered and listening.",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_no_incoming_sms_intercepted_yet_receiver_is_regi_191092"),
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )
@@ -1050,7 +1050,7 @@ private fun SmsDiagnosticsCard(
                 ) {
                     Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Simulate Live Test SMS", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_simulate_live_test_sms_c38606"), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -1137,13 +1137,13 @@ private fun SecurityOverviewCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Security Overview",
+                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_security_overview_a27606"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = TextPrimary
                 )
                 Text(
-                    text = "Live Telemetry",
+                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_live_telemetry_7da16d"),
                     style = MaterialTheme.typography.labelSmall,
                     color = CyberCyan
                 )
@@ -1155,10 +1155,10 @@ private fun SecurityOverviewCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                MetricItem(label = "Total Threats", count = "$totalBlocked", color = SeverityCritical)
-                MetricItem(label = "Critical", count = "$criticalCount", color = SeverityCritical)
-                MetricItem(label = "High Risk", count = "$highCount", color = SeverityHigh)
-                MetricItem(label = "Web Phishing", count = "$webThreats", color = TextPrimary)
+                MetricItem(label = com.cyberraksha.ai.core.CurrentStrings.trf("f_total_threats_40778b"), count = "$totalBlocked", color = SeverityCritical)
+                MetricItem(label = com.cyberraksha.ai.core.CurrentStrings.trf("f_critical_278d01"), count = "$criticalCount", color = SeverityCritical)
+                MetricItem(label = com.cyberraksha.ai.core.CurrentStrings.trf("f_high_risk_d0bf2d"), count = "$highCount", color = SeverityHigh)
+                MetricItem(label = com.cyberraksha.ai.core.CurrentStrings.trf("f_web_phishing_e4508d"), count = "$webThreats", color = TextPrimary)
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -1171,7 +1171,7 @@ private fun SecurityOverviewCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 VectorCounter("SMS", smsThreats)
-                VectorCounter("Calls", callThreats)
+                VectorCounter(com.cyberraksha.ai.core.CurrentStrings.trf("f_calls_b21c39"), callThreats)
                 VectorCounter("WhatsApp", whatsappThreats)
                 VectorCounter("Telegram", telegramThreats)
             }
@@ -1239,22 +1239,22 @@ private fun ProtectionModulesCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Autonomous Defense Vectors",
+                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_autonomous_defense_vectors_7a2340"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = TextPrimary
                 )
                 TextButton(onClick = onOpenHistory) {
-                    Text("Threat Log", color = CyberCyan, fontSize = 12.sp)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_threat_log_bdb633"), color = CyberCyan, fontSize = 12.sp)
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
 
-            ModuleRow("SMS Scam Guard", "Telephony BroadcastReceiver Active", smsActive, onClick = onOpenSms)
-            ModuleRow("Fraud Call Screener", "Android CallScreeningService Active", callActive, onClick = onOpenCall)
-            ModuleRow("WhatsApp Shield", "NotificationListener Preview Scanner", whatsappActive)
-            ModuleRow("Telegram Shield", "NotificationListener Preview Scanner", telegramActive)
-            ModuleRow("DNS Phishing Sinkhole", "Local UDP 53 VpnService Active", webActive)
+            ModuleRow(com.cyberraksha.ai.core.CurrentStrings.trf("f_sms_scam_guard_ecbd9d"), com.cyberraksha.ai.core.CurrentStrings.trf("f_telephony_broadcastreceiver_active_0bfb39"), smsActive, onClick = onOpenSms)
+            ModuleRow(com.cyberraksha.ai.core.CurrentStrings.trf("f_fraud_call_screener_830977"), com.cyberraksha.ai.core.CurrentStrings.trf("f_android_callscreeningservice_active_fad462"), callActive, onClick = onOpenCall)
+            ModuleRow(com.cyberraksha.ai.core.CurrentStrings.trf("f_whatsapp_shield_17eb0b"), com.cyberraksha.ai.core.CurrentStrings.trf("f_notificationlistener_preview_scanner_bdc4f3"), whatsappActive)
+            ModuleRow(com.cyberraksha.ai.core.CurrentStrings.trf("f_telegram_shield_093a5b"), com.cyberraksha.ai.core.CurrentStrings.trf("f_notificationlistener_preview_scanner_bdc4f3"), telegramActive)
+            ModuleRow(com.cyberraksha.ai.core.CurrentStrings.trf("f_dns_phishing_sinkhole_3b6f55"), com.cyberraksha.ai.core.CurrentStrings.trf("f_local_udp_53_vpnservice_active_c0504a"), webActive)
 
             Spacer(modifier = Modifier.height(10.dp))
             OutlinedButton(
@@ -1265,7 +1265,7 @@ private fun ProtectionModulesCard(
             ) {
                 Icon(Icons.Default.Security, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Permissions & Protection Dashboard", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_permissions_protection_dashboard_9947a5"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -1295,7 +1295,7 @@ private fun ModuleRow(
             shape = RoundedCornerShape(6.dp)
         ) {
             Text(
-                text = if (active) "ACTIVE" else "QUEUED",
+                text = if (active) com.cyberraksha.ai.core.CurrentStrings.trf("f_active_18ff74") else com.cyberraksha.ai.core.CurrentStrings.trf("f_queued_9df29c"),
                 color = if (active) SeverityLow else TextSecondary,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
@@ -1334,7 +1334,7 @@ private fun RecentActivityItem(event: SecurityEventItem) {
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = event.description,
+                    text = com.cyberraksha.ai.core.CurrentStrings.localizeDynamic(event.description),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     color = TextPrimary
@@ -1432,7 +1432,7 @@ private fun LocalIncidentCard(incident: com.cyberraksha.ai.data.local.ThreatInci
 
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = incident.description,
+                text = com.cyberraksha.ai.core.CurrentStrings.localizeDynamic(incident.description),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary,
                 maxLines = 2
@@ -1441,7 +1441,7 @@ private fun LocalIncidentCard(incident: com.cyberraksha.ai.data.local.ThreatInci
             if (!incident.recommendedAction.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Action: ${incident.recommendedAction}",
+                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_action_0_773b9c", incident.recommendedAction),
                     style = MaterialTheme.typography.labelSmall,
                     color = CyberCyan,
                     maxLines = 1

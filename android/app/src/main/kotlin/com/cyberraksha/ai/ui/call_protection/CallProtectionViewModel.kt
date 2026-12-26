@@ -51,7 +51,7 @@ class CallProtectionViewModel(
             it.copy(
                 blockedNumbers = CallBlocklistStore.getBlockedNumbers(context),
                 notSpamNumbers = CallBlocklistStore.getNotSpamNumbers(context),
-                reportSuccessMessage = "Number added to local blocklist."
+                reportSuccessMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_number_added_to_local_blocklist_556511")
             )
         }
     }
@@ -62,7 +62,7 @@ class CallProtectionViewModel(
         _uiState.update {
             it.copy(
                 blockedNumbers = CallBlocklistStore.getBlockedNumbers(context),
-                reportSuccessMessage = "Number removed from local blocklist."
+                reportSuccessMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_number_removed_from_local_blocklist_34049a")
             )
         }
     }
@@ -74,7 +74,7 @@ class CallProtectionViewModel(
             it.copy(
                 blockedNumbers = CallBlocklistStore.getBlockedNumbers(context),
                 notSpamNumbers = CallBlocklistStore.getNotSpamNumbers(context),
-                reportSuccessMessage = "Number marked as Not Spam (allowlisted locally)."
+                reportSuccessMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_number_marked_as_not_spam_allowlisted_locally_60ee4d")
             )
         }
     }
@@ -86,7 +86,7 @@ class CallProtectionViewModel(
     fun checkNumberReputation() {
         val number = _uiState.value.inputNumber.trim()
         if (number.isEmpty()) {
-            _uiState.update { it.copy(errorMessage = "Please enter a phone number to check.") }
+            _uiState.update { it.copy(errorMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_please_enter_a_phone_number_to_check_2d6346")) }
             return
         }
 
@@ -126,7 +126,7 @@ class CallProtectionViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            reportSuccessMessage = "Number successfully reported to community database."
+                            reportSuccessMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_number_successfully_reported_to_community_databa_40506f")
                         )
                     }
                     // Re-check reputation to see updated count

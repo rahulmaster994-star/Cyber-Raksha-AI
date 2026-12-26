@@ -238,7 +238,7 @@ fun CyberShieldPulse(
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = "Cyber Raksha Shield",
+                contentDescription = com.cyberraksha.ai.core.CurrentStrings.trf("f_cyber_raksha_shield_c43d7f"),
                 tint = accentColor,
                 modifier = Modifier.size(size * 0.4f)
             )

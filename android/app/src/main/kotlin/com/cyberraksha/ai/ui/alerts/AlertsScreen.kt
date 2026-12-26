@@ -111,12 +111,12 @@ fun AlertsScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "No alerts found",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_no_alerts_found_1d9e86"),
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary
                         )
                         Text(
-                            text = "All security checks are currently passing.",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_all_security_checks_are_currently_passing_ca2e9f"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary
                         )
@@ -240,7 +240,7 @@ private fun AlertCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = item.title,
+                        text = com.cyberraksha.ai.core.CurrentStrings.localizeDynamic(item.title),
                         fontWeight = if (item.isRead) FontWeight.Medium else FontWeight.Bold,
                         color = TextPrimary,
                         fontSize = 15.sp
@@ -262,7 +262,7 @@ private fun AlertCard(
 
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = item.message,
+                    text = com.cyberraksha.ai.core.CurrentStrings.localizeDynamic(item.message),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (item.isRead) TextSecondary else TextPrimary
                 )

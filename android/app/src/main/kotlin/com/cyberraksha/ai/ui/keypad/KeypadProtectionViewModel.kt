@@ -21,7 +21,7 @@ data class KeypadUiState(
     val members: List<KeypadElderlyUserResponseDto> = emptyList(),
     val newMemberName: String = "",
     val newMemberPhone: String = "",
-    val newMemberRelation: String = "Parent",
+    val newMemberRelation: String = com.cyberraksha.ai.core.CurrentStrings.trf("f_parent_302690"),
     val newMemberDevice: String = "Nokia 105",
     val newMemberLang: String = "en",
     val newMemberConsent: Boolean = true,
@@ -124,7 +124,7 @@ class KeypadProtectionViewModel(
     fun registerFamilyMember() {
         val s = _uiState.value
         if (s.newMemberName.isBlank() || s.newMemberPhone.isBlank()) {
-            _uiState.update { it.copy(userFeedbackMessage = "Please enter both name and mobile number.", isErrorMessage = true) }
+            _uiState.update { it.copy(userFeedbackMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_please_enter_both_name_and_mobile_number_95e783"), isErrorMessage = true) }
             return
         }
         viewModelScope.launch {
@@ -144,7 +144,7 @@ class KeypadProtectionViewModel(
                             isRegisteringMember = false,
                             newMemberName = "",
                             newMemberPhone = "",
-                            userFeedbackMessage = "Registered ${res.data.fullName} under Family Shield.",
+                            userFeedbackMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_registered_0_under_family_shield_035ae1", res.data.fullName),
                             isErrorMessage = false
                         )
                     }
@@ -170,7 +170,7 @@ class KeypadProtectionViewModel(
                 is Result.Success -> {
                     _uiState.update {
                         it.copy(
-                            userFeedbackMessage = "Family member removed successfully.",
+                            userFeedbackMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_family_member_removed_successfully_c42b58"),
                             isErrorMessage = false
                         )
                     }
@@ -195,7 +195,7 @@ class KeypadProtectionViewModel(
     fun checkSms() {
         val s = _uiState.value
         if (s.smsInputText.isBlank()) {
-            _uiState.update { it.copy(userFeedbackMessage = "Please paste the SMS text received on the keypad phone.", isErrorMessage = true) }
+            _uiState.update { it.copy(userFeedbackMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_please_paste_the_sms_text_received_on_the_keypad_491a28"), isErrorMessage = true) }
             return
         }
         viewModelScope.launch {
@@ -210,7 +210,7 @@ class KeypadProtectionViewModel(
                 is Result.Success -> {
                     if (res.data.riskLevel.equals("CRITICAL", true) || res.data.riskLevel.equals("HIGH", true)) {
                         onGuardianAlert?.invoke(
-                            "Keypad Guardian: ${res.data.riskLevel} SMS Threat",
+                            com.cyberraksha.ai.core.CurrentStrings.trf("f_keypad_guardian_0_sms_threat_2c5dc6", res.data.riskLevel),
                             "${res.data.category}: ${res.data.explanation}",
                             res.data.riskLevel.uppercase()
                         )
@@ -219,7 +219,7 @@ class KeypadProtectionViewModel(
                         it.copy(
                             isAnalyzingSms = false,
                             smsAnalysisResult = res.data,
-                            userFeedbackMessage = "Analysis complete: ${res.data.riskLevel} risk",
+                            userFeedbackMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_analysis_complete_0_risk_d2de51", res.data.riskLevel),
                             isErrorMessage = false
                         )
                     }
@@ -244,7 +244,7 @@ class KeypadProtectionViewModel(
     fun checkCall() {
         val s = _uiState.value
         if (s.callInputNumber.isBlank()) {
-            _uiState.update { it.copy(userFeedbackMessage = "Please enter the incoming phone number.", isErrorMessage = true) }
+            _uiState.update { it.copy(userFeedbackMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_please_enter_the_incoming_phone_number_1f2c50"), isErrorMessage = true) }
             return
         }
         viewModelScope.launch {
@@ -259,7 +259,7 @@ class KeypadProtectionViewModel(
                 is Result.Success -> {
                     if (res.data.riskLevel.equals("CRITICAL", true) || res.data.riskLevel.equals("HIGH", true)) {
                         onGuardianAlert?.invoke(
-                            "Keypad Guardian: ${res.data.riskLevel} Call Risk",
+                            com.cyberraksha.ai.core.CurrentStrings.trf("f_keypad_guardian_0_call_risk_2be467", res.data.riskLevel),
                             "Number ${res.data.normalizedNumber}: ${res.data.explanation}",
                             res.data.riskLevel.uppercase()
                         )
@@ -293,7 +293,7 @@ class KeypadProtectionViewModel(
     fun submitScamReport() {
         val s = _uiState.value
         if (s.reportNumber.isBlank()) {
-            _uiState.update { it.copy(userFeedbackMessage = "Please enter the phone number to report.", isErrorMessage = true) }
+            _uiState.update { it.copy(userFeedbackMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_please_enter_the_phone_number_to_report_58e23c"), isErrorMessage = true) }
             return
         }
         viewModelScope.launch {
@@ -313,7 +313,7 @@ class KeypadProtectionViewModel(
                             reportNumber = "",
                             reportIdentity = "",
                             reportNotes = "",
-                            userFeedbackMessage = "Report submitted! Verified status: ${res.data.verificationStatus}",
+                            userFeedbackMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_report_submitted_verified_status_0_6bd73e", res.data.verificationStatus),
                             isErrorMessage = false
                         )
                     }
@@ -349,7 +349,7 @@ class KeypadProtectionViewModel(
             when (val res = repository.acknowledgeAlert(incidentId)) {
                 is Result.Success -> {
                     _uiState.update {
-                        it.copy(userFeedbackMessage = "Incident marked as reviewed.", isErrorMessage = false)
+                        it.copy(userFeedbackMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_incident_marked_as_reviewed_ef196f"), isErrorMessage = false)
                     }
                     loadAlerts()
                 }

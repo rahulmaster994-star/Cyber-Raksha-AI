@@ -106,7 +106,7 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = "Backend Node Configuration",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_backend_node_configuration_ec9fce"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = TextPrimary
@@ -116,7 +116,7 @@ fun SettingsScreen(
                     OutlinedTextField(
                         value = state.backendUrl,
                         onValueChange = viewModel::onBackendUrlChanged,
-                        label = { Text("Backend URL") },
+                        label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_backend_url_6cf98b")) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
@@ -140,7 +140,7 @@ fun SettingsScreen(
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Text("Test & Save Connectivity", color = DarkBackground, fontWeight = FontWeight.Bold)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_test_save_connectivity_cbcd3c"), color = DarkBackground, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -154,7 +154,7 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = "Notification Settings",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_notification_settings_76d8f3"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = TextPrimary
@@ -167,8 +167,8 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Push Alerts", fontWeight = FontWeight.Medium, color = TextPrimary)
-                            Text("Deliver instant security notifications", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_push_alerts_561f0c"), fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_deliver_instant_security_notifications_22bb74"), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         }
                         Switch(
                             checked = state.notificationsEnabled,
@@ -185,7 +185,7 @@ fun SettingsScreen(
                         onExpandedChange = { severityMenuExpanded = !severityMenuExpanded }
                     ) {
                         OutlinedTextField(
-                            value = "Min Severity: ${state.minSeverity}",
+                            value = com.cyberraksha.ai.core.CurrentStrings.trf("f_min_severity_0_310795", state.minSeverity),
                             onValueChange = {},
                             readOnly = true,
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = severityMenuExpanded) },
@@ -223,16 +223,16 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = "Device Registration",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_device_registration_92f904"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = TextPrimary
                     )
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    InfoRow("Device Name", state.deviceName)
-                    InfoRow("Device UUID", if (state.deviceId.isNotEmpty()) state.deviceId else "Not assigned")
-                    InfoRow("App Version", state.appVersion)
+                    InfoRow(com.cyberraksha.ai.core.CurrentStrings.trf("f_device_name_92394a"), state.deviceName)
+                    InfoRow(com.cyberraksha.ai.core.CurrentStrings.trf("f_device_uuid_611ee9"), if (state.deviceId.isNotEmpty()) state.deviceId else com.cyberraksha.ai.core.CurrentStrings.trf("f_not_assigned_63d8c7"))
+                    InfoRow(com.cyberraksha.ai.core.CurrentStrings.trf("f_app_version_c1cb9f"), state.appVersion)
 
                     Spacer(modifier = Modifier.height(16.dp))
 
@@ -241,7 +241,7 @@ fun SettingsScreen(
                         enabled = !state.isTesting,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Re-register Device with Backend", color = CyberCyan)
+                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_re_register_device_with_backend_20951e"), color = CyberCyan)
                     }
                 }
             }
@@ -254,7 +254,7 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = "Protection Vectors & Permissions",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_protection_vectors_permissions_e217f4"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = TextPrimary
@@ -268,8 +268,8 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("WhatsApp Message Shield", fontWeight = FontWeight.Medium, color = TextPrimary)
-                            Text("Inspect incoming previews for fraud & phishing", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_whatsapp_message_shield_853ffd"), fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_inspect_incoming_previews_for_fraud_phishing_d869e3"), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         }
                         Switch(
                             checked = whatsappEnabled,
@@ -287,8 +287,8 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Telegram Message Shield", fontWeight = FontWeight.Medium, color = TextPrimary)
-                            Text("Inspect incoming previews for crypto & job scams", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_telegram_message_shield_ff3994"), fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_inspect_incoming_previews_for_crypto_job_scams_cfa704"), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         }
                         Switch(
                             checked = telegramEnabled,
@@ -306,8 +306,8 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Gmail Message Shield (opt-in)", fontWeight = FontWeight.Medium, color = TextPrimary)
-                            Text("Inspect incoming email previews for phishing links", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_gmail_message_shield_opt_in_973dbf"), fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_inspect_incoming_email_previews_for_phishing_lin_636119"), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         }
                         Switch(
                             checked = gmailEnabled,
@@ -325,8 +325,8 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Outlook Message Shield (opt-in)", fontWeight = FontWeight.Medium, color = TextPrimary)
-                            Text("Inspect incoming email previews for spoofing alerts", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_outlook_message_shield_opt_in_72bdb2"), fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_inspect_incoming_email_previews_for_spoofing_ale_6c7e03"), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         }
                         Switch(
                             checked = outlookEnabled,
@@ -344,8 +344,8 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Instagram DM Shield (opt-in)", fontWeight = FontWeight.Medium, color = TextPrimary)
-                            Text("Inspect incoming DM previews for scam links", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_instagram_dm_shield_opt_in_4b7d86"), fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_inspect_incoming_dm_previews_for_scam_links_99b174"), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         }
                         Switch(
                             checked = instagramEnabled,
@@ -363,8 +363,8 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Auto-block Critical Extortion Calls", fontWeight = FontWeight.Medium, color = TextPrimary)
-                            Text(if (callBlockingEnabled) "Rejects digital arrest callers before ring" else "Permits ring; displays warning banner", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_auto_block_critical_extortion_calls_436d8e"), fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text(if (callBlockingEnabled) com.cyberraksha.ai.core.CurrentStrings.trf("f_rejects_digital_arrest_callers_before_ring_c1cf0e") else com.cyberraksha.ai.core.CurrentStrings.trf("f_permits_ring_displays_warning_banner_73e994"), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         }
                         Switch(
                             checked = callBlockingEnabled,
@@ -382,34 +382,34 @@ fun SettingsScreen(
 
                     HorizontalDivider(color = DarkOutline)
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text("Cinematic UI & Accessibility", fontWeight = FontWeight.SemiBold, color = CyberCyan)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_cinematic_ui_accessibility_2089cc"), fontWeight = FontWeight.SemiBold, color = CyberCyan)
                     Spacer(modifier = Modifier.height(6.dp))
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(appStrings.lightThemeLabel, fontWeight = FontWeight.Medium, color = TextPrimary)
-                            Text("Default is Dark Cinema; enable for bright daylight", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_default_is_dark_cinema_enable_for_bright_dayligh_5f6742"), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         }
                         Switch(checked = lightThemeOn, onCheckedChange = { coroutineScope.launch { prefs.setLightThemeEnabled(it) } })
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(appStrings.reducedMotionLabel, fontWeight = FontWeight.Medium, color = TextPrimary)
-                            Text("Pauses 3D tilt, float, and shield pulse animations", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_pauses_3d_tilt_float_and_shield_pulse_animations_ab9b44"), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         }
                         Switch(checked = reducedMotionOn, onCheckedChange = { coroutineScope.launch { prefs.setReducedMotionEnabled(it) } })
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(appStrings.elderlyModeLabel, fontWeight = FontWeight.Medium, color = TextPrimary)
-                            Text("Larger fonts, Hindi nav labels, always-visible Guardian/1930 bar", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_larger_fonts_hindi_nav_labels_always_visible_gua_c9963f"), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         }
                         Switch(checked = elderlyModeOn, onCheckedChange = { coroutineScope.launch { prefs.setElderlyModeEnabled(it) } })
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(appStrings.soundsLabel, fontWeight = FontWeight.Medium, color = TextPrimary)
-                            Text("Optional tap feedback (OFF by default; no background music)", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_optional_tap_feedback_off_by_default_no_backgrou_c10875"), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                         }
                         Switch(checked = soundsOn, onCheckedChange = { coroutineScope.launch { prefs.setInteractionSoundsEnabled(it) } })
                     }
@@ -496,7 +496,7 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.Security, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Open Permission & Battery Dashboard", fontWeight = FontWeight.Bold)
+                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_open_permission_battery_dashboard_92cca5"), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -509,17 +509,17 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = "Citizen Account & Data Governance",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_citizen_account_data_governance_245299"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = TextPrimary
                     )
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    InfoRow("Account Name", userName ?: "Citizen")
-                    InfoRow("Email", userEmail ?: "Not configured")
-                    InfoRow("Mobile (+91)", userMobile ?: "Not linked")
-                    InfoRow("Mobile Status", if (isMobileVerified) "Verified (Protected)" else "Pending OTP Verification")
+                    InfoRow(com.cyberraksha.ai.core.CurrentStrings.trf("f_account_name_5d5578"), userName ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_citizen_86f61d"))
+                    InfoRow(com.cyberraksha.ai.core.CurrentStrings.trf("tabEmail"), userEmail ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_not_configured_db3f92"))
+                    InfoRow(com.cyberraksha.ai.core.CurrentStrings.trf("f_mobile_91_3e5f7f"), userMobile ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_not_linked_887992"))
+                    InfoRow(com.cyberraksha.ai.core.CurrentStrings.trf("f_mobile_status_fa812c"), if (isMobileVerified) com.cyberraksha.ai.core.CurrentStrings.trf("f_verified_protected_c6243f") else com.cyberraksha.ai.core.CurrentStrings.trf("f_pending_otp_verification_655a20"))
 
                     if (!isMobileVerified && !userToken.isNullOrBlank()) {
                         Spacer(modifier = Modifier.height(10.dp))
@@ -527,7 +527,7 @@ fun SettingsScreen(
                             OutlinedTextField(
                                 value = otpMobileInput,
                                 onValueChange = { otpMobileInput = it; otpActionError = null },
-                                label = { Text("Enter Indian Mobile (+91)") },
+                                label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_enter_indian_mobile_91_7c9ca4")) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -541,7 +541,7 @@ fun SettingsScreen(
                             onClick = {
                                 val target = (if (userMobile.isNullOrBlank()) otpMobileInput else userMobile).orEmpty().trim()
                                 if (!com.cyberraksha.ai.ui.auth.OtpFlowLogic.isValidIndianMobile(target)) {
-                                    otpActionError = "Enter a valid 10-digit Indian mobile number."
+                                    otpActionError = com.cyberraksha.ai.core.CurrentStrings.trf("f_enter_a_valid_10_digit_indian_mobile_number_fb2bc5")
                                     return@OutlinedButton
                                 }
                                 otpActionError = null
@@ -566,7 +566,7 @@ fun SettingsScreen(
                                     } else {
                                         otpActionError = com.cyberraksha.ai.ui.auth.OtpFlowLogic.parseFastApiDetail(
                                             resp?.errorBody()?.string(),
-                                            "SMS verification is coming soon. Please try again later."
+                                            com.cyberraksha.ai.core.CurrentStrings.trf("f_sms_verification_is_coming_soon_please_try_again_5e0e85")
                                         )
                                     }
                                 }
@@ -622,7 +622,7 @@ fun SettingsScreen(
                     if (resp.isSuccessful) {
                         val targetMob = if (userMobile.isNullOrBlank()) otpMobileInput.trim() else userMobile
                         prefs.saveUserProfile(
-                            name = userName ?: "Citizen",
+                            name = userName ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_citizen_86f61d"),
                             email = userEmail ?: "",
                             mobile = targetMob,
                             isMobileVerified = true
@@ -631,14 +631,14 @@ fun SettingsScreen(
                     } else {
                         val detail = com.cyberraksha.ai.ui.auth.OtpFlowLogic.parseFastApiDetail(
                             resp.errorBody()?.string(),
-                            "Invalid or expired OTP. Please try again."
+                            com.cyberraksha.ai.core.CurrentStrings.trf("f_invalid_or_expired_otp_please_try_again_c9b929")
                         )
                         otpState = com.cyberraksha.ai.ui.auth.OtpFlowLogic.onVerifyFailure(otpState, detail)
                     }
                 } catch (_: Exception) {
                     otpState = com.cyberraksha.ai.ui.auth.OtpFlowLogic.onVerifyFailure(
                         otpState,
-                        "Network error while verifying OTP. Please retry."
+                        com.cyberraksha.ai.core.CurrentStrings.trf("f_network_error_while_verifying_otp_please_retry_f96b90")
                     )
                 }
             }
@@ -667,7 +667,7 @@ fun SettingsScreen(
                 } else {
                     val detail = com.cyberraksha.ai.ui.auth.OtpFlowLogic.parseFastApiDetail(
                         resp?.errorBody()?.string(),
-                        "Could not resend OTP right now."
+                        com.cyberraksha.ai.core.CurrentStrings.trf("f_could_not_resend_otp_right_now_495c52")
                     )
                     otpState = com.cyberraksha.ai.ui.auth.OtpFlowLogic.onVerifyFailure(otpState, detail)
                 }
@@ -681,10 +681,10 @@ fun SettingsScreen(
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text("Delete Account & Data", color = SeverityCritical) },
+            title = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_delete_account_data_70aa3d"), color = SeverityCritical) },
             text = {
                 Text(
-                    "Are you sure you want to permanently delete your Cyber Raksha account and all associated threat records? This action cannot be undone.",
+                    com.cyberraksha.ai.core.CurrentStrings.trf("f_are_you_sure_you_want_to_permanently_delete_your_51ae11"),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
@@ -704,7 +704,7 @@ fun SettingsScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = SeverityCritical, contentColor = androidx.compose.ui.graphics.Color.White)
                 ) {
-                    Text("Delete Permanently")
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_delete_permanently_aa47bb"))
                 }
             },
             dismissButton = {

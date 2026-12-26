@@ -165,12 +165,12 @@ class CyberRakshaDnsVpnService : VpnService() {
         )
         return NotificationCompat.Builder(this, NotificationHelper.CHANNEL_GENERAL)
             .setSmallIcon(android.R.drawable.ic_lock_lock)
-            .setContentTitle("Web & Domain Shield Active")
-            .setContentText("Filtering DNS queries against known phishing and malware domains.")
+            .setContentTitle(com.cyberraksha.ai.core.CurrentStrings.trf("f_web_domain_shield_active_d63c59"))
+            .setContentText(com.cyberraksha.ai.core.CurrentStrings.trf("f_filtering_dns_queries_against_known_phishing_and_b1bd23"))
             .setOngoing(true)
             .setSilent(true)
             .setContentIntent(openIntent)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop", stopIntent)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, com.cyberraksha.ai.core.CurrentStrings.trf("f_stop_11a755"), stopIntent)
             .build()
     }
 
@@ -187,7 +187,7 @@ class CyberRakshaDnsVpnService : VpnService() {
 
             // Configure local DNS proxy TUN interface
             val builder = Builder()
-                .setSession("Cyber Raksha Web Shield")
+                .setSession(com.cyberraksha.ai.core.CurrentStrings.trf("f_cyber_raksha_web_shield_b88992"))
                 .setConfigureIntent(configureIntent)
                 // Virtual IP in local CGNAT / private range
                 .addAddress("10.254.1.2", 30)
@@ -287,9 +287,9 @@ class CyberRakshaDnsVpnService : VpnService() {
                                     recentBlockedTimestamps[domain] = now
                                     NotificationHelper.showExplainableAlert(
                                         context = applicationContext,
-                                        title = if (strictMode) "Strict Mode: Suspicious Domain Blocked" else "Suspicious Domain Warning",
-                                        whyFlagged = "Domain '$domain' matches punycode or brand-impersonation heuristics on a risky TLD.",
-                                        doNotAction = "Do not enter banking passwords, OTPs, or UPI PINs on this website.",
+                                        title = if (strictMode) com.cyberraksha.ai.core.CurrentStrings.trf("f_strict_mode_suspicious_domain_blocked_bc2095") else com.cyberraksha.ai.core.CurrentStrings.trf("f_suspicious_domain_warning_dc99e3"),
+                                        whyFlagged = com.cyberraksha.ai.core.CurrentStrings.trf("f_domain_0_matches_punycode_or_brand_impersonation_6427e2", domain),
+                                        doNotAction = com.cyberraksha.ai.core.CurrentStrings.trf("f_do_not_enter_banking_passwords_otps_or_upi_pins_172267"),
                                         severity = "HIGH",
                                         notificationId = domain.hashCode()
                                     )
@@ -511,16 +511,16 @@ class CyberRakshaDnsVpnService : VpnService() {
                     category = "PHISHING_DOMAIN",
                     severity = "CRITICAL",
                     riskScore = 96.0f,
-                    description = "Malicious phishing domain blocked at network layer: $domain"
+                    description = com.cyberraksha.ai.core.CurrentStrings.trf("f_malicious_phishing_domain_blocked_at_network_lay_d96c23", domain)
                 )
             )
 
             val guardianPhone = AppPreferences(context).guardianPhone.firstOrNull()
             NotificationHelper.showExplainableAlert(
                 context = context,
-                title = "🚨 Malicious Website Blocked",
-                whyFlagged = "Cyber Raksha DNS Shield sinkholed dangerous domain: $domain",
-                doNotAction = "Do not re-open this link or enter banking/OTP credentials.",
+                title = com.cyberraksha.ai.core.CurrentStrings.trf("f_malicious_website_blocked_f4e946"),
+                whyFlagged = com.cyberraksha.ai.core.CurrentStrings.trf("f_cyber_raksha_dns_shield_sinkholed_dangerous_doma_97534c", domain),
+                doNotAction = com.cyberraksha.ai.core.CurrentStrings.trf("f_do_not_re_open_this_link_or_enter_banking_otp_cr_05b1e2"),
                 severity = "CRITICAL",
                 notificationId = domain.hashCode(),
                 guardianPhone = guardianPhone
@@ -540,8 +540,8 @@ class CyberRakshaDnsVpnService : VpnService() {
                         deviceId = deviceId,
                         threatIndicator = domain,
                         riskScore = 96.0f,
-                        detectionReason = "Phishing domain blocked via Cyber Raksha DNS Network Shield",
-                        description = "Blocked connection to $domain"
+                        detectionReason = com.cyberraksha.ai.core.CurrentStrings.trf("f_phishing_domain_blocked_via_cyber_raksha_dns_net_34ca3d"),
+                        description = com.cyberraksha.ai.core.CurrentStrings.trf("f_blocked_connection_to_0_0e8782", domain)
                     )
                 )
                 db.threatIncidentDao().markAsSynced(listOf(incId))

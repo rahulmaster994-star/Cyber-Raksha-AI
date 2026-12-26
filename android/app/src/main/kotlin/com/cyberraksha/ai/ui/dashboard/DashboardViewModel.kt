@@ -44,7 +44,7 @@ data class DashboardUiState(
     val whatsappProtectionEnabled: Boolean = true,
     val telegramProtectionEnabled: Boolean = true,
     val callBlockingEnabled: Boolean = true,
-    val lastSyncFormatted: String = "Never",
+    val lastSyncFormatted: String = com.cyberraksha.ai.core.CurrentStrings.trf("f_never_6e7b34"),
     val isRefreshing: Boolean = false,
     val protectionModules: ProtectionModulesStatus = ProtectionModulesStatus(),
     val recentActivity: List<SecurityEventItem> = emptyList(),
@@ -70,7 +70,7 @@ class DashboardViewModel(
 
     private fun loadInitialData() {
         viewModelScope.launch {
-            val name = prefs.deviceName.firstOrNull() ?: "Mobile Device"
+            val name = prefs.deviceName.firstOrNull() ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_mobile_device_572633")
             val id = prefs.deviceId.firstOrNull() ?: ""
             _uiState.update { it.copy(deviceName = name, deviceId = id) }
 
@@ -295,11 +295,11 @@ class DashboardViewModel(
             val lastSyncText = if (lastSync > 0) {
                 val diffSeconds = (System.currentTimeMillis() - lastSync) / 1000
                 when {
-                    diffSeconds < 60 -> "Just now"
+                    diffSeconds < 60 -> com.cyberraksha.ai.core.CurrentStrings.trf("f_just_now_58038e")
                     diffSeconds < 3600 -> "${diffSeconds / 60}m ago"
                     else -> "${diffSeconds / 3600}h ago"
                 }
-            } else "Never"
+            } else com.cyberraksha.ai.core.CurrentStrings.trf("f_never_6e7b34")
 
             _uiState.update { state ->
                 val realPosture = state.realProtectionStatus.computePosture(

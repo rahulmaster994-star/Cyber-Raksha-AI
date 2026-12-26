@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
         }
 
         // Initialize Android notification channels
+        com.cyberraksha.ai.core.CurrentStrings.restore(applicationContext)
         NotificationHelper.createChannels(applicationContext)
 
         // Request Core Security Permissions (SMS Interception + Notifications)
@@ -84,6 +85,7 @@ class MainActivity : ComponentActivity() {
             val langCode by prefs.appLanguageCode.collectAsState(initial = "en")
             val appLang = AppLanguage.fromCode(langCode)
             val appStrings = AppStrings.forLanguage(appLang)
+            com.cyberraksha.ai.core.CurrentStrings.set(appLang)
             CompositionLocalProvider(
                 LocalLayoutDirection provides appLang.layoutDirection,
                 LocalAppStrings provides appStrings
@@ -137,7 +139,7 @@ class MainActivity : ComponentActivity() {
                 intent.getParcelableExtra(Intent.EXTRA_STREAM)
             } ?: return
 
-            Toast.makeText(applicationContext, "Scanning shared image for QR / scam text…", Toast.LENGTH_SHORT).show()
+            Toast.makeText(applicationContext, com.cyberraksha.ai.core.CurrentStrings.trf("f_scanning_shared_image_for_qr_scam_text_efa661"), Toast.LENGTH_SHORT).show()
             com.cyberraksha.ai.engine.MediaScannerHelper.scanImageForQr(
                 context = applicationContext,
                 imageUri = imageUri,
@@ -159,14 +161,14 @@ class MainActivity : ComponentActivity() {
                                     category = if (upiResult.isCollectRequest) "UPI_COLLECT_QR" else "UPI_QR",
                                     severity = upiResult.riskLevel,
                                     riskScore = upiResult.riskScore,
-                                    description = upiResult.reasons.firstOrNull() ?: "Shared QR scanned"
+                                    description = upiResult.reasons.firstOrNull() ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_shared_qr_scanned_a1d6be")
                                 )
                             )
                             db.close()
                             NotificationHelper.showExplainableAlert(
                                 context = applicationContext,
-                                title = "Shared QR: ${upiResult.riskLevel} (${upiResult.riskScore.toInt()}/100)",
-                                whyFlagged = upiResult.reasons.firstOrNull() ?: "QR code analyzed from shared image.",
+                                title = com.cyberraksha.ai.core.CurrentStrings.trf("f_shared_qr_0_1_100_a5601a", upiResult.riskLevel, upiResult.riskScore.toInt()),
+                                whyFlagged = upiResult.reasons.firstOrNull() ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_qr_code_analyzed_from_shared_image_79dea8"),
                                 doNotAction = upiResult.doNotAction,
                                 severity = upiResult.riskLevel,
                                 notificationId = qrPayload.hashCode(),
@@ -192,11 +194,11 @@ class MainActivity : ComponentActivity() {
                 if (text.isNotBlank()) {
                     analyzeAndRecordSharedText(text.trim(), sourceLabel = "SHARED_OCR_SCAN")
                 } else {
-                    Toast.makeText(applicationContext, "No QR or readable text found in shared image.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(applicationContext, com.cyberraksha.ai.core.CurrentStrings.trf("f_no_qr_or_readable_text_found_in_shared_image_fbbcda"), Toast.LENGTH_SHORT).show()
                 }
             },
             onError = { err ->
-                Toast.makeText(applicationContext, "Shared image scan failed: $err", Toast.LENGTH_SHORT).show()
+                Toast.makeText(applicationContext, com.cyberraksha.ai.core.CurrentStrings.trf("f_shared_image_scan_failed_0_9848ba", err), Toast.LENGTH_SHORT).show()
             }
         )
     }
@@ -219,7 +221,7 @@ class MainActivity : ComponentActivity() {
                     category = assessment.category,
                     severity = assessment.severity,
                     riskScore = assessment.riskScore,
-                    description = "Cross-app scan: ${assessment.reasons.firstOrNull() ?: assessment.category}"
+                    description = com.cyberraksha.ai.core.CurrentStrings.trf("f_cross_app_scan_0_61fe42", assessment.reasons.firstOrNull() ?: assessment.category)
                 )
             )
 
@@ -227,7 +229,7 @@ class MainActivity : ComponentActivity() {
                 NotificationHelper.showExplainableAlert(
                     context = applicationContext,
                     title = "Warning: ${assessment.category} (${assessment.riskScore.toInt()}/100)",
-                    whyFlagged = assessment.reasons.firstOrNull() ?: "Suspicious shared content detected.",
+                    whyFlagged = assessment.reasons.firstOrNull() ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_suspicious_shared_content_detected_c1811f"),
                     doNotAction = assessment.recommendedAction,
                     severity = assessment.severity,
                     notificationId = sharedText.hashCode(),
@@ -247,7 +249,7 @@ class MainActivity : ComponentActivity() {
                         threatIndicator = assessment.extractedUrls.firstOrNull() ?: sharedText.take(50),
                         riskScore = assessment.riskScore,
                         detectionReason = assessment.category,
-                        description = "Scanned shared content ($sourceLabel): ${assessment.category}"
+                        description = com.cyberraksha.ai.core.CurrentStrings.trf("f_scanned_shared_content_0_1_49d1b3", sourceLabel, assessment.category)
                     )
                 )
                 db.threatIncidentDao().markAsSynced(listOf(incId))

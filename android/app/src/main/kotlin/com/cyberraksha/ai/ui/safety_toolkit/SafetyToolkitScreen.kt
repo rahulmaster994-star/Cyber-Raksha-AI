@@ -100,17 +100,17 @@ fun SafetyToolkitScreen(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
-            upiStatus = "Scanning QR image..."
+            upiStatus = com.cyberraksha.ai.core.CurrentStrings.trf("f_scanning_qr_image_f4aa2b")
             MediaScannerHelper.scanImageForQr(
                 context = context,
                 imageUri = uri,
                 onResult = { decoded ->
                     if (decoded.isNullOrBlank()) {
-                        upiStatus = "No QR code found in the selected image."
+                        upiStatus = com.cyberraksha.ai.core.CurrentStrings.trf("f_no_qr_code_found_in_the_selected_image_99e91a")
                     } else {
                         upiInput = decoded
                         upiResult = UpiQrChecker.analyze(decoded)
-                        upiStatus = "QR decoded successfully."
+                        upiStatus = com.cyberraksha.ai.core.CurrentStrings.trf("f_qr_decoded_successfully_c31e74")
                     }
                 },
                 onError = { err -> upiStatus = err }
@@ -122,16 +122,16 @@ fun SafetyToolkitScreen(
         contract = ActivityResultContracts.TakePicturePreview()
     ) { bitmap ->
         if (bitmap != null) {
-            upiStatus = "Scanning camera frame..."
+            upiStatus = com.cyberraksha.ai.core.CurrentStrings.trf("f_scanning_camera_frame_fa78f1")
             MediaScannerHelper.scanBitmapForQr(
                 bitmap = bitmap,
                 onResult = { decoded ->
                     if (decoded.isNullOrBlank()) {
-                        upiStatus = "No QR code detected. Try holding steadier with good light."
+                        upiStatus = com.cyberraksha.ai.core.CurrentStrings.trf("f_no_qr_code_detected_try_holding_steadier_with_go_a2853f")
                     } else {
                         upiInput = decoded
                         upiResult = UpiQrChecker.analyze(decoded)
-                        upiStatus = "QR decoded from camera."
+                        upiStatus = com.cyberraksha.ai.core.CurrentStrings.trf("f_qr_decoded_from_camera_f86ef3")
                     }
                 },
                 onError = { err -> upiStatus = err }
@@ -143,18 +143,18 @@ fun SafetyToolkitScreen(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
-            ocrStatus = "Running on-device OCR..."
+            ocrStatus = com.cyberraksha.ai.core.CurrentStrings.trf("f_running_on_device_ocr_da75da")
             MediaScannerHelper.scanImageForText(
                 context = context,
                 imageUri = uri,
                 onResult = { text ->
                     ocrText = text
                     if (text.isBlank()) {
-                        ocrStatus = "No readable text found in screenshot."
+                        ocrStatus = com.cyberraksha.ai.core.CurrentStrings.trf("f_no_readable_text_found_in_screenshot_3f00f4")
                         ocrEval = null
                     } else {
                         ocrEval = UnifiedRiskEngine.evaluate(text)
-                        ocrStatus = "OCR complete (${text.length} chars analyzed)."
+                        ocrStatus = com.cyberraksha.ai.core.CurrentStrings.trf("f_ocr_complete_0_chars_analyzed_fcadfa", text.length)
                     }
                 },
                 onError = { err -> ocrStatus = err }
@@ -168,7 +168,7 @@ fun SafetyToolkitScreen(
         if (uri != null) {
             val res = ApkRiskChecker.inspectApkFile(context, uri)
             if (res == null) {
-                apkError = "Could not parse selected APK file. Ensure it is a valid Android .apk archive."
+                apkError = com.cyberraksha.ai.core.CurrentStrings.trf("f_could_not_parse_selected_apk_file_ensure_it_is_a_618066")
                 apkResult = null
             } else {
                 apkResult = res
@@ -216,36 +216,36 @@ fun SafetyToolkitScreen(
             ) {
                 when (selectedTab) {
                     0 -> {
-                        Text("UPI / QR Checker (ML Kit)", color = TextPrimary, fontWeight = FontWeight.Bold)
+                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_upi_qr_checker_ml_kit_0c03c0"), color = TextPrimary, fontWeight = FontWeight.Bold)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = { qrGalleryLauncher.launch("image/*") }, modifier = Modifier.weight(1f)) {
-                                Text("Gallery QR")
+                                Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_gallery_qr_913142"))
                             }
                             Button(onClick = { qrCameraLauncher.launch(null) }, modifier = Modifier.weight(1f)) {
-                                Text("Camera QR")
+                                Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_camera_qr_5bc969"))
                             }
                         }
                         OutlinedButton(
                             onClick = {
                                 val found = ClipboardUpiHelper.inspectClipboard(context)
                                 if (found == null) {
-                                    upiStatus = "No UPI link or VPA found in clipboard."
+                                    upiStatus = com.cyberraksha.ai.core.CurrentStrings.trf("f_no_upi_link_or_vpa_found_in_clipboard_c00e1f")
                                 } else {
                                     upiInput = found.candidate
-                                    upiStatus = if (found.isUpiUri) "Found UPI link in clipboard." else "Found UPI ID '${found.candidate}' in clipboard."
+                                    upiStatus = if (found.isUpiUri) com.cyberraksha.ai.core.CurrentStrings.trf("f_found_upi_link_in_clipboard_796875") else com.cyberraksha.ai.core.CurrentStrings.trf("f_found_upi_id_0_in_clipboard_d1180f", found.candidate)
                                     if (found.isUpiUri) upiResult = UpiQrChecker.analyze(found.candidate)
                                 }
                             },
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Check Clipboard for UPI ID") }
+                        ) { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_check_clipboard_for_upi_id_e7b5e9")) }
                         OutlinedTextField(
                             value = upiInput,
                             onValueChange = { upiInput = it },
-                            label = { Text("upi://pay or upi://collect payload") },
+                            label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_upi_pay_or_upi_collect_payload_409a0e")) },
                             modifier = Modifier.fillMaxWidth()
                         )
                         Button(onClick = { upiResult = UpiQrChecker.analyze(upiInput) }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Analyze UPI Request")
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_analyze_upi_request_29984a"))
                         }
                         upiStatus?.let { status ->
                             com.cyberraksha.ai.ui.components.BlueprintScanOverlay(
@@ -265,15 +265,15 @@ fun SafetyToolkitScreen(
                                         color = if (res.riskLevel in listOf("CRITICAL", "HIGH")) SeverityCritical else CyberCyan,
                                         fontWeight = FontWeight.Bold)
                                     res.reasons.forEach { Text("• $it", color = TextPrimary) }
-                                    Text("DO NOT: ${res.doNotAction}", color = SeverityHigh, fontWeight = FontWeight.SemiBold)
+                                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_do_not_0_a1d9a5", res.doNotAction), color = SeverityHigh, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
                     }
                     1 -> {
-                        Text("Screenshot OCR Scam Scanner (ML Kit)", color = TextPrimary, fontWeight = FontWeight.Bold)
+                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_screenshot_ocr_scam_scanner_ml_kit_c750b3"), color = TextPrimary, fontWeight = FontWeight.Bold)
                         Button(onClick = { ocrGalleryLauncher.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Pick Screenshot for OCR Scan")
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_pick_screenshot_for_ocr_scan_07fe01"))
                         }
                         ocrStatus?.let { status ->
                             com.cyberraksha.ai.ui.components.BlueprintScanOverlay(
@@ -290,12 +290,12 @@ fun SafetyToolkitScreen(
                             OutlinedTextField(
                                 value = ocrText,
                                 onValueChange = { ocrText = it },
-                                label = { Text("Extracted Text") },
+                                label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_extracted_text_cc5691")) },
                                 modifier = Modifier.fillMaxWidth(),
                                 minLines = 3
                             )
                             Button(onClick = { ocrEval = UnifiedRiskEngine.evaluate(ocrText) }, modifier = Modifier.fillMaxWidth()) {
-                                Text("Re-Scan Extracted Text")
+                                Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_re_scan_extracted_text_771df5"))
                             }
                         }
                         ocrEval?.let { ev ->
@@ -305,30 +305,30 @@ fun SafetyToolkitScreen(
                                         color = if (ev.severity in listOf("CRITICAL", "HIGH")) SeverityCritical else CyberCyan,
                                         fontWeight = FontWeight.Bold)
                                     ev.reasons.forEach { Text("• $it", color = TextPrimary) }
-                                    Text("Action: ${ev.recommendedAction}", color = SeverityHigh)
+                                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_action_0_773b9c", ev.recommendedAction), color = SeverityHigh)
                                 }
                             }
                         }
                     }
                     2 -> {
-                        Text("APK, Fake-Bank & Remote-Access Scan", color = TextPrimary, fontWeight = FontWeight.Bold)
+                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_apk_fake_bank_remote_access_scan_23e215"), color = TextPrimary, fontWeight = FontWeight.Bold)
                         Button(
                             onClick = {
                                 riskyInstalled = ApkRiskChecker.scanInstalledRiskyApps(context)
                                 remoteApps = RemoteAccessDetector.detectInstalled(context)
                             },
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Scan Installed Apps Now") }
+                        ) { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_scan_installed_apps_now_fcc626")) }
                         OutlinedButton(
                             onClick = {
                                 apkFileLauncher.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*"))
                             },
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Pick Downloaded .apk File to Scan") }
+                        ) { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_pick_downloaded_apk_file_to_scan_04f9fd")) }
                         if (remoteApps.isNotEmpty()) {
                             Card(colors = CardDefaults.cardColors(containerColor = SeverityCritical.copy(alpha = 0.15f))) {
                                 Column(Modifier.padding(12.dp)) {
-                                    Text("Remote-Access Apps Detected", color = SeverityCritical, fontWeight = FontWeight.Bold)
+                                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_remote_access_apps_detected_530cc2"), color = SeverityCritical, fontWeight = FontWeight.Bold)
                                     remoteApps.forEach { Text("• $it", color = TextPrimary) }
                                 }
                             }
@@ -344,21 +344,21 @@ fun SafetyToolkitScreen(
                         OutlinedTextField(
                             value = apkPackage,
                             onValueChange = { apkPackage = it; apkError = null },
-                            label = { Text("Check specific package name") },
+                            label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_check_specific_package_name_33d906")) },
                             modifier = Modifier.fillMaxWidth()
                         )
                         Button(
                             onClick = {
                                 val res = ApkRiskChecker.inspectInstalledPackage(context, apkPackage)
                                 if (res == null) {
-                                    apkError = "Package not found or inaccessible."
+                                    apkError = com.cyberraksha.ai.core.CurrentStrings.trf("f_package_not_found_or_inaccessible_e3b218")
                                     apkResult = null
                                 } else {
                                     apkResult = res; apkError = null
                                 }
                             },
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Inspect Package") }
+                        ) { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_inspect_package_3f680d")) }
                         apkError?.let { Text(it, color = SeverityCritical) }
                         apkResult?.let { res ->
                             Card(colors = CardDefaults.cardColors(containerColor = DarkSurface)) {
@@ -371,13 +371,13 @@ fun SafetyToolkitScreen(
                         }
                     }
                     3 -> {
-                        Text("Email Spoofing & Phishing Checker", color = TextPrimary, fontWeight = FontWeight.Bold)
-                        OutlinedTextField(value = emailFrom, onValueChange = { emailFrom = it }, label = { Text("From address") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = emailReplyTo, onValueChange = { emailReplyTo = it }, label = { Text("Reply-To (optional)") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = emailSubject, onValueChange = { emailSubject = it }, label = { Text("Subject") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = emailBody, onValueChange = { emailBody = it }, label = { Text("Email body") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_email_spoofing_phishing_checker_6a55f4"), color = TextPrimary, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(value = emailFrom, onValueChange = { emailFrom = it }, label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_from_address_86fe19")) }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = emailReplyTo, onValueChange = { emailReplyTo = it }, label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_reply_to_optional_84d6ca")) }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = emailSubject, onValueChange = { emailSubject = it }, label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_subject_c7892e")) }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = emailBody, onValueChange = { emailBody = it }, label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_email_body_30bca6")) }, modifier = Modifier.fillMaxWidth(), minLines = 3)
                         Button(onClick = { emailResult = EmailSecurityChecker.analyze(emailFrom, emailReplyTo, emailSubject, emailBody) }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Analyze Email")
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_analyze_email_3cb9bc"))
                         }
                         emailResult?.let { res ->
                             Card(colors = CardDefaults.cardColors(containerColor = DarkSurface)) {
@@ -386,14 +386,14 @@ fun SafetyToolkitScreen(
                                         color = if (res.riskLevel in listOf("CRITICAL", "HIGH")) SeverityCritical else CyberCyan,
                                         fontWeight = FontWeight.Bold)
                                     res.reasons.forEach { Text("• $it", color = TextPrimary) }
-                                    Text("DO NOT: ${res.doNotAction}", color = SeverityHigh, fontWeight = FontWeight.SemiBold)
+                                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_do_not_0_a1d9a5", res.doNotAction), color = SeverityHigh, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
                     }
                     4 -> {
-                        Text("Protection Toggles & Family Code Word", color = TextPrimary, fontWeight = FontWeight.Bold)
-                        ToggleRow("DNS Strict Block Mode (block heuristic risky domains)", dnsStrictOn) {
+                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_protection_toggles_family_code_word_9b2262"), color = TextPrimary, fontWeight = FontWeight.Bold)
+                        ToggleRow(com.cyberraksha.ai.core.CurrentStrings.trf("f_dns_strict_block_mode_block_heuristic_risky_doma_862fb6"), dnsStrictOn) {
                             scope.launch { prefs.setDnsStrictBlockEnabled(it) }
                         }
                         ToggleRow("WhatsApp / Business", waOn) { scope.launch { prefs.setWhatsappProtectionEnabled(it) } }
@@ -405,16 +405,16 @@ fun SafetyToolkitScreen(
                         OutlinedTextField(
                             value = codeWordInput,
                             onValueChange = { codeWordInput = it },
-                            label = { Text("Family Secret Code Word (voice-clone defense)") },
+                            label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_family_secret_code_word_voice_clone_defense_b77699")) },
                             modifier = Modifier.fillMaxWidth()
                         )
                         Button(onClick = { scope.launch { prefs.saveFamilyCodeWord(codeWordInput) } }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Save Family Code Word")
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_save_family_code_word_6af7bc"))
                         }
                         OutlinedTextField(
                             value = codeWordVerifyInput,
                             onValueChange = { codeWordVerifyInput = it; codeWordVerifyResult = null },
-                            label = { Text("Verify caller's spoken code word") },
+                            label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_verify_caller_s_spoken_code_word_bca647")) },
                             modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedButton(
@@ -422,14 +422,14 @@ fun SafetyToolkitScreen(
                                 val saved = savedCodeWord?.trim().orEmpty()
                                 val entered = codeWordVerifyInput.trim()
                                 codeWordVerifyResult = when {
-                                    saved.isBlank() -> "NO_SAVED: Save a family code word first before verifying."
-                                    entered.isBlank() -> "MISMATCH: Enter the spoken code word to verify."
-                                    saved.equals(entered, ignoreCase = true) -> "VERIFIED: Code word matches your saved family secret."
-                                    else -> "MISMATCH: Code word does NOT match! Hang up immediately and call your family member back on their saved number."
+                                    saved.isBlank() -> com.cyberraksha.ai.core.CurrentStrings.trf("f_no_saved_save_a_family_code_word_first_before_ve_c3d129")
+                                    entered.isBlank() -> com.cyberraksha.ai.core.CurrentStrings.trf("f_mismatch_enter_the_spoken_code_word_to_verify_a0f28b")
+                                    saved.equals(entered, ignoreCase = true) -> com.cyberraksha.ai.core.CurrentStrings.trf("f_verified_code_word_matches_your_saved_family_sec_7bb9ff")
+                                    else -> com.cyberraksha.ai.core.CurrentStrings.trf("f_mismatch_code_word_does_not_match_hang_up_immedi_a2341a")
                                 }
                             },
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Verify Code Word") }
+                        ) { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_verify_code_word_294443")) }
                         codeWordVerifyResult?.let { vr ->
                             val isMatch = vr.startsWith("VERIFIED:")
                             Card(
@@ -446,21 +446,21 @@ fun SafetyToolkitScreen(
                             }
                         }
                         Text(
-                            "Callback verification: If someone claims an emergency or cloned voice, hang up, call back on the known saved number, and ask for your Family Code Word.",
+                            com.cyberraksha.ai.core.CurrentStrings.trf("f_callback_verification_if_someone_claims_an_emerg_7b5af6"),
                             color = TextSecondary,
                             style = MaterialTheme.typography.bodySmall
                         )
                         OutlinedTextField(
                             value = guardianInput,
                             onValueChange = { guardianInput = it },
-                            label = { Text("Guardian Phone (local Call/SMS fallback)") },
+                            label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_guardian_phone_local_call_sms_fallback_9c08fb")) },
                             modifier = Modifier.fillMaxWidth()
                         )
                         Button(onClick = { scope.launch { prefs.saveGuardianPhone(guardianInput) } }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Save Guardian Number")
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_save_guardian_number_f8f68a"))
                         }
                         Text(
-                            "Note: Remote FCM push to a second guardian device is not configured; alerts are local on this device with one-tap Call/SMS fallback below.",
+                            com.cyberraksha.ai.core.CurrentStrings.trf("f_note_remote_fcm_push_to_a_second_guardian_device_92d9e1"),
                             color = TextSecondary,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -474,19 +474,19 @@ fun SafetyToolkitScreen(
                                     onClick = {
                                         context.startActivity(
                                             Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$guardianInput"))
-                                                .putExtra("sms_body", "Cyber Raksha Alert: I received a suspicious call/message and need verification.")
+                                                .putExtra("sms_body", com.cyberraksha.ai.core.CurrentStrings.trf("f_cyber_raksha_alert_i_received_a_suspicious_call_02bdf5"))
                                         )
                                     },
                                     modifier = Modifier.weight(1f)
-                                ) { Text("SMS Guardian") }
+                                ) { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_sms_guardian_3bc5a6")) }
                             }
                         }
                     }
                     5 -> {
-                        Text("SIM-Swap Warning Signs", color = TextPrimary, fontWeight = FontWeight.Bold)
+                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_sim_swap_warning_signs_b86113"), color = TextPrimary, fontWeight = FontWeight.Bold)
                         SimSwapGuidance.WARNING_SIGNS.forEach { Text("• $it", color = TextPrimary) }
                         Spacer(Modifier.height(8.dp))
-                        Text("Emergency Action Checklist", color = TextPrimary, fontWeight = FontWeight.Bold)
+                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_emergency_action_checklist_868401"), color = TextPrimary, fontWeight = FontWeight.Bold)
                         SimSwapGuidance.EMERGENCY_STEPS.forEach { Text(it, color = TextSecondary) }
                         Button(
                             onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:1930"))) },

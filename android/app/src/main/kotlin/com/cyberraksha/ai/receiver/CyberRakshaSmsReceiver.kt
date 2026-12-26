@@ -51,7 +51,7 @@ class CyberRakshaSmsReceiver : BroadcastReceiver() {
 
         val sender = messages[0].displayOriginatingAddress
             ?: messages[0].originatingAddress
-            ?: "Unknown"
+            ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_unknown_88183b")
 
         val fullBody = messages.joinToString("") {
             it.displayMessageBody ?: it.messageBody ?: ""
@@ -111,7 +111,7 @@ class CyberRakshaSmsReceiver : BroadcastReceiver() {
                     incidentSaved = false,
                     permissionReceiveSms = hasReceiveSms,
                     permissionPostNotifications = hasPostNotif,
-                    statusMessage = "Protection disabled by user toggle in settings"
+                    statusMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_protection_disabled_by_user_toggle_in_settings_bca117")
                 )
             )
             return
@@ -167,7 +167,7 @@ class CyberRakshaSmsReceiver : BroadcastReceiver() {
                         category = assessment.category,
                         severity = assessment.severity,
                         riskScore = assessment.riskScore,
-                        description = "Automated SMS threat intercepted from $sender: ${assessment.reasons.firstOrNull() ?: assessment.category}",
+                        description = com.cyberraksha.ai.core.CurrentStrings.trf("f_automated_sms_threat_intercepted_from_0_1_6a1503", sender, assessment.reasons.firstOrNull() ?: assessment.category),
                         timestamp = System.currentTimeMillis(),
                         isSynced = false,
                         userId = currentUserId,
@@ -180,20 +180,20 @@ class CyberRakshaSmsReceiver : BroadcastReceiver() {
 
                 // Truthful Alert Titles (SMS is warn-only — never claim "Blocked")
                 val notificationTitle = when (assessment.category) {
-                    "GOV_IMPERSONATION" -> "🚨 Digital Arrest / Police Scam Warning"
-                    "OTP_THEFT"          -> "⚠️ Critical OTP Theft Warning"
-                    "UPI_FRAUD"          -> "🚨 UPI Payment Fraud SMS Warning"
-                    "BANKING_FRAUD"      -> "⚠️ Fake Bank KYC / Suspension Warning"
-                    "DELIVERY_SCAM"      -> "📦 Delivery Phishing SMS Warning"
-                    "LOAN_SCAM", "LOAN_APP_SCAM" -> "⚠️ Unauthorized Loan Scam Warning"
-                    else                 -> "⚠️ High-Risk Fraud SMS Warning"
+                    "GOV_IMPERSONATION" -> com.cyberraksha.ai.core.CurrentStrings.trf("f_digital_arrest_police_scam_warning_867618")
+                    "OTP_THEFT"          -> com.cyberraksha.ai.core.CurrentStrings.trf("f_critical_otp_theft_warning_b68142")
+                    "UPI_FRAUD"          -> com.cyberraksha.ai.core.CurrentStrings.trf("f_upi_payment_fraud_sms_warning_8a422f")
+                    "BANKING_FRAUD"      -> com.cyberraksha.ai.core.CurrentStrings.trf("f_fake_bank_kyc_suspension_warning_ab8060")
+                    "DELIVERY_SCAM"      -> com.cyberraksha.ai.core.CurrentStrings.trf("f_delivery_phishing_sms_warning_f40d90")
+                    "LOAN_SCAM", "LOAN_APP_SCAM" -> com.cyberraksha.ai.core.CurrentStrings.trf("f_unauthorized_loan_scam_warning_c5b4bd")
+                    else                 -> com.cyberraksha.ai.core.CurrentStrings.trf("f_high_risk_fraud_sms_warning_e45fe8")
                 }
 
                 val guardianPhone = prefs.guardianPhone.firstOrNull()
                 notificationPosted = NotificationHelper.showExplainableAlert(
                     context = context,
                     title = notificationTitle,
-                    whyFlagged = "Sender: $sender • ${assessment.reasons.firstOrNull() ?: assessment.category}",
+                    whyFlagged = com.cyberraksha.ai.core.CurrentStrings.trf("f_sender_0_1_17bb12", sender, assessment.reasons.firstOrNull() ?: assessment.category),
                     doNotAction = assessment.recommendedAction,
                     severity = assessment.severity,
                     notificationId = deduplicationKey.hashCode(),
@@ -221,9 +221,9 @@ class CyberRakshaSmsReceiver : BroadcastReceiver() {
                 permissionReceiveSms = hasReceiveSms,
                 permissionPostNotifications = hasPostNotif,
                 statusMessage = if (assessment.severity == "HIGH" || assessment.severity == "CRITICAL") {
-                    "Threat intercepted and alert issued"
+                    com.cyberraksha.ai.core.CurrentStrings.trf("f_threat_intercepted_and_alert_issued_116afd")
                 } else {
-                    "Message analyzed as benign"
+                    com.cyberraksha.ai.core.CurrentStrings.trf("f_message_analyzed_as_benign_2cfaf6")
                 }
             )
         )
@@ -245,7 +245,7 @@ class CyberRakshaSmsReceiver : BroadcastReceiver() {
                             threatIndicator = assessment.extractedUrls.firstOrNull() ?: sender,
                             riskScore = assessment.riskScore,
                             detectionReason = assessment.reasons.firstOrNull() ?: assessment.category,
-                            description = "Autonomous SMS fraud detection: ${assessment.category} from $sender",
+                            description = com.cyberraksha.ai.core.CurrentStrings.trf("f_autonomous_sms_fraud_detection_0_from_1_e8e6b4", assessment.category, sender),
                             rawPayload = "{\"sender\":\"$sender\",\"urls\":${Gson().toJson(assessment.extractedUrls)}}"
                         )
                     )

@@ -18,7 +18,7 @@ enum class FeatureTheme(
     val lightBgBottomHex: Long
 ) {
     HOME(
-        displayName = "Home",
+        displayName = com.cyberraksha.ai.core.CurrentStrings.trf("navHome"),
         primaryHex = 0xFFFF9933,       // Saffron shield accent
         secondaryHex = 0xFF8B5CF6,     // Violet glow
         darkBgTopHex = 0xFF0A1026,     // Deep navy
@@ -27,7 +27,7 @@ enum class FeatureTheme(
         lightBgBottomHex = 0xFFFFF4E6
     ),
     CALLS(
-        displayName = "Calls",
+        displayName = com.cyberraksha.ai.core.CurrentStrings.trf("f_calls_b21c39"),
         primaryHex = 0xFF38BDF8,       // Electric blue radar
         secondaryHex = 0xFF2563EB,
         darkBgTopHex = 0xFF041226,
@@ -45,7 +45,7 @@ enum class FeatureTheme(
         lightBgBottomHex = 0xFFEDE9FE
     ),
     CHATS(
-        displayName = "Chats",
+        displayName = com.cyberraksha.ai.core.CurrentStrings.trf("f_chats_b39a73"),
         primaryHex = 0xFF34D399,       // Emerald glass
         secondaryHex = 0xFF059669,
         darkBgTopHex = 0xFF031A14,
@@ -54,7 +54,7 @@ enum class FeatureTheme(
         lightBgBottomHex = 0xFFD1FAE5
     ),
     WEB(
-        displayName = "Web",
+        displayName = com.cyberraksha.ai.core.CurrentStrings.trf("f_web_c6e190"),
         primaryHex = 0xFF00F0FF,       // Cyan DNS orbit
         secondaryHex = 0xFF0891B2,
         darkBgTopHex = 0xFF03131E,
@@ -63,7 +63,7 @@ enum class FeatureTheme(
         lightBgBottomHex = 0xFFCFFAFE
     ),
     PAYMENTS(
-        displayName = "Payments",
+        displayName = com.cyberraksha.ai.core.CurrentStrings.trf("f_payments_daef64"),
         primaryHex = 0xFFFBBF24,       // Gold QR scan beam
         secondaryHex = 0xFFD97706,
         darkBgTopHex = 0xFF1B1404,
@@ -72,7 +72,7 @@ enum class FeatureTheme(
         lightBgBottomHex = 0xFFFEF3C7
     ),
     FAMILY(
-        displayName = "Family",
+        displayName = com.cyberraksha.ai.core.CurrentStrings.trf("navFamily"),
         primaryHex = 0xFFFB923C,       // Warm orange heartbeat
         secondaryHex = 0xFFEA580C,
         darkBgTopHex = 0xFF1C0E05,
@@ -81,7 +81,7 @@ enum class FeatureTheme(
         lightBgBottomHex = 0xFFFFEDD5
     ),
     ALERTS(
-        displayName = "Alerts",
+        displayName = com.cyberraksha.ai.core.CurrentStrings.trf("navAlerts"),
         primaryHex = 0xFFF43F5E,       // Red (critical only)
         secondaryHex = 0xFFBE123C,
         darkBgTopHex = 0xFF1E060C,
@@ -125,9 +125,9 @@ object CinematicStateMapper {
             coreHex = 0xFFF43F5E, // Critical red
             ringHex = 0xFFFB923C,
             pulsePeriodMs = 900,
-            label = "At Risk"
+            label = com.cyberraksha.ai.core.CurrentStrings.trf("f_at_risk_d772a4")
         )
-        "PAUSED" -> ShieldPalette(
+        com.cyberraksha.ai.core.CurrentStrings.trf("f_paused_99b243") -> ShieldPalette(
             coreHex = 0xFF64748B,
             ringHex = 0xFF94A3B8,
             pulsePeriodMs = 3600,
@@ -161,11 +161,11 @@ enum class CinematicNavTab(
     val labelHi: String,
     val theme: FeatureTheme
 ) {
-    HOME("dashboard", "Home", "होम", FeatureTheme.HOME),
-    SHIELDS("web_protection", "Shields", "शील्ड", FeatureTheme.WEB),
-    CHECK("safety_toolkit", "Check", "जांच", FeatureTheme.PAYMENTS),
-    ALERTS("alerts", "Alerts", "अलर्ट", FeatureTheme.ALERTS),
-    FAMILY("keypad_protection", "Family", "परिवार", FeatureTheme.FAMILY);
+    HOME("dashboard", com.cyberraksha.ai.core.CurrentStrings.trf("navHome"), "होम", FeatureTheme.HOME),
+    SHIELDS("web_protection", com.cyberraksha.ai.core.CurrentStrings.trf("navShields"), "शील्ड", FeatureTheme.WEB),
+    CHECK("safety_toolkit", com.cyberraksha.ai.core.CurrentStrings.trf("navCheck"), "जांच", FeatureTheme.PAYMENTS),
+    ALERTS("alerts", com.cyberraksha.ai.core.CurrentStrings.trf("navAlerts"), "अलर्ट", FeatureTheme.ALERTS),
+    FAMILY("keypad_protection", com.cyberraksha.ai.core.CurrentStrings.trf("navFamily"), "परिवार", FeatureTheme.FAMILY);
 
     fun label(elderlyMode: Boolean): String = if (elderlyMode) labelHi else labelEn
 }

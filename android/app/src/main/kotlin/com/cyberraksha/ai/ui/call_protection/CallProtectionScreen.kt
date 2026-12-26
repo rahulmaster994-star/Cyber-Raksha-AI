@@ -172,20 +172,20 @@ private fun CallScreeningBanner(
 ) {
     val (title, desc, color, actionRequired) = when (status) {
         CallScreeningStatus.ACTIVE -> Quad(
-            "CALL SCREENING ACTIVE",
-            "Cyber Raksha screens incoming callers against threat intelligence database in real-time.",
+            com.cyberraksha.ai.core.CurrentStrings.trf("f_call_screening_active_3824bf"),
+            com.cyberraksha.ai.core.CurrentStrings.trf("f_cyber_raksha_screens_incoming_callers_against_th_ba882f"),
             SeverityLow,
             false
         )
         CallScreeningStatus.PERMISSION_REQUIRED -> Quad(
-            "CALL SCREENING ROLE REQUIRED",
-            "To intercept scam calls before your phone rings, enable the Call Screening role.",
+            com.cyberraksha.ai.core.CurrentStrings.trf("f_call_screening_role_required_3bac86"),
+            com.cyberraksha.ai.core.CurrentStrings.trf("f_to_intercept_scam_calls_before_your_phone_rings_cc8fec"),
             SeverityHigh,
             true
         )
         CallScreeningStatus.NOT_SUPPORTED -> Quad(
-            "MANUAL CALL LOOKUP ONLY",
-            "Automatic telecom call screening is not available on this Android platform.",
+            com.cyberraksha.ai.core.CurrentStrings.trf("f_manual_call_lookup_only_9edf4d"),
+            com.cyberraksha.ai.core.CurrentStrings.trf("f_automatic_telecom_call_screening_is_not_availabl_c74286"),
             TextSecondary,
             false
         )
@@ -222,7 +222,7 @@ private fun CallScreeningBanner(
                     colors = ButtonDefaults.buttonColors(containerColor = CyberCyan),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text("Grant Call Screening Role", color = DarkBackground, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_grant_call_screening_role_2df588"), color = DarkBackground, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
         }
@@ -245,14 +245,14 @@ private fun NumberLookupCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                "Verify Caller Reputation",
+                com.cyberraksha.ai.core.CurrentStrings.trf("f_verify_caller_reputation_3461ba"),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = TextPrimary
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                "Check whether an unknown number is reported for Digital Arrest, bank fraud, or telemarketing.",
+                com.cyberraksha.ai.core.CurrentStrings.trf("f_check_whether_an_unknown_number_is_reported_for_09acda"),
                 style = MaterialTheme.typography.labelSmall,
                 color = TextSecondary
             )
@@ -262,7 +262,7 @@ private fun NumberLookupCard(
             OutlinedTextField(
                 value = inputNumber,
                 onValueChange = onNumberChange,
-                label = { Text("Phone Number (e.g. +91... or 10-digit mobile)") },
+                label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_phone_number_e_g_91_or_10_digit_mobile_da7682")) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
@@ -297,7 +297,7 @@ private fun NumberLookupCard(
                 } else {
                     Icon(Icons.Default.Search, contentDescription = null, tint = DarkBackground)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Check Reputation", color = DarkBackground, fontWeight = FontWeight.Bold)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_check_reputation_863181"), color = DarkBackground, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -362,7 +362,7 @@ private fun NumberResultCard(
 
             if (!result.fraudCategory.isNullOrEmpty()) {
                 Text(
-                    text = "Category: ${result.fraudCategory.replace('_', ' ')}",
+                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_category_0_0b9d06", result.fraudCategory.replace('_', ' ')),
                     style = MaterialTheme.typography.bodyMedium,
                     color = SeverityHigh,
                     fontWeight = FontWeight.SemiBold
@@ -370,7 +370,7 @@ private fun NumberResultCard(
             }
 
             Text(
-                text = "Community Reports: ${result.reportCount} • Source: ${result.source}",
+                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_community_reports_0_source_1_fb9eab", result.reportCount, result.source),
                 style = MaterialTheme.typography.labelSmall,
                 color = TextSecondary
             )
@@ -395,7 +395,7 @@ private fun NumberResultCard(
                     Icon(Icons.Default.Info, contentDescription = null, tint = riskColor, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = result.recommendedAction,
+                        text = com.cyberraksha.ai.core.CurrentStrings.localizeDynamic(result.recommendedAction),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextPrimary,
                         fontWeight = FontWeight.Medium
@@ -425,7 +425,7 @@ private fun NumberResultCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (isBlocked) "Unblock" else "Block",
+                        text = if (isBlocked) com.cyberraksha.ai.core.CurrentStrings.trf("unblockBtn") else com.cyberraksha.ai.core.CurrentStrings.trf("blockBtn"),
                         color = Color.White,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
@@ -447,7 +447,7 @@ private fun NumberResultCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (isNotSpam) "Allowed" else "Not Spam",
+                        text = if (isNotSpam) com.cyberraksha.ai.core.CurrentStrings.trf("f_allowed_bb5fe5") else com.cyberraksha.ai.core.CurrentStrings.trf("notSpamBtn"),
                         fontSize = 12.sp
                     )
                 }
@@ -465,7 +465,7 @@ private fun NumberResultCard(
             ) {
                 Icon(Icons.Default.ReportProblem, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Report as Fraud / Spam", fontSize = 12.sp)
+                Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_report_as_fraud_spam_bf57cc"), fontSize = 12.sp)
             }
         }
     }
@@ -488,13 +488,13 @@ private fun LocalBlocklistCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Local Blocklist (${blockedNumbers.size})",
+                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_local_blocklist_0_a00648", blockedNumbers.size),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = TextPrimary
                 )
                 Text(
-                    text = "Offline-active",
+                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_offline_active_501691"),
                     style = MaterialTheme.typography.labelSmall,
                     color = CyberCyan
                 )
@@ -514,7 +514,7 @@ private fun LocalBlocklistCard(
                         color = TextPrimary
                     )
                     TextButton(onClick = { onUnblock(number) }) {
-                        Text("Unblock", color = CyberCyan, fontSize = 12.sp)
+                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("unblockBtn"), color = CyberCyan, fontSize = 12.sp)
                     }
                 }
             }
@@ -531,15 +531,15 @@ private fun CapabilitiesCard() {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                "Call Protection Capabilities",
+                com.cyberraksha.ai.core.CurrentStrings.trf("f_call_protection_capabilities_09aa75"),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = TextPrimary
             )
             Spacer(modifier = Modifier.height(10.dp))
-            CapabilityItem(icon = Icons.Default.Gavel, title = "Digital Arrest Protection", desc = "Blocks known VoIP numbers used in fake CBI/police video call extortion.")
-            CapabilityItem(icon = Icons.Default.AccountBalance, title = "Bank Impersonation Shield", desc = "Detects personal numbers pretending to be official customer service desks.")
-            CapabilityItem(icon = Icons.Default.VerifiedUser, title = "Zero Silent Bypasses", desc = "Requires explicit RoleManager grant before intercepting calls.")
+            CapabilityItem(icon = Icons.Default.Gavel, title = com.cyberraksha.ai.core.CurrentStrings.trf("f_digital_arrest_protection_b35696"), desc = com.cyberraksha.ai.core.CurrentStrings.trf("f_blocks_known_voip_numbers_used_in_fake_cbi_polic_b6c19b"))
+            CapabilityItem(icon = Icons.Default.AccountBalance, title = com.cyberraksha.ai.core.CurrentStrings.trf("f_bank_impersonation_shield_498b90"), desc = com.cyberraksha.ai.core.CurrentStrings.trf("f_detects_personal_numbers_pretending_to_be_offici_1da4ad"))
+            CapabilityItem(icon = Icons.Default.VerifiedUser, title = com.cyberraksha.ai.core.CurrentStrings.trf("f_zero_silent_bypasses_63754b"), desc = com.cyberraksha.ai.core.CurrentStrings.trf("f_requires_explicit_rolemanager_grant_before_inter_c06e9b"))
         }
     }
 }
@@ -569,13 +569,13 @@ private fun ReportNumberDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Report Scam Number", color = TextPrimary) },
+        title = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_report_scam_number_693efa"), color = TextPrimary) },
         text = {
             Column {
-                Text("Report number $phoneNumber to the Cyber Raksha community defense repository:", color = TextSecondary, fontSize = 13.sp)
+                Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_report_number_0_to_the_cyber_raksha_community_de_91f669", phoneNumber), color = TextSecondary, fontSize = 13.sp)
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text("Fraud Category:", fontWeight = FontWeight.SemiBold, color = TextPrimary, fontSize = 12.sp)
+                Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_fraud_category_5ceda9"), fontWeight = FontWeight.SemiBold, color = TextPrimary, fontSize = 12.sp)
                 categories.forEach { cat ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -595,7 +595,7 @@ private fun ReportNumberDialog(
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
-                    label = { Text("Details (e.g. claimed to be police)") },
+                    label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_details_e_g_claimed_to_be_police_9d68bb")) },
                     modifier = Modifier.fillMaxWidth(),
                     maxLines = 3,
                     colors = OutlinedTextFieldDefaults.colors(
@@ -612,12 +612,12 @@ private fun ReportNumberDialog(
                 onClick = { onConfirm(category, notes) },
                 colors = ButtonDefaults.buttonColors(containerColor = SeverityHigh)
             ) {
-                Text("Submit Report", color = Color.White)
+                Text(com.cyberraksha.ai.core.CurrentStrings.trf("submitReportBtn"), color = Color.White)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = TextSecondary)
+                Text(com.cyberraksha.ai.core.CurrentStrings.trf("cancelBtn"), color = TextSecondary)
             }
         },
         containerColor = DarkSurface

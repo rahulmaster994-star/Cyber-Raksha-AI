@@ -84,7 +84,7 @@ fun AuthScreen(
                 letterSpacing = 2.5.sp
             )
             Spacer(modifier = Modifier.height(4.dp))
-            CyberStatusBadge(text = "AUTONOMOUS DIGITAL FRAUD DEFENSE", color = CyberCyan)
+            CyberStatusBadge(text = com.cyberraksha.ai.core.CurrentStrings.trf("f_autonomous_digital_fraud_defense_a7e254"), color = CyberCyan)
 
             Spacer(modifier = Modifier.height(20.dp))
 
@@ -127,7 +127,7 @@ fun AuthScreen(
                 OutlinedTextField(
                     value = fullName,
                     onValueChange = { fullName = it },
-                    label = { Text("Full Name") },
+                    label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_full_name_630058")) },
                     leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = CyberCyan) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
@@ -137,7 +137,7 @@ fun AuthScreen(
                 OutlinedTextField(
                     value = username,
                     onValueChange = { username = it },
-                    label = { Text("Username") },
+                    label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_username_f6039d")) },
                     leadingIcon = { Icon(Icons.Default.Badge, contentDescription = null, tint = CyberCyan) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
@@ -147,8 +147,8 @@ fun AuthScreen(
                 OutlinedTextField(
                     value = mobileNumber,
                     onValueChange = { mobileNumber = it },
-                    label = { Text("Mobile Number (India +91)") },
-                    placeholder = { Text("10-digit number e.g. 9876543210") },
+                    label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_mobile_number_india_91_ec7a9f")) },
+                    placeholder = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_10_digit_number_e_g_9876543210_1aceb5")) },
                     leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, tint = CyberCyan) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     modifier = Modifier.fillMaxWidth(),
@@ -160,7 +160,7 @@ fun AuthScreen(
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
-                label = { Text(if (isRegisterTab) "Email Address" else "Email / Mobile / Username") },
+                label = { Text(if (isRegisterTab) com.cyberraksha.ai.core.CurrentStrings.trf("f_email_address_643a86") else com.cyberraksha.ai.core.CurrentStrings.trf("f_email_mobile_username_e451ee")) },
                 leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = CyberCyan) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth(),
@@ -171,13 +171,13 @@ fun AuthScreen(
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text("Password (Min 8 chars)") },
+                label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_password_min_8_chars_dfd0e9")) },
                 leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = CyberCyan) },
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
                             imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = "Toggle password",
+                            contentDescription = com.cyberraksha.ai.core.CurrentStrings.trf("f_toggle_password_9dd3eb"),
                             tint = TextSecondary
                         )
                     }
@@ -201,7 +201,7 @@ fun AuthScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "I consent to on-device threat analysis of messages & calls to protect against fraud in compliance with DPDP Act 2023.",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_i_consent_to_on_device_threat_analysis_of_messag_6eb015"),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
@@ -249,16 +249,16 @@ fun AuthScreen(
 
                     if (isRegisterTab) {
                         if (email.isBlank() || username.isBlank() || password.length < 8) {
-                            errorMessage = "Please enter valid email, username, and password (at least 8 chars)."
+                            errorMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_please_enter_valid_email_username_and_password_a_41db9c")
                             return@Button
                         }
                         if (!consentGiven) {
-                            errorMessage = "Please accept the privacy and defense consent to proceed."
+                            errorMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_please_accept_the_privacy_and_defense_consent_to_6fc9c2")
                             return@Button
                         }
                     } else {
                         if (email.isBlank() || password.isBlank()) {
-                            errorMessage = "Please enter your identifier and password."
+                            errorMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_please_enter_your_identifier_and_password_301ee1")
                             return@Button
                         }
                     }
@@ -323,7 +323,7 @@ fun AuthScreen(
                                         onAuthSuccess()
                                     }
                                 } else {
-                                    errorMessage = "Registration failed: ${resp.errorBody()?.string() ?: resp.message()}"
+                                    errorMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_registration_failed_0_eee7c3", resp.errorBody()?.string() ?: resp.message())
                                 }
                             } else {
                                 val resp = api.loginUser(
@@ -348,11 +348,11 @@ fun AuthScreen(
                                     }
                                     onAuthSuccess()
                                 } else {
-                                    errorMessage = "Login failed: Invalid credentials or account error."
+                                    errorMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_login_failed_invalid_credentials_or_account_erro_ab6167")
                                 }
                             }
                         } catch (e: Exception) {
-                            errorMessage = "Connection error: ${e.localizedMessage ?: "Unable to reach server"}"
+                            errorMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_connection_error_0_ea5c0e", e.localizedMessage ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_unable_to_reach_server"))
                         } finally {
                             isLoading = false
                         }
@@ -369,7 +369,7 @@ fun AuthScreen(
                     CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(24.dp))
                 } else {
                     Text(
-                        text = if (isRegisterTab) "Create Account & Continue" else "Sign In",
+                        text = if (isRegisterTab) com.cyberraksha.ai.core.CurrentStrings.trf("f_create_account_continue_bd3c89") else com.cyberraksha.ai.core.CurrentStrings.trf("f_sign_in_f2fdea"),
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp
                     )
@@ -403,14 +403,14 @@ fun AuthScreen(
                     } else {
                         val detail = OtpFlowLogic.parseFastApiDetail(
                             resp.errorBody()?.string(),
-                            "Invalid or expired OTP. Please try again."
+                            com.cyberraksha.ai.core.CurrentStrings.trf("f_invalid_or_expired_otp_please_try_again_c9b929")
                         )
                         otpState = OtpFlowLogic.onVerifyFailure(otpState, detail)
                     }
                 } catch (e: Exception) {
                     otpState = OtpFlowLogic.onVerifyFailure(
                         otpState,
-                        "Network error while verifying OTP. Please check your connection and try again."
+                        com.cyberraksha.ai.core.CurrentStrings.trf("f_network_error_while_verifying_otp_please_check_y_a7806c")
                     )
                 }
             }
@@ -439,7 +439,7 @@ fun AuthScreen(
                 } else {
                     val detail = OtpFlowLogic.parseFastApiDetail(
                         otpResp?.errorBody()?.string(),
-                        "Could not resend OTP right now. Please try again."
+                        com.cyberraksha.ai.core.CurrentStrings.trf("f_could_not_resend_otp_right_now_please_try_again_2154ff")
                     )
                     otpState = OtpFlowLogic.onVerifyFailure(otpState, detail)
                 }

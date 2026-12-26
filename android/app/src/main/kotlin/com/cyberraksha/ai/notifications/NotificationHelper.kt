@@ -22,34 +22,35 @@ object NotificationHelper {
     const val CHANNEL_GENERAL  = "cyber_raksha_general"
 
     fun createChannels(context: Context) {
+        com.cyberraksha.ai.core.CurrentStrings.restore(context)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
 
         val criticalChannel = NotificationChannel(
             CHANNEL_CRITICAL,
-            "Critical Security Threats",
+            com.cyberraksha.ai.core.CurrentStrings.trf("f_critical_security_threats_f7cc5f"),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "High-priority critical alerts for financial fraud, OTP theft, and digital arrest threats"
+            description = com.cyberraksha.ai.core.CurrentStrings.trf("f_high_priority_critical_alerts_for_financial_frau_6d8cdf")
             enableVibration(true)
             setShowBadge(true)
         }
 
         val highChannel = NotificationChannel(
             CHANNEL_HIGH,
-            "High Priority Alerts",
+            com.cyberraksha.ai.core.CurrentStrings.trf("f_high_priority_alerts_7289fc"),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Important security warnings and suspicious activity alerts"
+            description = com.cyberraksha.ai.core.CurrentStrings.trf("f_important_security_warnings_and_suspicious_activ_db09f5")
             enableVibration(true)
             setShowBadge(true)
         }
 
         val generalChannel = NotificationChannel(
             CHANNEL_GENERAL,
-            "Security Status & Diagnostics",
+            com.cyberraksha.ai.core.CurrentStrings.trf("f_security_status_diagnostics_071113"),
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "General security updates and status sync notifications"
+            description = com.cyberraksha.ai.core.CurrentStrings.trf("f_general_security_updates_and_status_sync_notific_02027a")
         }
 
         manager.createNotificationChannels(listOf(criticalChannel, highChannel, generalChannel))
@@ -163,7 +164,7 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val body = "Why flagged: $whyFlagged\nDO NOT: $doNotAction"
+        val body = com.cyberraksha.ai.core.CurrentStrings.trf("f_why_flagged_0_ndo_not_1_c11bd8", whyFlagged, doNotAction)
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(AndroidR.drawable.ic_dialog_alert)
             .setContentTitle(title)
@@ -178,8 +179,8 @@ object NotificationHelper {
             )
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setContentIntent(openIntent)
-            .addAction(AndroidR.drawable.ic_menu_call, "Call 1930", dial1930Intent)
-            .addAction(AndroidR.drawable.ic_menu_report_image, "Report", openIntent)
+            .addAction(AndroidR.drawable.ic_menu_call, com.cyberraksha.ai.core.CurrentStrings.trf("call1930"), dial1930Intent)
+            .addAction(AndroidR.drawable.ic_menu_report_image, com.cyberraksha.ai.core.CurrentStrings.trf("f_report_4b1b4d"), openIntent)
             .setAutoCancel(true)
 
         if (!guardianPhone.isNullOrBlank()) {
@@ -188,7 +189,7 @@ object NotificationHelper {
                 Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:${guardianPhone.trim()}")),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            builder.addAction(AndroidR.drawable.ic_menu_call, "Call Guardian", dialGuardian)
+            builder.addAction(AndroidR.drawable.ic_menu_call, com.cyberraksha.ai.core.CurrentStrings.trf("callGuardian"), dialGuardian)
         }
 
         return try {

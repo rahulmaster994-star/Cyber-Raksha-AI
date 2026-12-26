@@ -63,7 +63,7 @@ fun SmsProtectionScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            "SMS Fraud Protection",
+                            com.cyberraksha.ai.core.CurrentStrings.trf("f_sms_fraud_protection_68b820"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary
@@ -131,7 +131,7 @@ fun SmsProtectionScreen(
             // 4. Recent Local History Header
             item {
                 Text(
-                    text = "Recent Message Inspections",
+                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_recent_message_inspections_6d0804"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = TextPrimary
@@ -152,7 +152,7 @@ fun SmsProtectionScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                "No inspected messages yet. Enter an SMS above to test.",
+                                com.cyberraksha.ai.core.CurrentStrings.trf("f_no_inspected_messages_yet_enter_an_sms_above_to_7fc1d4"),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = TextSecondary
                             )
@@ -178,26 +178,26 @@ private fun StatusBanner(
 ) {
     val (statusTitle, statusDesc, color, showAction) = when (accessMode) {
         SmsAccessMode.ROLE_DEFAULT_SMS -> Quad(
-            "AUTOMATIC SCREENING ACTIVE",
-            "App holds default SMS handler role. Incoming messages evaluated in real-time.",
+            com.cyberraksha.ai.core.CurrentStrings.trf("f_automatic_screening_active_404f67"),
+            com.cyberraksha.ai.core.CurrentStrings.trf("f_app_holds_default_sms_handler_role_incoming_mess_c796fd"),
             SeverityLow,
             false
         )
         SmsAccessMode.PERMISSION_GRANTED -> Quad(
-            "RUNTIME PERMISSION ACTIVE",
-            "Monitoring messages via standard telephony permissions.",
+            com.cyberraksha.ai.core.CurrentStrings.trf("f_runtime_permission_active_061980"),
+            com.cyberraksha.ai.core.CurrentStrings.trf("f_monitoring_messages_via_standard_telephony_permi_515891"),
             SeverityLow,
             false
         )
         SmsAccessMode.MANUAL_ONLY -> Quad(
-            "MANUAL INSPECTION MODE",
-            "Automatic SMS access not granted. Use manual scanner below or enable role.",
+            com.cyberraksha.ai.core.CurrentStrings.trf("f_manual_inspection_mode_eed4d5"),
+            com.cyberraksha.ai.core.CurrentStrings.trf("f_automatic_sms_access_not_granted_use_manual_scan_5596bc"),
             SeverityMedium,
             true
         )
         SmsAccessMode.NOT_SUPPORTED -> Quad(
-            "MANUAL SCANNER",
-            "Direct SMS access not available on this device architecture.",
+            com.cyberraksha.ai.core.CurrentStrings.trf("f_manual_scanner_791a66"),
+            com.cyberraksha.ai.core.CurrentStrings.trf("f_direct_sms_access_not_available_on_this_device_a_d84dd6"),
             TextSecondary,
             false
         )
@@ -238,7 +238,7 @@ private fun StatusBanner(
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberCyan),
                     border = ButtonDefaults.outlinedButtonBorder.copy(brush = androidx.compose.ui.graphics.SolidColor(CyberCyan))
                 ) {
-                    Text("Enable Automatic Interceptor", fontSize = 12.sp)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_enable_automatic_interceptor_9a6593"), fontSize = 12.sp)
                 }
             }
         }
@@ -262,14 +262,14 @@ private fun ManualScanCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                "Inspect Suspicious Message",
+                com.cyberraksha.ai.core.CurrentStrings.trf("f_inspect_suspicious_message_233e6a"),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = TextPrimary
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                "Paste suspicious banking, delivery, or lottery message text for heuristic risk scoring.",
+                com.cyberraksha.ai.core.CurrentStrings.trf("f_paste_suspicious_banking_delivery_or_lottery_mes_ed3b35"),
                 style = MaterialTheme.typography.labelSmall,
                 color = TextSecondary
             )
@@ -279,7 +279,7 @@ private fun ManualScanCard(
             OutlinedTextField(
                 value = senderText,
                 onValueChange = onSenderChange,
-                label = { Text("Sender Header (Optional, e.g. +91... or VM-HDFCBK)") },
+                label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_sender_header_optional_e_g_91_or_vm_hdfcbk_101301")) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
@@ -295,7 +295,7 @@ private fun ManualScanCard(
             OutlinedTextField(
                 value = messageText,
                 onValueChange = onMessageChange,
-                label = { Text("Message Content") },
+                label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_message_content_ceb7e7")) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(120.dp),
@@ -331,7 +331,7 @@ private fun ManualScanCard(
                 } else {
                     Icon(Icons.Default.Search, contentDescription = null, tint = DarkBackground)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Analyze Threat Vectors", color = DarkBackground, fontWeight = FontWeight.Bold)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_analyze_threat_vectors_45670b"), color = DarkBackground, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -381,7 +381,7 @@ private fun AnalysisResultCard(
 
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = "Category: ${result.fraudCategory.replace('_', ' ')}",
+                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_category_0_0b9d06", result.fraudCategory.replace('_', ' ')),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary
@@ -389,7 +389,7 @@ private fun AnalysisResultCard(
 
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Evidence & Findings:",
+                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_evidence_findings_0486a4"),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = TextSecondary
@@ -405,7 +405,7 @@ private fun AnalysisResultCard(
             if (result.extractedUrls.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Extracted Links (${result.extractedUrls.size}):",
+                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_extracted_links_0_86a227", result.extractedUrls.size),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary
                 )
@@ -425,7 +425,7 @@ private fun AnalysisResultCard(
                     Icon(Icons.Default.Info, contentDescription = null, tint = riskColor, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = result.recommendedAction,
+                        text = com.cyberraksha.ai.core.CurrentStrings.localizeDynamic(result.recommendedAction),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextPrimary,
                         fontWeight = FontWeight.Medium
@@ -471,7 +471,7 @@ private fun HistoryItemCard(item: SmsAnalysisEntity) {
                     color = TextPrimary
                 )
                 Text(
-                    text = "Hash: ${item.messageHash.take(12)}... • Score: ${item.riskScore.toInt()}%",
+                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_hash_0_score_1_7f7107", item.messageHash.take(12), item.riskScore.toInt()),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary
                 )

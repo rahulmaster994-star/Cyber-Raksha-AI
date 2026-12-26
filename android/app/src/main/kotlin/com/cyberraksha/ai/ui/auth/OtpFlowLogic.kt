@@ -38,17 +38,17 @@ object OtpFlowLogic {
             return OtpUiState(
                 mode = OtpDialogMode.COMING_SOON,
                 maskedMobile = maskedMobile.orEmpty(),
-                message = "SMS verification is coming soon. Your number is saved; you can verify later from Settings.",
+                message = com.cyberraksha.ai.core.CurrentStrings.trf("f_sms_verification_is_coming_soon_your_number_is_s_f9ef5f"),
                 errorText = null,
                 isBusy = false
             )
         }
-        val numLabel = if (!maskedMobile.isNullOrBlank()) maskedMobile else "your registered Indian mobile number"
+        val numLabel = if (!maskedMobile.isNullOrBlank()) maskedMobile else com.cyberraksha.ai.core.CurrentStrings.trf("f_your_registered_indian_mobile_number_844a12")
         return OtpUiState(
             mode = OtpDialogMode.AWAITING_CODE,
             maskedMobile = maskedMobile.orEmpty(),
             message = serverMessage?.takeIf { it.isNotBlank() }
-                ?: "We sent a 6-digit verification code to $numLabel. Valid for $expiryMinutes minutes.",
+                ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_we_sent_a_6_digit_verification_code_to_0_valid_f_a688ff", numLabel, expiryMinutes),
             errorText = null,
             expiryMinutes = expiryMinutes,
             resendCooldownSeconds = resendCooldownSeconds,
@@ -64,7 +64,7 @@ object OtpFlowLogic {
 
     fun onVerifyFailure(current: OtpUiState, errorDetail: String): OtpUiState = current.copy(
         mode = OtpDialogMode.AWAITING_CODE, // NEVER close dialog or mark verified on failure
-        errorText = errorDetail.ifBlank { "Verification failed. Please check the code and try again." },
+        errorText = errorDetail.ifBlank { com.cyberraksha.ai.core.CurrentStrings.trf("f_verification_failed_please_check_the_code_and_tr_141cbf") },
         isBusy = false
     )
 

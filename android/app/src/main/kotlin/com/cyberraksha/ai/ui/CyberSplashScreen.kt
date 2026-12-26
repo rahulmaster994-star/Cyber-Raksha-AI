@@ -43,16 +43,16 @@ fun CyberSplashScreen(onFinished: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Together for a Safer Digital India",
+                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_together_for_a_safer_digital_india_5404bf"),
                 fontSize = 13.sp,
                 color = CyberCyan,
                 fontWeight = FontWeight.Medium
             )
             Spacer(modifier = Modifier.height(20.dp))
-            CyberStatusBadge(text = "AUTONOMOUS FRAUD DEFENSE", color = CyberCyan)
+            CyberStatusBadge(text = com.cyberraksha.ai.core.CurrentStrings.trf("f_autonomous_fraud_defense_377f9b"), color = CyberCyan)
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = "Initializing security shields...",
+                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_initializing_security_shields_99a3cd"),
                 fontSize = 11.sp,
                 color = TextSecondary
             )

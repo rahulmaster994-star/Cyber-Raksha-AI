@@ -72,12 +72,12 @@ class WebProtectionViewModel(
     fun scanUrl() {
         val raw = _uiState.value.urlInput.trim()
         if (raw.isBlank()) {
-            _uiState.update { it.copy(scanError = "Please enter a website URL (e.g. https://example.com).") }
+            _uiState.update { it.copy(scanError = com.cyberraksha.ai.core.CurrentStrings.trf("f_please_enter_a_website_url_e_g_https_example_com_ffe6b7")) }
             return
         }
         val lower = raw.lowercase()
         if (lower.startsWith("javascript:") || lower.startsWith("file:") || lower.startsWith("data:")) {
-            _uiState.update { it.copy(scanError = "Dangerous URL scheme rejected. Only http:// or https:// URLs are permitted.") }
+            _uiState.update { it.copy(scanError = com.cyberraksha.ai.core.CurrentStrings.trf("f_dangerous_url_scheme_rejected_only_http_or_https_38cb91")) }
             return
         }
 
@@ -89,7 +89,7 @@ class WebProtectionViewModel(
                     _uiState.update {
                         it.copy(
                             isScanning = false,
-                            scanError = "Device is not registered yet. Complete onboarding or refresh device status."
+                            scanError = com.cyberraksha.ai.core.CurrentStrings.trf("f_device_is_not_registered_yet_complete_onboarding_836e16")
                         )
                     }
                     return@launch
@@ -124,7 +124,7 @@ class WebProtectionViewModel(
                                 category = result.riskClassification,
                                 severity = if (result.riskClassification == "CRITICAL") "CRITICAL" else if (result.riskClassification == "HIGH_RISK") "HIGH" else "MEDIUM",
                                 riskScore = result.riskScore,
-                                description = result.detectionReasons.firstOrNull() ?: "Suspicious website scanned",
+                                description = result.detectionReasons.firstOrNull() ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_suspicious_website_scanned_c13078"),
                                 isSynced = true,
                                 detectionExplanation = result.detectionReasons.joinToString("; "),
                                 recommendedAction = result.recommendedAction
@@ -134,14 +134,14 @@ class WebProtectionViewModel(
 
                     _uiState.update { it.copy(isScanning = false, latestResult = result) }
                 } else {
-                    val errMsg = resp.errorBody()?.string() ?: "Analysis failed (HTTP ${resp.code()})"
+                    val errMsg = resp.errorBody()?.string() ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_analysis_failed_http_0_2ca35b", resp.code())
                     _uiState.update { it.copy(isScanning = false, scanError = errMsg) }
                 }
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
                         isScanning = false,
-                        scanError = "Network error: ${e.localizedMessage ?: "Unable to reach analysis backend"}"
+                        scanError = com.cyberraksha.ai.core.CurrentStrings.trf("f_network_error_0_7a3b5d", e.localizedMessage ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_unable_to_reach_analysis_backend"))
                     )
                 }
             }
@@ -156,7 +156,7 @@ class WebProtectionViewModel(
             try {
                 val deviceId = prefs.deviceId.firstOrNull()
                 if (deviceId.isNullOrBlank()) {
-                    _uiState.update { it.copy(isReporting = false, reportFeedback = "Device not registered.") }
+                    _uiState.update { it.copy(isReporting = false, reportFeedback = com.cyberraksha.ai.core.CurrentStrings.trf("f_device_not_registered_925957")) }
                     return@launch
                 }
                 val resp = api.reportThreat(
@@ -165,18 +165,18 @@ class WebProtectionViewModel(
                         threatType = "MALICIOUS_URL",
                         indicatorValue = cleanUrl,
                         fraudCategory = category,
-                        description = description.ifBlank { "Reported via Android Website & Link Protection" }
+                        description = description.ifBlank { com.cyberraksha.ai.core.CurrentStrings.trf("f_reported_via_android_website_link_protection_d0419f") }
                     )
                 )
                 if (resp.isSuccessful && resp.body() != null) {
                     _uiState.update { it.copy(isReporting = false, reportFeedback = resp.body()!!.message) }
                 } else {
                     _uiState.update {
-                        it.copy(isReporting = false, reportFeedback = "Report rejected (${resp.code()}): ${resp.errorBody()?.string() ?: "Rate limit or invalid URL"}")
+                        it.copy(isReporting = false, reportFeedback = com.cyberraksha.ai.core.CurrentStrings.trf("f_report_rejected_0_1_9f02ad", resp.code(), resp.errorBody()?.string() ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_rate_limit_or_invalid_url")))
                     }
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(isReporting = false, reportFeedback = "Network error submitting report.") }
+                _uiState.update { it.copy(isReporting = false, reportFeedback = com.cyberraksha.ai.core.CurrentStrings.trf("f_network_error_submitting_report_4c9ca2")) }
             }
         }
     }

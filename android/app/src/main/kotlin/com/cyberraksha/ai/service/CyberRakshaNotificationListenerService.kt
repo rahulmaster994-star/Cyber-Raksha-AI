@@ -80,7 +80,7 @@ class CyberRakshaNotificationListenerService : NotificationListenerService() {
         if (pkg == applicationContext.packageName || sbn.isOngoing) return
 
         val extras = sbn.notification.extras ?: return
-        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim() ?: "Unknown"
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim() ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_unknown_88183b")
         val text = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim()
             ?: extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim()
 
@@ -93,14 +93,14 @@ class CyberRakshaNotificationListenerService : NotificationListenerService() {
 
         // Detect if notification previews are hidden by user privacy settings (e.g. "1 new message")
         if (text.matches(Regex("""^\d+\s+new\s+messages?$""", RegexOption.IGNORE_CASE)) ||
-            text.equals("New message", ignoreCase = true) ||
+            text.equals(com.cyberraksha.ai.core.CurrentStrings.trf("f_new_message_b55a2d"), ignoreCase = true) ||
             text.equals("WhatsApp", ignoreCase = true)) {
             Log.i(TAG, "[$pkg] Notification content is masked by user/lockscreen privacy settings: '$text'. Content cannot be analyzed without message preview.")
             return
         }
 
         // Ignore calls or standard non-content alerts
-        if (text.length < 5 || text.contains("incoming call", ignoreCase = true) || text.contains("missed call", ignoreCase = true)) {
+        if (text.length < 5 || text.contains(com.cyberraksha.ai.core.CurrentStrings.trf("f_incoming_call_63e368"), ignoreCase = true) || text.contains(com.cyberraksha.ai.core.CurrentStrings.trf("f_missed_call_7ca74a"), ignoreCase = true)) {
             return
         }
 
@@ -147,11 +147,11 @@ class CyberRakshaNotificationListenerService : NotificationListenerService() {
 
                     // 1. Alert citizen immediately via explainable notification with Call 1930 / Guardian / Report actions
                     val guardianPhone = prefs.guardianPhone.firstOrNull()
-                    val notifTitle = "⚠️ [FRAUD DETECTED] $source Alert"
+                    val notifTitle = com.cyberraksha.ai.core.CurrentStrings.trf("f_fraud_detected_0_alert_d01646", source)
                     NotificationHelper.showExplainableAlert(
                         context = applicationContext,
                         title = notifTitle,
-                        whyFlagged = eval.reasons.firstOrNull() ?: "Suspicious message from '$title' flagged as ${eval.category}.",
+                        whyFlagged = eval.reasons.firstOrNull() ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_suspicious_message_from_0_flagged_as_1_8b0c0d", title, eval.category),
                         doNotAction = eval.recommendedAction,
                         severity = eval.severity,
                         notificationId = (title + eval.category).hashCode(),
@@ -173,7 +173,7 @@ class CyberRakshaNotificationListenerService : NotificationListenerService() {
                         category = eval.category,
                         severity = eval.severity,
                         riskScore = eval.riskScore,
-                        description = "Automated $source threat intercepted from $title: ${eval.reasons.firstOrNull() ?: eval.category}",
+                        description = com.cyberraksha.ai.core.CurrentStrings.trf("f_automated_0_threat_intercepted_from_1_2_87b3fe", source, title, eval.reasons.firstOrNull() ?: eval.category),
                         timestamp = System.currentTimeMillis(),
                         isSynced = false,
                         userId = currentUserId,
@@ -199,7 +199,7 @@ class CyberRakshaNotificationListenerService : NotificationListenerService() {
                                     threatIndicator = eval.extractedUrls.firstOrNull() ?: title,
                                     riskScore = eval.riskScore,
                                     detectionReason = eval.reasons.firstOrNull() ?: eval.category,
-                                    description = "Autonomous $source fraud detection: ${eval.category} from $title",
+                                    description = com.cyberraksha.ai.core.CurrentStrings.trf("f_autonomous_0_fraud_detection_1_from_2_bca4fb", source, eval.category, title),
                                     rawPayload = "{\"sender\":\"$title\",\"urls\":${Gson().toJson(eval.extractedUrls)}}"
                                 )
                             )

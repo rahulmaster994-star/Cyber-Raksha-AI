@@ -125,7 +125,12 @@ class AppPreferences(private val context: Context) {
     suspend fun setReducedMotionEnabled(enabled: Boolean) = context.dataStore.edit { it[KEY_REDUCED_MOTION] = enabled }
     suspend fun setElderlyModeEnabled(enabled: Boolean) = context.dataStore.edit { it[KEY_ELDERLY_MODE] = enabled }
     suspend fun setInteractionSoundsEnabled(enabled: Boolean) = context.dataStore.edit { it[KEY_INTERACTION_SOUNDS] = enabled }
-    suspend fun saveAppLanguageCode(code: String) = context.dataStore.edit { it[KEY_APP_LANGUAGE] = code.trim() }
+    suspend fun saveAppLanguageCode(code: String) {
+        context.getSharedPreferences("lang_mirror", Context.MODE_PRIVATE).edit()
+            .putString("app_language_code", code.trim()).apply()
+        com.cyberraksha.ai.core.CurrentStrings.setCode(code)
+        context.dataStore.edit { it[KEY_APP_LANGUAGE] = code.trim() }
+    }
     suspend fun setCallBlockingEnabled(enabled: Boolean) = context.dataStore.edit { it[KEY_CALL_BLOCKING_ENABLED] = enabled }
     suspend fun setConsentGiven(given: Boolean) = context.dataStore.edit { it[KEY_CONSENT_GIVEN] = given }
     suspend fun saveUserToken(token: String) = context.dataStore.edit {

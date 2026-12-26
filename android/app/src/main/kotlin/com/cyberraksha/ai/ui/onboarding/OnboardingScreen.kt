@@ -120,7 +120,7 @@ fun OnboardingScreen(
                 letterSpacing = 2.sp
             )
             Spacer(modifier = Modifier.height(4.dp))
-            CyberStatusBadge(text = "AUTONOMOUS DEFENSE & PERMISSIONS", color = CyberCyan)
+            CyberStatusBadge(text = com.cyberraksha.ai.core.CurrentStrings.trf("f_autonomous_defense_permissions_368001"), color = CyberCyan)
 
             Spacer(modifier = Modifier.height(20.dp))
 
@@ -130,14 +130,14 @@ fun OnboardingScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Required Autonomous Defense Shields",
+                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_required_autonomous_defense_shields_437251"),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary,
                 modifier = Modifier.fillMaxWidth()
             )
             Text(
-                text = "Grant each capability below to activate real-time protection.",
+                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_grant_each_capability_below_to_activate_real_tim_d1dead"),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
@@ -145,10 +145,10 @@ fun OnboardingScreen(
 
             // 1. SMS Protection Card
             ShieldConfigCard(
-                title = "1. Incoming SMS Scam Shield",
-                description = "Enables automatic interception of SMS messages to detect fake bank KYC, UPI scams, and digital arrest threats locally.",
+                title = com.cyberraksha.ai.core.CurrentStrings.trf("f_1_incoming_sms_scam_shield_e0a335"),
+                description = com.cyberraksha.ai.core.CurrentStrings.trf("f_enables_automatic_interception_of_sms_messages_t_dab823"),
                 isActive = state.isSmsActive,
-                actionLabel = "Grant SMS Permission",
+                actionLabel = com.cyberraksha.ai.core.CurrentStrings.trf("f_grant_sms_permission_20728c"),
                 onAction = {
                     smsLauncher.launch(
                         arrayOf(Manifest.permission.RECEIVE_SMS)
@@ -160,10 +160,10 @@ fun OnboardingScreen(
 
             // 2. Notification Alerts Card
             ShieldConfigCard(
-                title = "2. High-Priority Threat Alerts",
-                description = "Required on Android 13+ to post instant heads-up warning banners when fraud or imposter attempts are detected.",
+                title = com.cyberraksha.ai.core.CurrentStrings.trf("f_2_high_priority_threat_alerts_baba03"),
+                description = com.cyberraksha.ai.core.CurrentStrings.trf("f_required_on_android_13_to_post_instant_heads_up_c7acbd"),
                 isActive = state.isNotificationsGranted,
-                actionLabel = "Allow Threat Alerts",
+                actionLabel = com.cyberraksha.ai.core.CurrentStrings.trf("f_allow_threat_alerts_3c8431"),
                 onAction = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -180,10 +180,10 @@ fun OnboardingScreen(
 
             // 3. WhatsApp & Telegram Shield Card
             ShieldConfigCard(
-                title = "3. WhatsApp & Telegram Protection",
-                description = "Inspects incoming message previews from WhatsApp and Telegram in real-time. Strict zero-cloud privacy: no private chats are decrypted or saved.",
+                title = com.cyberraksha.ai.core.CurrentStrings.trf("f_3_whatsapp_telegram_protection_b93d28"),
+                description = com.cyberraksha.ai.core.CurrentStrings.trf("f_inspects_incoming_message_previews_from_whatsapp_bd6d44"),
                 isActive = state.isWhatsAppActive && state.isTelegramActive,
-                actionLabel = "Enable Notification Access",
+                actionLabel = com.cyberraksha.ai.core.CurrentStrings.trf("f_enable_notification_access_5d3294"),
                 onAction = {
                     val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                     context.startActivity(intent)
@@ -194,10 +194,10 @@ fun OnboardingScreen(
 
             // 4. Call Screening Card
             ShieldConfigCard(
-                title = "4. Fraud Call Screener",
-                description = "Integrates with Android Telecom to screen incoming calls against verified extortion lists and digital arrest numbers before your phone rings.",
+                title = com.cyberraksha.ai.core.CurrentStrings.trf("f_4_fraud_call_screener_7355af"),
+                description = com.cyberraksha.ai.core.CurrentStrings.trf("f_integrates_with_android_telecom_to_screen_incomi_5da9ff"),
                 isActive = state.isCallActive,
-                actionLabel = "Set as Call Screening App",
+                actionLabel = com.cyberraksha.ai.core.CurrentStrings.trf("f_set_as_call_screening_app_ce31cf"),
                 onAction = {
                     val intent = CallScreeningHelper.createRequestRoleIntent(context)
                     if (intent != null) {
@@ -215,14 +215,14 @@ fun OnboardingScreen(
             val manufacturer = Build.MANUFACTURER.lowercase()
             val isVivoOrOppo = manufacturer.contains("vivo") || manufacturer.contains("oppo") || manufacturer.contains("realme")
             ShieldConfigCard(
-                title = "5. Background Reliability & Autostart",
+                title = com.cyberraksha.ai.core.CurrentStrings.trf("f_5_background_reliability_autostart_04f5a1"),
                 description = if (isVivoOrOppo) {
-                    "${Build.MANUFACTURER} devices require enabling 'Autostart' and setting Battery to 'Don't optimize' or 'Allow high background power' to prevent Android from killing background fraud detection."
+                    com.cyberraksha.ai.core.CurrentStrings.trf("f_0_devices_require_enabling_autostart_and_setting_2fc277", Build.MANUFACTURER)
                 } else {
-                    "Allow background execution to ensure continuous 24/7 protection against fraud even when the app is swiped from Recent Apps."
+                    com.cyberraksha.ai.core.CurrentStrings.trf("f_allow_background_execution_to_ensure_continuous_021c08")
                 },
                 isActive = state.isBatteryOptimizedIgnored,
-                actionLabel = "Configure Battery Optimization",
+                actionLabel = com.cyberraksha.ai.core.CurrentStrings.trf("f_configure_battery_optimization_2fd99b"),
                 onAction = {
                     try {
                         val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
@@ -240,10 +240,10 @@ fun OnboardingScreen(
 
             // 6. DNS Protection Card (Optional)
             ShieldConfigCard(
-                title = "6. DNS Phishing Sinkhole (Optional)",
-                description = "Routes DNS queries through a local on-device VPN filter to block phishing and malware domains locally.",
+                title = com.cyberraksha.ai.core.CurrentStrings.trf("f_6_dns_phishing_sinkhole_optional_ff38d0"),
+                description = com.cyberraksha.ai.core.CurrentStrings.trf("f_routes_dns_queries_through_a_local_on_device_vpn_591852"),
                 isActive = state.isDnsActive,
-                actionLabel = "Enable DNS Shield",
+                actionLabel = com.cyberraksha.ai.core.CurrentStrings.trf("f_enable_dns_shield_1dfc75"),
                 onAction = {
                     val vpnIntent = VpnService.prepare(context)
                     if (vpnIntent != null) {
@@ -293,7 +293,7 @@ fun OnboardingScreen(
 
             // Action Button
             CyberGlowButton(
-                text = if (missingShields == 0) "Activate & Enter Security Dashboard" else "Continue with ACTION_REQUIRED",
+                text = if (missingShields == 0) com.cyberraksha.ai.core.CurrentStrings.trf("f_activate_enter_security_dashboard_7f6dba") else com.cyberraksha.ai.core.CurrentStrings.trf("f_continue_with_action_required_3121d0"),
                 onClick = { viewModel.completeOnboardingAndRegister(onComplete) },
                 isLoading = state.isLoading
             )
@@ -328,7 +328,7 @@ private fun PermissionStatusDashboardCard(state: OnboardingUiState) {
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Protection Status Dashboard",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_protection_status_dashboard_9f2170"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
@@ -339,7 +339,7 @@ private fun PermissionStatusDashboardCard(state: OnboardingUiState) {
                     shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
-                        text = "LIVE POSTURE",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_live_posture_0cbb0e"),
                         color = CyberCyan,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
@@ -352,11 +352,11 @@ private fun PermissionStatusDashboardCard(state: OnboardingUiState) {
             HorizontalDivider(color = DarkOutline)
             Spacer(modifier = Modifier.height(10.dp))
 
-            StatusDashboardRow("SMS Protection", state.isSmsActive)
-            StatusDashboardRow("WhatsApp Protection", state.isWhatsAppActive)
-            StatusDashboardRow("Telegram Protection", state.isTelegramActive)
-            StatusDashboardRow("Call Protection", state.isCallActive)
-            StatusDashboardRow("DNS Protection", state.isDnsActive)
+            StatusDashboardRow(com.cyberraksha.ai.core.CurrentStrings.trf("f_sms_protection_490bc2"), state.isSmsActive)
+            StatusDashboardRow(com.cyberraksha.ai.core.CurrentStrings.trf("f_whatsapp_protection_8d1bfb"), state.isWhatsAppActive)
+            StatusDashboardRow(com.cyberraksha.ai.core.CurrentStrings.trf("f_telegram_protection_3d2140"), state.isTelegramActive)
+            StatusDashboardRow(com.cyberraksha.ai.core.CurrentStrings.trf("f_call_protection_debf6a"), state.isCallActive)
+            StatusDashboardRow(com.cyberraksha.ai.core.CurrentStrings.trf("f_dns_protection_21637e"), state.isDnsActive)
 
             // Backend Connection Status Row
             Row(
@@ -375,16 +375,16 @@ private fun PermissionStatusDashboardCard(state: OnboardingUiState) {
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Backend Connection",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_backend_connection_6242c8"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextPrimary
                     )
                 }
                 Text(
                     text = if (state.isBackendConnected) {
-                        "Connected (${state.backendLatencyMs ?: 0}ms)"
+                        com.cyberraksha.ai.core.CurrentStrings.trf("f_connected_0_ms_a532a1", state.backendLatencyMs ?: 0)
                     } else {
-                        "Disconnected"
+                        com.cyberraksha.ai.core.CurrentStrings.trf("f_disconnected_ef70e4")
                     },
                     color = if (state.isBackendConnected) SeverityLow else SeverityHigh,
                     fontWeight = FontWeight.Bold,
@@ -423,7 +423,7 @@ private fun StatusDashboardRow(label: String, isActive: Boolean) {
             shape = RoundedCornerShape(4.dp)
         ) {
             Text(
-                text = if (isActive) "Active" else "Inactive",
+                text = if (isActive) com.cyberraksha.ai.core.CurrentStrings.trf("activeLabel") else com.cyberraksha.ai.core.CurrentStrings.trf("f_inactive_3cab03"),
                 color = if (isActive) SeverityLow else SeverityCritical,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
@@ -461,7 +461,7 @@ private fun ShieldConfigCard(
                 if (isActive) {
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
-                        contentDescription = "Active",
+                        contentDescription = com.cyberraksha.ai.core.CurrentStrings.trf("activeLabel"),
                         tint = SeverityLow,
                         modifier = Modifier.size(18.dp)
                     )
@@ -494,7 +494,7 @@ private fun ShieldConfigCard(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Shield Active & Operational",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_shield_active_operational_332038"),
                             color = SeverityLow,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold

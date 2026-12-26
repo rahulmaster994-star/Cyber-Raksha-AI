@@ -111,4 +111,30 @@ class LanguageSupportTest {
             assertNotEquals("keypadShieldTitle English for ${lang.code}", en.keypadShieldTitle, s.keypadShieldTitle)
         }
     }
+
+    @Test
+    fun `full app catalog 655 keys 100 percent complete all 24 languages`() {
+        assertEquals(655, com.cyberraksha.ai.core.AppStringsFull.ALL_FULL_KEYS.size)
+        AppLanguage.entries.forEach { lang ->
+            val (present, total) = AppStrings.fullCoverageStats(lang)
+            assertEquals("Full catalog incomplete for ${lang.code}", total, present)
+            val s = AppStrings.forLanguage(lang)
+            com.cyberraksha.ai.core.AppStringsFull.ALL_FULL_KEYS.forEach { key ->
+                assertTrue("Blank full key '$key' for ${lang.code}", s.tr(key).isNotBlank())
+            }
+            println("FULL_COVERAGE ${lang.code}: $present/$total (100%)")
+        }
+        // Previously hardcoded screens now shift: Hindi/Kannada/Urdu differ from English
+        val en = AppStrings.forLanguage(AppLanguage.ENGLISH)
+        listOf(AppLanguage.HINDI, AppLanguage.KANNADA, AppLanguage.URDU).forEach { lang ->
+            val s = AppStrings.forLanguage(lang)
+            val sample = com.cyberraksha.ai.core.AppStringsFull.ALL_FULL_KEYS.take(50)
+            val changed = sample.count { s.tr(it) != en.tr(it) }
+            assertTrue("Only $changed/50 sample strings shifted for ${lang.code}", changed >= 45)
+        }
+        // Placeholder substitution + dynamic engine phrase localization
+        val hi = AppStrings.forLanguage(AppLanguage.HINDI)
+        assertFalse(hi.trf(com.cyberraksha.ai.core.AppStringsFull.ALL_FULL_KEYS[0], 3, 7).contains("{0}"))
+        assertNotEquals("No threat signatures detected.", hi.localizeDynamic("No threat signatures detected."))
+    }
 }

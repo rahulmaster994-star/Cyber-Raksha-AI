@@ -273,7 +273,7 @@ fun Hero3DShield(
                 "PROTECTED" -> appStrings.shieldsActive
                 "PARTIAL" -> appStrings.partialCoverage
                 "AT_RISK" -> appStrings.atRisk
-                "PAUSED" -> appStrings.protectionPaused
+                com.cyberraksha.ai.core.CurrentStrings.trf("f_paused_99b243") -> appStrings.protectionPaused
                 else -> appStrings.actionNeeded
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -336,7 +336,7 @@ fun GlassDepthCard(
 fun BlueprintScanOverlay(
     isScanning: Boolean,
     accentColor: Color = Color(0xFFFBBF24),
-    label: String = "Scanning blueprint...",
+    label: String = com.cyberraksha.ai.core.CurrentStrings.trf("f_scanning_blueprint_e48fc9"),
     reducedMotion: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -421,7 +421,7 @@ fun CinematicBottomNavBar(
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFB923C))
                 ) {
                     Text(
-                        if (!guardianPhone.isNullOrBlank()) strings.callGuardian else "Guardian",
+                        if (!guardianPhone.isNullOrBlank()) strings.callGuardian else com.cyberraksha.ai.core.CurrentStrings.trf("f_guardian_25d6e8"),
                         color = Color.Black,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,

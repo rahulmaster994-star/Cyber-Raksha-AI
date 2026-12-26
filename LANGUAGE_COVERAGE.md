@@ -1,47 +1,46 @@
-# Cyber Raksha AI — 24-Language Coverage Report (v1.0.4)
+# Cyber Raksha AI — 24-Language Coverage Report (v1.0.5)
 
-Catalog contains **62 keys total**:
-- **58 translatable catalog keys** (33 core keys + 25 extended keys in `AppStringsExtra.kt`) → **100% translated in all 24 languages**.
-- **4 explicit acronym exceptions** (listed separately below, excluded from translatable percentage).
+Entire-app language shift completed. Catalog contains **717 keys total**:
+- **713 translatable keys** (33 core + 25 extended `AppStringsExtra.kt` + 655 full-app `AppStringsFull.kt`) — **100% translated in all 24 languages**.
+- **4 explicit acronym exceptions** (below, excluded from translatable percentage).
 
-| Code | Language | RTL | Translatable Core (33) | Extended Keys (25) | Translatable Catalog Total (58) | Acronym Exceptions (4) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| `en` | English | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | N/A |
-| `hi-Latn` | Hinglish | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `hi` | Hindi | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `bn` | Bengali | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `te` | Telugu | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `mr` | Marathi | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `ta` | Tamil | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `ur` | Urdu | Yes | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `gu` | Gujarati | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `kn` | Kannada | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `ml` | Malayalam | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `or` | Odia | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `pa` | Punjabi | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `as` | Assamese | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `mai` | Maithili | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `sa` | Sanskrit | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `ne` | Nepali | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `kok` | Konkani | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `sd` | Sindhi | Yes | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `doi` | Dogri | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `mni` | Manipuri (Meitei) | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `brx` | Bodo | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `sat` | Santhali | No | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
-| `ks` | Kashmiri | Yes | 33/33 (100%) | 25/25 (100%) | **58/58 (100%)** | `tabUpiQr`, `tabOcr`, `tabAppsApk`, `tabSimSwap` |
+Every user-facing string found by inventory is wired through the catalog: Compose `Text`/labels/placeholders/dialogs, Toasts, notifications + channels, call-screening/SMS/notification-listener/VPN services, ViewModel messages, onboarding, settings, safety toolkit, and engine explanation phrases (dynamic localization). Shifting language recomposes the whole app instantly, persists, mirrors to background services, and mirrors layout RTL for Urdu/Sindhi/Kashmiri.
+
+| Code | Language | RTL | Core (33) | Extended (25) | Full-App (655) | Translatable Total (713) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| `en` | English | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `hi-Latn` | Hinglish | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `hi` | Hindi | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `bn` | Bengali | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `te` | Telugu | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `mr` | Marathi | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `ta` | Tamil | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `ur` | Urdu | Yes | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `gu` | Gujarati | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `kn` | Kannada | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `ml` | Malayalam | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `or` | Odia | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `pa` | Punjabi | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `as` | Assamese | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `mai` | Maithili | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `sa` | Sanskrit | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `ne` | Nepali | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `kok` | Konkani | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `sd` | Sindhi | Yes | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `doi` | Dogri | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `mni` | Manipuri (Meitei) | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `brx` | Bodo | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `sat` | Santhali | No | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
+| `ks` | Kashmiri | Yes | 33/33 (100%) | 25/25 (100%) | 655/655 (100%) | **713/713 (100%)** |
 
 ## Explicit Acronym Exceptions (4)
-- `tabUpiQr` (`"UPI/QR"`): NPCI Unified Payments Interface & ISO QR acronyms.
-- `tabOcr` (`"OCR"`): Optical Character Recognition technical acronym.
-- `tabAppsApk` (`"Apps/APK"`): Android Package (APK) file-format acronym.
-- `tabSimSwap` (`"SIM-Swap"`): Subscriber Identity Module (SIM) telecom acronym.
+- `tabUpiQr` ("UPI/QR"), `tabOcr` ("OCR"), `tabAppsApk` ("Apps/APK"), `tabSimSwap` ("SIM-Swap") — technical acronyms kept in standard notation. Proper nouns/brands (Cyber Raksha, WhatsApp, Telegram, cybercrime.gov.in) and user/server content (names, numbers, message text, backend explanations) are not translated.
 
 ## Hardcoded-String Audit (`scripts/audit_hardcoded_strings.ps1`)
-- Progression: **`193`** (v1.0.2) → **`172`** (v1.0.3) → **`156`** (v1.0.4).
-- Remaining **`156`** hardcoded secondary UI lines across 12 files are reported plainly (NOT hidden or redefined as `0`):
-  `SafetyToolkitScreen.kt` (35), `SettingsScreen.kt` (25), `KeypadProtectionScreen.kt` (24), `WebProtectionScreen.kt` (20), `ComplaintAssistantScreen.kt` (16), `DashboardScreen.kt` (13), `CallProtectionScreen.kt` (11), `AuthScreen.kt` (5), `SmsProtectionScreen.kt` (4), `CyberRakshaDnsVpnService.kt` (1), `CyberComponents.kt` (1), `OnboardingScreen.kt` (1).
-- Why deferred: translating 156 distinct secondary descriptions/hints × 24 languages (3,744+ new strings) in one pass risks shipping unreviewed, error-prone machine text into security guidance.
+```
+HARDCODED_UI_LINES_REMAINING=0
+```
+Before: 193 (v1.0.2) → 172 (v1.0.3) → 156 (v1.0.4) → **0 (v1.0.5)**. 632 literal replacements wired through `CurrentStrings.trf`.
 
 ## Translation-Quality Warning
-> AI/machine-assisted translations at 24-language scale will contain phrasing errors — especially in **Maithili, Dogri, Bodo, Santhali, Konkani, Manipuri, Kashmiri, and Sanskrit**. Native-speaker review is required before marketing "full support" for those languages.
+AI/machine-assisted translations at 24-language scale will contain phrasing errors — especially Maithili, Dogri, Bodo, Santhali, Konkani, Manipuri, Kashmiri, and Sanskrit. Native-speaker review is required before marketing "full support" for those languages. Coverage/completeness is verified; native-verified quality is not claimed.

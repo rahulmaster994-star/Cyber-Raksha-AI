@@ -34,13 +34,13 @@ fun KeypadProtectionScreen(
     val context = LocalContext.current
 
     val tabs = listOf(
-        "Family",
-        "SMS Scan",
-        "Call Check",
-        "Report Scam",
-        "Alerts",
-        "Education",
-        "Helpline"
+        com.cyberraksha.ai.core.CurrentStrings.trf("navFamily"),
+        com.cyberraksha.ai.core.CurrentStrings.trf("f_sms_scan_8ed482"),
+        com.cyberraksha.ai.core.CurrentStrings.trf("f_call_check_26a17a"),
+        com.cyberraksha.ai.core.CurrentStrings.trf("f_report_scam_95074a"),
+        com.cyberraksha.ai.core.CurrentStrings.trf("navAlerts"),
+        com.cyberraksha.ai.core.CurrentStrings.trf("f_education_de7a22"),
+        com.cyberraksha.ai.core.CurrentStrings.trf("f_helpline_611d2c")
     )
 
     Scaffold(
@@ -55,7 +55,7 @@ fun KeypadProtectionScreen(
                             color = TextPrimary
                         )
                         Text(
-                            text = "Guardian-Device Local Alert Shield",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_guardian_device_local_alert_shield_ae0eb1"),
                             fontSize = 12.sp,
                             color = CyberCyan
                         )
@@ -102,7 +102,7 @@ fun KeypadProtectionScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Protects Nokia, itel, Samsung, Lava, Jio Bharat via guardian intelligence. No carrier bypass required.",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_protects_nokia_itel_samsung_lava_jio_bharat_via_054416"),
                         fontSize = 11.sp,
                         color = TextSecondary,
                         lineHeight = 14.sp
@@ -187,13 +187,13 @@ fun FamilyRegistrationTab(viewModel: KeypadProtectionViewModel, state: KeypadUiS
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Register Elderly Family Member",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_register_elderly_family_member_d59a89"),
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary,
                         fontSize = 16.sp
                     )
                     Text(
-                        text = "Link a keypad/feature phone under your guardian shield. Multiple dependents supported.",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_link_a_keypad_feature_phone_under_your_guardian_2eeeca"),
                         fontSize = 12.sp,
                         color = TextSecondary
                     )
@@ -203,7 +203,7 @@ fun FamilyRegistrationTab(viewModel: KeypadProtectionViewModel, state: KeypadUiS
                     OutlinedTextField(
                         value = state.newMemberName,
                         onValueChange = { viewModel.onNewMemberNameChanged(it) },
-                        label = { Text("Full Name (e.g. Ramesh Kumar)") },
+                        label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_full_name_e_g_ramesh_kumar_a35fab")) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = outlinedTextFieldColors()
                     )
@@ -213,7 +213,7 @@ fun FamilyRegistrationTab(viewModel: KeypadProtectionViewModel, state: KeypadUiS
                     OutlinedTextField(
                         value = state.newMemberPhone,
                         onValueChange = { viewModel.onNewMemberPhoneChanged(it) },
-                        label = { Text("Mobile Number (10 digits)") },
+                        label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_mobile_number_10_digits_562c5d")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         modifier = Modifier.fillMaxWidth(),
                         colors = outlinedTextFieldColors()
@@ -225,14 +225,14 @@ fun FamilyRegistrationTab(viewModel: KeypadProtectionViewModel, state: KeypadUiS
                         OutlinedTextField(
                             value = state.newMemberRelation,
                             onValueChange = { viewModel.onNewMemberRelationChanged(it) },
-                            label = { Text("Relationship") },
+                            label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_relationship_fbc977")) },
                             modifier = Modifier.weight(1f),
                             colors = outlinedTextFieldColors()
                         )
                         OutlinedTextField(
                             value = state.newMemberDevice,
                             onValueChange = { viewModel.onNewMemberDeviceChanged(it) },
-                            label = { Text("Device Model") },
+                            label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_device_model_561ddf")) },
                             modifier = Modifier.weight(1f),
                             colors = outlinedTextFieldColors()
                         )
@@ -241,7 +241,7 @@ fun FamilyRegistrationTab(viewModel: KeypadProtectionViewModel, state: KeypadUiS
                     Spacer(modifier = Modifier.height(10.dp))
 
                     // Language Selection
-                    Text("Preferred Alert Language:", fontSize = 12.sp, color = TextSecondary)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_preferred_alert_language_85a5d3"), fontSize = 12.sp, color = TextSecondary)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -269,7 +269,7 @@ fun FamilyRegistrationTab(viewModel: KeypadProtectionViewModel, state: KeypadUiS
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Elderly member has consented to guardian assistance.",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_elderly_member_has_consented_to_guardian_assista_bd411e"),
                             fontSize = 11.sp,
                             color = TextSecondary
                         )
@@ -289,7 +289,7 @@ fun FamilyRegistrationTab(viewModel: KeypadProtectionViewModel, state: KeypadUiS
                         } else {
                             Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Add to Family Shield", fontWeight = FontWeight.Bold)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_add_to_family_shield_46a8e8"), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -298,7 +298,7 @@ fun FamilyRegistrationTab(viewModel: KeypadProtectionViewModel, state: KeypadUiS
 
         item {
             Text(
-                text = "Protected Family Members (${state.members.size})",
+                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_protected_family_members_0_d0c1da", state.members.size),
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary,
                 fontSize = 15.sp
@@ -314,7 +314,7 @@ fun FamilyRegistrationTab(viewModel: KeypadProtectionViewModel, state: KeypadUiS
                 ) {
                     Box(modifier = Modifier.padding(20.dp), contentAlignment = Alignment.Center) {
                         Text(
-                            text = "No elderly family members registered yet. Add a family member above to start monitoring their incoming threats.",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_no_elderly_family_members_registered_yet_add_a_f_4efc9d"),
                             fontSize = 13.sp,
                             color = TextSecondary
                         )
@@ -363,7 +363,7 @@ fun FamilyRegistrationTab(viewModel: KeypadProtectionViewModel, state: KeypadUiS
                                 color = TextSecondary
                             )
                             Text(
-                                text = "Preferred Lang: ${m.preferredLanguage.uppercase()}",
+                                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_preferred_lang_0_e25739", m.preferredLanguage.uppercase()),
                                 fontSize = 11.sp,
                                 color = TextDisabled
                             )
@@ -371,7 +371,7 @@ fun FamilyRegistrationTab(viewModel: KeypadProtectionViewModel, state: KeypadUiS
                         IconButton(onClick = { viewModel.removeMember(m.id) }) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
-                                contentDescription = "Remove",
+                                contentDescription = com.cyberraksha.ai.core.CurrentStrings.trf("f_remove_1063e3"),
                                 tint = SeverityCritical.copy(alpha = 0.8f),
                                 modifier = Modifier.size(20.dp)
                             )
@@ -401,13 +401,13 @@ fun SmsScannerTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Keypad Phone SMS Threat Scanner",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_keypad_phone_sms_threat_scanner_e4f55c"),
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary,
                         fontSize = 16.sp
                     )
                     Text(
-                        text = "Paste text from an SMS received on your elder's keypad phone to detect Digital Arrest, fake electricity disconnection, and KYC scams.",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_paste_text_from_an_sms_received_on_your_elder_s_8a8952"),
                         fontSize = 12.sp,
                         color = TextSecondary
                     )
@@ -417,7 +417,7 @@ fun SmsScannerTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                     OutlinedTextField(
                         value = state.smsInputSender,
                         onValueChange = { viewModel.onSmsSenderChanged(it) },
-                        label = { Text("Sender ID / Phone (e.g. +919876543210 or VK-BESCOM)") },
+                        label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_sender_id_phone_e_g_919876543210_or_vk_bescom_857084")) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = outlinedTextFieldColors()
                     )
@@ -427,7 +427,7 @@ fun SmsScannerTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                     OutlinedTextField(
                         value = state.smsInputText,
                         onValueChange = { viewModel.onSmsTextChanged(it) },
-                        label = { Text("Exact SMS Message Text") },
+                        label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_exact_sms_message_text_cce165")) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(110.dp),
@@ -437,7 +437,7 @@ fun SmsScannerTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    Text("Explanation Language:", fontSize = 12.sp, color = TextSecondary)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_explanation_language_b61011"), fontSize = 12.sp, color = TextSecondary)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -469,7 +469,7 @@ fun SmsScannerTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                         } else {
                             Icon(imageVector = Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Analyze Keypad SMS", fontWeight = FontWeight.Bold)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_analyze_keypad_sms_4b6cbc"), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -498,7 +498,7 @@ fun SmsScannerTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Analysis Result",
+                                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_analysis_result_bc1429"),
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary,
                                 fontSize = 16.sp
@@ -519,7 +519,7 @@ fun SmsScannerTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
 
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Fraud Category: ${res.category}",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_fraud_category_0_197b4b", res.category),
                             color = CyberCyan,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
@@ -527,7 +527,7 @@ fun SmsScannerTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
 
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = res.explanation,
+                            text = com.cyberraksha.ai.core.CurrentStrings.localizeDynamic(res.explanation),
                             color = TextPrimary,
                             fontSize = 13.sp,
                             lineHeight = 18.sp
@@ -538,20 +538,20 @@ fun SmsScannerTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                         Spacer(modifier = Modifier.height(10.dp))
 
                         Text(
-                            text = "Recommended Action for Elder:",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_recommended_action_for_elder_d088ab"),
                             fontWeight = FontWeight.Bold,
                             color = SeverityHigh,
                             fontSize = 12.sp
                         )
                         Text(
-                            text = res.recommendedAction,
+                            text = com.cyberraksha.ai.core.CurrentStrings.localizeDynamic(res.recommendedAction),
                             color = TextSecondary,
                             fontSize = 12.sp
                         )
 
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "Official Helpline: ${res.helpline}",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_official_helpline_0_f66b95", res.helpline),
                             color = CyberCyan,
                             fontSize = 11.sp
                         )
@@ -587,13 +587,13 @@ fun CallRiskTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Keypad Phone Call Reputation Check",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_keypad_phone_call_reputation_check_768ecb"),
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary,
                         fontSize = 16.sp
                     )
                     Text(
-                        text = "Check an unknown incoming call received on a keypad phone against national cyber threat records. Single reports are protected against false positives.",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_check_an_unknown_incoming_call_received_on_a_key_ee1789"),
                         fontSize = 12.sp,
                         color = TextSecondary
                     )
@@ -603,7 +603,7 @@ fun CallRiskTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                     OutlinedTextField(
                         value = state.callInputNumber,
                         onValueChange = { viewModel.onCallNumberChanged(it) },
-                        label = { Text("Caller Phone Number") },
+                        label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_caller_phone_number_62610b")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         modifier = Modifier.fillMaxWidth(),
                         colors = outlinedTextFieldColors()
@@ -614,14 +614,14 @@ fun CallRiskTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                     OutlinedTextField(
                         value = state.callInputIdentity,
                         onValueChange = { viewModel.onCallIdentityChanged(it) },
-                        label = { Text("Claimed Identity (e.g. Mumbai Police, BESCOM)") },
+                        label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_claimed_identity_e_g_mumbai_police_bescom_ddb790")) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = outlinedTextFieldColors()
                     )
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    Text("Explanation Language:", fontSize = 12.sp, color = TextSecondary)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_explanation_language_b61011"), fontSize = 12.sp, color = TextSecondary)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -653,7 +653,7 @@ fun CallRiskTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                         } else {
                             Icon(imageVector = Icons.Default.Call, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Check Call Reputation", fontWeight = FontWeight.Bold)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_check_call_reputation_627daa"), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -704,14 +704,14 @@ fun CallRiskTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
 
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Verification: ${res.verificationStatus} • Reports: ${res.reportCount}",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_verification_0_reports_1_babf2b", res.verificationStatus, res.reportCount),
                             fontSize = 11.sp,
                             color = if (res.verificationStatus == "CORROBORATED") SeverityHigh else TextSecondary
                         )
 
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = res.explanation,
+                            text = com.cyberraksha.ai.core.CurrentStrings.localizeDynamic(res.explanation),
                             color = TextPrimary,
                             fontSize = 13.sp,
                             lineHeight = 18.sp
@@ -742,12 +742,12 @@ fun CallRiskTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
 @Composable
 fun ReportScamTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
     val categories = listOf(
-        "DIGITAL_ARREST" to "Digital Arrest (Police/CBI)",
-        "ELECTRICITY_BILL" to "Electricity Disconnection",
-        "BANK_KYC" to "Bank KYC / SIM Expiry",
-        "LOTTERY_PRIZE" to "Lottery / KBC Cash Prize",
-        "PENSION_SCHEME" to "Pension / Govt Scheme",
-        "SUSPICIOUS_CALL" to "General Fraud Call"
+        "DIGITAL_ARREST" to com.cyberraksha.ai.core.CurrentStrings.trf("f_digital_arrest_police_cbi_79c053"),
+        "ELECTRICITY_BILL" to com.cyberraksha.ai.core.CurrentStrings.trf("f_electricity_disconnection_0ed28b"),
+        "BANK_KYC" to com.cyberraksha.ai.core.CurrentStrings.trf("f_bank_kyc_sim_expiry_53cdc7"),
+        "LOTTERY_PRIZE" to com.cyberraksha.ai.core.CurrentStrings.trf("f_lottery_kbc_cash_prize_ef6257"),
+        "PENSION_SCHEME" to com.cyberraksha.ai.core.CurrentStrings.trf("f_pension_govt_scheme_0bc91f"),
+        "SUSPICIOUS_CALL" to com.cyberraksha.ai.core.CurrentStrings.trf("f_general_fraud_call_67b47c")
     )
 
     LazyColumn(
@@ -764,13 +764,13 @@ fun ReportScamTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Report Scam Number Targeting Keypad User",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_report_scam_number_targeting_keypad_user_0d3668"),
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary,
                         fontSize = 16.sp
                     )
                     Text(
-                        text = "Contribute predatory numbers into the cyber intelligence repository to protect other elderly families. Maintained with audit logging and anti-Sybil protection.",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_contribute_predatory_numbers_into_the_cyber_inte_ad99cd"),
                         fontSize = 12.sp,
                         color = TextSecondary
                     )
@@ -780,7 +780,7 @@ fun ReportScamTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                     OutlinedTextField(
                         value = state.reportNumber,
                         onValueChange = { viewModel.onReportNumberChanged(it) },
-                        label = { Text("Predatory Phone Number") },
+                        label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_predatory_phone_number_19e20c")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         modifier = Modifier.fillMaxWidth(),
                         colors = outlinedTextFieldColors()
@@ -788,7 +788,7 @@ fun ReportScamTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    Text("Fraud Category:", fontSize = 12.sp, color = TextSecondary)
+                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_fraud_category_5ceda9"), fontSize = 12.sp, color = TextSecondary)
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         categories.forEach { (catId, catLabel) ->
                             Row(
@@ -812,7 +812,7 @@ fun ReportScamTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                     OutlinedTextField(
                         value = state.reportIdentity,
                         onValueChange = { viewModel.onReportIdentityChanged(it) },
-                        label = { Text("Claimed Identity (e.g. Fake CBI Inspector)") },
+                        label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_claimed_identity_e_g_fake_cbi_inspector_bfaf0a")) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = outlinedTextFieldColors()
                     )
@@ -822,7 +822,7 @@ fun ReportScamTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                     OutlinedTextField(
                         value = state.reportNotes,
                         onValueChange = { viewModel.onReportNotesChanged(it) },
-                        label = { Text("Evidence Notes (What did the scammer say?)") },
+                        label = { Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_evidence_notes_what_did_the_scammer_say_806bb7")) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(90.dp),
@@ -844,7 +844,7 @@ fun ReportScamTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                         } else {
                             Icon(imageVector = Icons.Default.Warning, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Submit Threat Intelligence Report", fontWeight = FontWeight.Bold)
+                            Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_submit_threat_intelligence_report_9c6e43"), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -860,14 +860,14 @@ fun ReportScamTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(
-                            text = res.message,
+                            text = com.cyberraksha.ai.core.CurrentStrings.localizeDynamic(res.message),
                             color = CyberCyan,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Status: ${res.verificationStatus} • Number: ${res.normalizedNumber}",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_status_0_number_1_e7b9f2", res.verificationStatus, res.normalizedNumber),
                             fontSize = 11.sp,
                             color = TextSecondary
                         )
@@ -895,15 +895,15 @@ fun AlertsTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    MetricCard(title = "Dependents", value = sum.totalDependents.toString(), color = CyberCyan, modifier = Modifier.weight(1f))
-                    MetricCard(title = "Incidents", value = sum.totalIncidents.toString(), color = SeverityHigh, modifier = Modifier.weight(1f))
-                    MetricCard(title = "Unreviewed", value = sum.unacknowledgedAlerts.toString(), color = SeverityCritical, modifier = Modifier.weight(1f))
+                    MetricCard(title = com.cyberraksha.ai.core.CurrentStrings.trf("f_dependents_cbb16b"), value = sum.totalDependents.toString(), color = CyberCyan, modifier = Modifier.weight(1f))
+                    MetricCard(title = com.cyberraksha.ai.core.CurrentStrings.trf("f_incidents_515b05"), value = sum.totalIncidents.toString(), color = SeverityHigh, modifier = Modifier.weight(1f))
+                    MetricCard(title = com.cyberraksha.ai.core.CurrentStrings.trf("f_unreviewed_8b87ba"), value = sum.unacknowledgedAlerts.toString(), color = SeverityCritical, modifier = Modifier.weight(1f))
                 }
             }
 
             item {
                 Text(
-                    text = "Incident History (${sum.recentIncidents.size})",
+                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_incident_history_0_c32399", sum.recentIncidents.size),
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary,
                     fontSize = 15.sp
@@ -919,7 +919,7 @@ fun AlertsTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                     ) {
                         Box(modifier = Modifier.padding(20.dp), contentAlignment = Alignment.Center) {
                             Text(
-                                text = "No suspicious incidents submitted yet. Real incidents appear here when you or the system inspect threats.",
+                                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_no_suspicious_incidents_submitted_yet_real_incid_4da1ee"),
                                 fontSize = 13.sp,
                                 color = TextSecondary
                             )
@@ -970,22 +970,22 @@ fun AlertsTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                                         shape = RoundedCornerShape(6.dp),
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                                     ) {
-                                        Text("Mark Reviewed", fontSize = 10.sp, color = CyberCyan)
+                                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_mark_reviewed_a6746a"), fontSize = 10.sp, color = CyberCyan)
                                     }
                                 } else {
-                                    Text("Reviewed", fontSize = 11.sp, color = SeverityLow)
+                                    Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_reviewed_621761"), fontSize = 11.sp, color = SeverityLow)
                                 }
                             }
 
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Target: ${inc.indicator} • Category: ${inc.category}",
+                                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_target_0_category_1_ba1bc7", inc.indicator, inc.category),
                                 fontSize = 11.sp,
                                 color = CyberCyan
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = inc.explanation,
+                                text = com.cyberraksha.ai.core.CurrentStrings.localizeDynamic(inc.explanation),
                                 fontSize = 12.sp,
                                 color = TextSecondary,
                                 lineHeight = 16.sp
@@ -1019,7 +1019,7 @@ fun EducationTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Fraud Awareness for Elders",
+                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_fraud_awareness_for_elders_7618b7"),
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary,
                     fontSize = 16.sp
@@ -1080,7 +1080,7 @@ fun EducationTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
 
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "Never Share on Phone or SMS:",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_never_share_on_phone_or_sms_464834"),
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
                             color = SeverityCritical
@@ -1098,7 +1098,7 @@ fun EducationTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
 
             item {
                 Text(
-                    text = "Common Scams Targeting Keypad Phones",
+                    text = com.cyberraksha.ai.core.CurrentStrings.trf("f_common_scams_targeting_keypad_phones_f47f3f"),
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary,
                     fontSize = 15.sp
@@ -1113,7 +1113,7 @@ fun EducationTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(
-                            text = scam.title,
+                            text = com.cyberraksha.ai.core.CurrentStrings.localizeDynamic(scam.title),
                             fontWeight = FontWeight.Bold,
                             color = CyberCyan,
                             fontSize = 14.sp
@@ -1128,7 +1128,7 @@ fun EducationTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
 
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Danger Indicators:",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_danger_indicators_f01cbd"),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = SeverityHigh
@@ -1142,7 +1142,7 @@ fun EducationTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
 
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Safe Action: ${scam.safeBehavior}",
+                            text = com.cyberraksha.ai.core.CurrentStrings.trf("f_safe_action_0_ca97c5", scam.safeBehavior),
                             fontSize = 11.sp,
                             color = SeverityLow
                         )
@@ -1177,14 +1177,14 @@ fun HelplineTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Official Government Helpdesks & Helplines",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_official_government_helpdesks_helplines_b99877"),
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary,
                         fontSize = 16.sp
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Reporting to government authorities triggers investigation and telecom carrier disconnection. Note: Software blocking on keypad phones is not possible without carrier action.",
+                        text = com.cyberraksha.ai.core.CurrentStrings.trf("f_reporting_to_government_authorities_triggers_inv_91f603"),
                         fontSize = 12.sp,
                         color = TextSecondary
                     )
@@ -1195,7 +1195,7 @@ fun HelplineTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
         // Helplines list
         item {
             Text(
-                text = "Emergency Dialers (One-Tap Call)",
+                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_emergency_dialers_one_tap_call_9b8367"),
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary,
                 fontSize = 15.sp
@@ -1203,9 +1203,9 @@ fun HelplineTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
         }
 
         val helplines = listOf(
-            Triple("1930", "National Cyber Crime Helpline", "Instant reporting of financial fraud & frozen bank transfers"),
-            Triple("1909", "TRAI DND & Telecom Spam", "Report spam calls and predatory marketing numbers to telecom operators"),
-            Triple("112", "National Emergency Number", "Immediate police and emergency assistance across all states in India")
+            Triple("1930", com.cyberraksha.ai.core.CurrentStrings.trf("f_national_cyber_crime_helpline_c856b3"), com.cyberraksha.ai.core.CurrentStrings.trf("f_instant_reporting_of_financial_fraud_frozen_bank_2e5228")),
+            Triple("1909", com.cyberraksha.ai.core.CurrentStrings.trf("f_trai_dnd_telecom_spam_9f29af"), com.cyberraksha.ai.core.CurrentStrings.trf("f_report_spam_calls_and_predatory_marketing_number_ed99ad")),
+            Triple("112", com.cyberraksha.ai.core.CurrentStrings.trf("f_national_emergency_number_24bb79"), com.cyberraksha.ai.core.CurrentStrings.trf("f_immediate_police_and_emergency_assistance_across_5b4300"))
         )
 
         items(helplines) { (num, name, desc) ->
@@ -1241,7 +1241,7 @@ fun HelplineTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                     ) {
                         Icon(imageVector = Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Dial", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(com.cyberraksha.ai.core.CurrentStrings.trf("f_dial_8f6c4a"), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -1250,7 +1250,7 @@ fun HelplineTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
         item {
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Official Reporting Portals",
+                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_official_reporting_portals_78dab1"),
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary,
                 fontSize = 15.sp
@@ -1258,9 +1258,9 @@ fun HelplineTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
         }
 
         val portals = listOf(
-            Pair("Sanchar Saathi (Chakshu)", "https://sancharsaathi.gov.in/sfc/"),
-            Pair("National Cyber Crime Portal", "https://cybercrime.gov.in"),
-            Pair("TRAI Telecom Consumer Portal", "https://telecomservice.gov.in")
+            Pair(com.cyberraksha.ai.core.CurrentStrings.trf("f_sanchar_saathi_chakshu_de5f33"), "https://sancharsaathi.gov.in/sfc/"),
+            Pair(com.cyberraksha.ai.core.CurrentStrings.trf("f_national_cyber_crime_portal_a75f63"), "https://cybercrime.gov.in"),
+            Pair(com.cyberraksha.ai.core.CurrentStrings.trf("f_trai_telecom_consumer_portal_1d7004"), "https://telecomservice.gov.in")
         )
 
         items(portals) { (portalName, url) ->
@@ -1287,7 +1287,7 @@ fun HelplineTab(viewModel: KeypadProtectionViewModel, state: KeypadUiState) {
                             context.startActivity(intent)
                         }
                     ) {
-                        Icon(imageVector = Icons.Default.OpenInNew, contentDescription = "Open", tint = CyberCyan)
+                        Icon(imageVector = Icons.Default.OpenInNew, contentDescription = com.cyberraksha.ai.core.CurrentStrings.trf("f_open_c3bf44"), tint = CyberCyan)
                     }
                 }
             }

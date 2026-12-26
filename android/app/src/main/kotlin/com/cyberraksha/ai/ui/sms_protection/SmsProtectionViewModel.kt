@@ -56,7 +56,7 @@ class SmsProtectionViewModel(
     fun analyzeCurrentMessage() {
         val text = _uiState.value.inputText.trim()
         if (text.isEmpty()) {
-            _uiState.update { it.copy(errorMessage = "Please enter or paste an SMS message to analyze.") }
+            _uiState.update { it.copy(errorMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_please_enter_or_paste_an_sms_message_to_analyze_f2bfe7")) }
             return
         }
 

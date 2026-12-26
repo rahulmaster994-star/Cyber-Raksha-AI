@@ -88,12 +88,12 @@ class SettingsViewModel(
                         backendUrl = normalized,
                         isTesting = false,
                         isSuccess = true,
-                        statusMessage = "Connected successfully (${report.latencyMs}ms). Configuration saved."
+                        statusMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_connected_successfully_0_ms_configuration_saved_a2eada", report.latencyMs)
                     )
                 }
             } else {
                 val err = report.exceptionType ?: "HTTP ${report.httpStatusCode}"
-                val msg = report.exceptionMessage ?: "Connection failed"
+                val msg = report.exceptionMessage ?: com.cyberraksha.ai.core.CurrentStrings.trf("f_connection_failed_1be415")
                 _uiState.update {
                     it.copy(
                         isTesting = false,
@@ -108,7 +108,7 @@ class SettingsViewModel(
     fun reregisterDevice() {
         val rawUrl = _uiState.value.backendUrl.trim()
         val normalized = NetworkModule.normalizeBaseUrl(rawUrl)
-        val name = _uiState.value.deviceName.trim().ifEmpty { "Android Device" }
+        val name = _uiState.value.deviceName.trim().ifEmpty { com.cyberraksha.ai.core.CurrentStrings.trf("f_android_device_8dfdc1") }
 
         viewModelScope.launch {
             _uiState.update { it.copy(isTesting = true, statusMessage = null) }
@@ -123,7 +123,7 @@ class SettingsViewModel(
                             isTesting = false,
                             isSuccess = true,
                             deviceId = res.data,
-                            statusMessage = "Device re-registered successfully."
+                            statusMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_device_re_registered_successfully_a3b4c7")
                         )
                     }
                 }
@@ -132,7 +132,7 @@ class SettingsViewModel(
                         it.copy(
                             isTesting = false,
                             isSuccess = false,
-                            statusMessage = "Re-registration failed: ${res.message}"
+                            statusMessage = com.cyberraksha.ai.core.CurrentStrings.trf("f_re_registration_failed_0_8a18c9", res.message)
                         )
                     }
                 }

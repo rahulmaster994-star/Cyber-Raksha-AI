@@ -33,7 +33,7 @@ fun ThreatHistoryScreen(
             TopAppBar(
                 title = {
                     Text(
-                        "Mobile Threat History",
+                        com.cyberraksha.ai.core.CurrentStrings.trf("f_mobile_threat_history_d8df42"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
@@ -67,10 +67,10 @@ fun ThreatHistoryScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val filters = listOf(
-                    "ALL" to "All Threats",
-                    "SMS" to "SMS Scams",
-                    "CALL" to "Call Screening",
-                    "HIGH_CRITICAL" to "High & Critical"
+                    "ALL" to com.cyberraksha.ai.core.CurrentStrings.trf("f_all_threats_1a526f"),
+                    "SMS" to com.cyberraksha.ai.core.CurrentStrings.trf("f_sms_scams_752f46"),
+                    "CALL" to com.cyberraksha.ai.core.CurrentStrings.trf("f_call_screening_3acdfb"),
+                    "HIGH_CRITICAL" to com.cyberraksha.ai.core.CurrentStrings.trf("f_high_critical_ecc60d")
                 )
                 items(filters) { (key, label) ->
                     val isSelected = state.selectedFilter == key
@@ -113,7 +113,7 @@ fun ThreatHistoryScreen(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            "No recorded threats matching this filter.",
+                            com.cyberraksha.ai.core.CurrentStrings.trf("f_no_recorded_threats_matching_this_filter_cdf12d"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary
                         )
@@ -195,7 +195,7 @@ private fun ThreatHistoryItemCard(item: ThreatHistoryItem) {
 
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Target / Signature: ${item.targetOrHash}",
+                text = com.cyberraksha.ai.core.CurrentStrings.trf("f_target_signature_0_9c9934", item.targetOrHash),
                 style = MaterialTheme.typography.labelSmall,
                 color = TextSecondary
             )

@@ -100,9 +100,9 @@ class CyberRakshaCallScreeningService : CallScreeningService() {
                 }
                 NotificationHelper.showExplainableAlert(
                     context = applicationContext,
-                    title = if (blockingEnabled) "Blocked Scam Call (Offline List)" else "Scam Call Warning (Offline List)",
-                    whyFlagged = "Caller $rawHandle matched your local blocklist or synced scam-number threat list.",
-                    doNotAction = "Do not call back or share OTP, PIN, or banking details.",
+                    title = if (blockingEnabled) com.cyberraksha.ai.core.CurrentStrings.trf("f_blocked_scam_call_offline_list_3ab45f") else com.cyberraksha.ai.core.CurrentStrings.trf("f_scam_call_warning_offline_list_94ea47"),
+                    whyFlagged = com.cyberraksha.ai.core.CurrentStrings.trf("f_caller_0_matched_your_local_blocklist_or_synced_d334d6", rawHandle),
+                    doNotAction = com.cyberraksha.ai.core.CurrentStrings.trf("f_do_not_call_back_or_share_otp_pin_or_banking_det_324905"),
                     severity = "CRITICAL",
                     notificationId = rawHandle.hashCode(),
                     guardianPhone = guardianPhone
@@ -114,16 +114,16 @@ class CyberRakshaCallScreeningService : CallScreeningService() {
             if (traiPrefix == TraiPrefixType.TELEMARKETING_140) {
                 NotificationHelper.showNotification(
                     context = applicationContext,
-                    title = "Telemarketing Call (140 Series)",
-                    message = "Caller: $rawHandle\nTRAI-registered promotional/telemarketing number. Do not share OTP or bank details.",
+                    title = com.cyberraksha.ai.core.CurrentStrings.trf("f_telemarketing_call_140_series_cedc35"),
+                    message = com.cyberraksha.ai.core.CurrentStrings.trf("f_caller_0_ntrai_registered_promotional_telemarket_fa2eae", rawHandle),
                     severity = "HIGH",
                     notificationId = rawHandle.hashCode()
                 )
             } else if (traiPrefix == TraiPrefixType.SERVICE_160) {
                 NotificationHelper.showNotification(
                     context = applicationContext,
-                    title = "Service Call (TRAI 160 Series)",
-                    message = "Caller: $rawHandle\nTRAI 160 series is allocated for authorized bank/government transactional calls. Never share OTP or PIN.",
+                    title = com.cyberraksha.ai.core.CurrentStrings.trf("f_service_call_trai_160_series_baf365"),
+                    message = com.cyberraksha.ai.core.CurrentStrings.trf("f_caller_0_trai_160_series_is_allocated_for_author_5f97b6", rawHandle),
                     severity = "LOW",
                     notificationId = rawHandle.hashCode()
                 )
@@ -134,9 +134,9 @@ class CyberRakshaCallScreeningService : CallScreeningService() {
             if (installedRemoteTools.isNotEmpty() && (traiPrefix == TraiPrefixType.TELEMARKETING_140 || cached != null)) {
                 NotificationHelper.showExplainableAlert(
                     context = applicationContext,
-                    title = "REMOTE-ACCESS APP WARNING",
-                    whyFlagged = "Installed remote-access app(s) detected during call: ${installedRemoteTools.joinToString()}",
-                    doNotAction = "NEVER open AnyDesk/TeamViewer/RustDesk or read a screen-share code on a call.",
+                    title = com.cyberraksha.ai.core.CurrentStrings.trf("f_remote_access_app_warning_5b06e7"),
+                    whyFlagged = com.cyberraksha.ai.core.CurrentStrings.trf("f_installed_remote_access_app_s_detected_during_ca_4ecaf6", installedRemoteTools.joinToString()),
+                    doNotAction = com.cyberraksha.ai.core.CurrentStrings.trf("f_never_open_anydesk_teamviewer_rustdesk_or_read_a_2a36af"),
                     severity = "CRITICAL",
                     notificationId = ("remote_" + rawHandle).hashCode()
                 )
@@ -157,8 +157,8 @@ class CyberRakshaCallScreeningService : CallScreeningService() {
                 }
                 NotificationHelper.showNotification(
                     context = applicationContext,
-                    title = if (blockingEnabled) "Scam Call Blocked (Offline Cache)" else "CRITICAL Threat Call Warning",
-                    message = "Caller: ${cached.normalizedNumber}\nCategory: ${cached.category}",
+                    title = if (blockingEnabled) com.cyberraksha.ai.core.CurrentStrings.trf("f_scam_call_blocked_offline_cache_fce2a0") else com.cyberraksha.ai.core.CurrentStrings.trf("f_critical_threat_call_warning_642077"),
+                    message = com.cyberraksha.ai.core.CurrentStrings.trf("f_caller_0_ncategory_1_445f35", cached.normalizedNumber, cached.category),
                     severity = "CRITICAL",
                     notificationId = rawHandle.hashCode()
                 )
@@ -242,20 +242,20 @@ class CyberRakshaCallScreeningService : CallScreeningService() {
                             category = category,
                             severity = "CRITICAL",
                             riskScore = 95.0f,
-                            description = if (blockingEnabled) "Blocked extortion/fraud call from $rawHandle ($category)" else "Warned of critical extortion call from $rawHandle ($category)",
+                            description = if (blockingEnabled) com.cyberraksha.ai.core.CurrentStrings.trf("f_blocked_extortion_fraud_call_from_0_1_e0b765", rawHandle, category) else com.cyberraksha.ai.core.CurrentStrings.trf("f_warned_of_critical_extortion_call_from_0_1_bf3775", rawHandle, category),
                             timestamp = System.currentTimeMillis(),
                             isSynced = false,
                             userId = currentUserId,
-                            originalContent = "Incoming call from $rawHandle",
-                            detectionExplanation = "High-confidence digital arrest / telecom impersonation threat matching verified fraud telemetry.",
-                            recommendedAction = if (blockingEnabled) "Call was screened and blocked automatically." else "Do not engage; do not transfer money or share identity documents."
+                            originalContent = com.cyberraksha.ai.core.CurrentStrings.trf("f_incoming_call_from_0_80623f", rawHandle),
+                            detectionExplanation = com.cyberraksha.ai.core.CurrentStrings.trf("f_high_confidence_digital_arrest_telecom_impersona_18874a"),
+                            recommendedAction = if (blockingEnabled) com.cyberraksha.ai.core.CurrentStrings.trf("f_call_was_screened_and_blocked_automatically_951353") else com.cyberraksha.ai.core.CurrentStrings.trf("f_do_not_engage_do_not_transfer_money_or_share_ide_6410b7")
                         )
                     )
 
                     // 2. High-priority notification
                     NotificationHelper.showNotification(
                         context = applicationContext,
-                        title = if (blockingEnabled) "🚨 Scam Call Blocked" else "🚨 CRITICAL Threat Call Warning",
+                        title = if (blockingEnabled) com.cyberraksha.ai.core.CurrentStrings.trf("f_scam_call_blocked_d44270") else com.cyberraksha.ai.core.CurrentStrings.trf("f_critical_threat_call_warning_fa4bf7"),
                         message = "Caller: ${result.normalizedNumber}\nCategory: $category\nAction: ${if (blockingEnabled) "Automatically blocked" else "Warning issued - do not answer"}",
                         severity = "CRITICAL",
                         notificationId = rawHandle.hashCode()
@@ -272,7 +272,7 @@ class CyberRakshaCallScreeningService : CallScreeningService() {
                                 threatIndicator = rawHandle,
                                 riskScore = 95.0f,
                                 detectionReason = category,
-                                description = "Incoming scam call from $rawHandle ($category)"
+                                description = com.cyberraksha.ai.core.CurrentStrings.trf("f_incoming_scam_call_from_0_1_0e5e3a", rawHandle, category)
                             )
                         )
                         db.threatIncidentDao().markAsSynced(listOf(incId))
@@ -292,20 +292,20 @@ class CyberRakshaCallScreeningService : CallScreeningService() {
                             category = category,
                             severity = "HIGH",
                             riskScore = 75.0f,
-                            description = "Suspicious call from $rawHandle reported for $category",
+                            description = com.cyberraksha.ai.core.CurrentStrings.trf("f_suspicious_call_from_0_reported_for_1_7ac770", rawHandle, category),
                             timestamp = System.currentTimeMillis(),
                             isSynced = false,
                             userId = currentUserId,
-                            originalContent = "Incoming call from $rawHandle",
-                            detectionExplanation = "Number has multiple fraud complaints or untrusted telecom profile.",
-                            recommendedAction = "Verify caller identity independently; never share OTP or banking details."
+                            originalContent = com.cyberraksha.ai.core.CurrentStrings.trf("f_incoming_call_from_0_80623f", rawHandle),
+                            detectionExplanation = com.cyberraksha.ai.core.CurrentStrings.trf("f_number_has_multiple_fraud_complaints_or_untruste_053d0b"),
+                            recommendedAction = com.cyberraksha.ai.core.CurrentStrings.trf("f_verify_caller_identity_independently_never_share_67b29d")
                         )
                     )
 
                     NotificationHelper.showNotification(
                         context = applicationContext,
-                        title = "⚠️ Suspicious Caller Warning",
-                        message = "Caller: ${result.normalizedNumber}\nReason: $category\nAdvice: Exercise caution; do not share OTP.",
+                        title = com.cyberraksha.ai.core.CurrentStrings.trf("f_suspicious_caller_warning_2d60a1"),
+                        message = com.cyberraksha.ai.core.CurrentStrings.trf("f_caller_0_nreason_1_nadvice_exercise_caution_do_n_9128cf", result.normalizedNumber, category),
                         severity = "HIGH",
                         notificationId = rawHandle.hashCode()
                     )
@@ -320,7 +320,7 @@ class CyberRakshaCallScreeningService : CallScreeningService() {
                                 threatIndicator = rawHandle,
                                 riskScore = 75.0f,
                                 detectionReason = category,
-                                description = "Warned user of incoming suspicious call from $rawHandle"
+                                description = com.cyberraksha.ai.core.CurrentStrings.trf("f_warned_user_of_incoming_suspicious_call_from_0_952494", rawHandle)
                             )
                         )
                         db.threatIncidentDao().markAsSynced(listOf(incId))

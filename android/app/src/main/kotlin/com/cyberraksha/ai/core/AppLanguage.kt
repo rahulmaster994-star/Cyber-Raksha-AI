@@ -1,5 +1,6 @@
 package com.cyberraksha.ai.core
 
+import android.content.Context
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.LayoutDirection
 
@@ -103,8 +104,36 @@ data class AppStrings(
     val extra: Map<String, String> = emptyMap()
 ) {
     /** Resolves an extended key with safe English fallback (never blank, never raw key). */
-    fun tr(key: String, fallback: String = AppStringsExtra.english(key)): String =
-        extra[key]?.takeIf { it.isNotBlank() } ?: AppStringsExtra.english(key).ifBlank { fallback }
+    fun tr(key: String, fallback: String = ""): String =
+        extra[key]?.takeIf { it.isNotBlank() }
+            ?: coreValue(key).takeIf { it.isNotBlank() }
+            ?: AppStringsExtra.english(key).takeIf { it.isNotBlank() && it != key }
+            ?: AppStringsFull.english(key).takeIf { it.isNotBlank() && it != key }
+            ?: fallback
+
+    /** Core property lookup by key name (for reuse keys wired through tr). */
+    fun coreValue(key: String): String = when (key) {
+        "navHome" -> navHome; "navShields" -> navShields; "navCheck" -> navCheck
+        "navAlerts" -> navAlerts; "navFamily" -> navFamily
+        "callGuardian" -> callGuardian; "call1930" -> call1930
+        "tabEmail" -> tabEmail; "blockBtn" -> blockBtn; "unblockBtn" -> unblockBtn
+        "notSpamBtn" -> notSpamBtn; "closeBtn" -> closeBtn
+        else -> ""
+    }
+
+    /** Localized template with {0}.. placeholders substituted. */
+    fun trf(key: String, vararg args: Any?): String {
+        var s = tr(key)
+        args.forEachIndexed { i, a -> s = s.replace("{$i}", a?.toString() ?: "") }
+        return s
+    }
+
+    /** Localize a known engine/backend English phrase (exact or template match); unknown text passes through. */
+    fun localizeDynamic(text: String): String {
+        if (language == AppLanguage.ENGLISH || text.isBlank()) return text
+        AppStringsFull.englishKeyFor(text)?.let { return tr(it) }
+        return AppStringsFull.localizeTemplate(text, this)
+    }
 
     companion object {
         val ALL_KEYS = listOf(
@@ -120,7 +149,7 @@ data class AppStrings(
 
         fun forCode(code: String?): AppStrings = forLanguage(AppLanguage.fromCode(code))
         fun forLanguage(lang: AppLanguage): AppStrings =
-            AppStringsCatalog.forLanguage(lang).copy(extra = AppStringsExtra.forLanguage(lang))
+            AppStringsCatalog.forLanguage(lang).copy(extra = AppStringsExtra.forLanguage(lang) + AppStringsFull.forLanguage(lang))
 
         fun coverageStats(lang: AppLanguage): Pair<Int, Int> {
             val en = AppStrings(language = AppLanguage.ENGLISH)
@@ -153,7 +182,35 @@ data class AppStrings(
             val present = AppStringsExtra.ALL_EXTRA_KEYS.count { !map[it].isNullOrBlank() }
             return present to total
         }
+
+        fun fullCoverageStats(lang: AppLanguage): Pair<Int, Int> {
+            val map = AppStringsFull.forLanguage(lang)
+            val total = AppStringsFull.ALL_FULL_KEYS.size
+            val present = AppStringsFull.ALL_FULL_KEYS.count { !map[it].isNullOrBlank() }
+            return present to total
+        }
     }
 }
 
 val LocalAppStrings = compositionLocalOf { AppStrings.forLanguage(AppLanguage.ENGLISH) }
+
+/**
+ * Process-wide current strings for non-Compose code (services, receivers,
+ * ViewModels, notifications). Updated by MainActivity on language change and
+ * restored from the SharedPreferences mirror on cold start.
+ */
+object CurrentStrings {
+    @Volatile var strings: AppStrings = AppStrings.forLanguage(AppLanguage.ENGLISH)
+        private set
+    fun set(lang: AppLanguage) { strings = AppStrings.forLanguage(lang) }
+    fun setCode(code: String?) { set(AppLanguage.fromCode(code)) }
+    /** Restore chosen language from SharedPreferences mirror (cold start / background services). */
+    fun restore(context: Context) {
+        val code = context.getSharedPreferences("lang_mirror", Context.MODE_PRIVATE)
+            .getString("app_language_code", null)
+        if (!code.isNullOrBlank()) setCode(code)
+    }
+    fun tr(key: String): String = strings.tr(key)
+    fun trf(key: String, vararg args: Any?): String = strings.trf(key, *args)
+    fun localizeDynamic(text: String): String = strings.localizeDynamic(text)
+}
