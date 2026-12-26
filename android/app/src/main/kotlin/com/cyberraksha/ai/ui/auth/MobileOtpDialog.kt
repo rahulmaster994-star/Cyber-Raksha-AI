@@ -38,13 +38,15 @@ fun MobileOtpDialog(
         }
     }
 
+    val strings = com.cyberraksha.ai.core.LocalAppStrings.current
+
     if (state.mode == OtpDialogMode.COMING_SOON) {
         AlertDialog(
             onDismissRequest = onContinueUnverified,
-            title = { Text("SMS Verification Coming Soon", color = CyberCyan, fontWeight = FontWeight.Bold) },
+            title = { Text(strings.tr("otpComingSoonTitle"), color = CyberCyan, fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    text = state.message,
+                    text = strings.tr("otpComingSoonBody"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary
                 )
@@ -54,7 +56,7 @@ fun MobileOtpDialog(
                     onClick = onContinueUnverified,
                     colors = ButtonDefaults.buttonColors(containerColor = CyberCyan, contentColor = Color.Black)
                 ) {
-                    Text("Continue", fontWeight = FontWeight.Bold)
+                    Text(strings.tr("continueBtn"), fontWeight = FontWeight.Bold)
                 }
             },
             containerColor = DarkSurface
@@ -65,7 +67,7 @@ fun MobileOtpDialog(
     // AWAITING_CODE mode (only shown when telecom_delivered == true)
     AlertDialog(
         onDismissRequest = { /* Keep open until verified or explicit Verify Later */ },
-        title = { Text("Verify Mobile Number", color = CyberCyan, fontWeight = FontWeight.Bold) },
+        title = { Text(strings.tr("verifyMobileTitle"), color = CyberCyan, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -74,14 +76,14 @@ fun MobileOtpDialog(
                     color = TextSecondary
                 )
                 Text(
-                    text = "Valid for ${state.expiryMinutes} minutes. Never share this code with anyone.",
+                    text = "Valid for ${state.expiryMinutes} minutes. ${strings.doNotActionLabel}",
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary
                 )
                 OutlinedTextField(
                     value = otpInput,
                     onValueChange = { if (it.length <= 6 && it.all { ch -> ch.isDigit() }) otpInput = it },
-                    label = { Text("Enter 6-Digit OTP") },
+                    label = { Text(strings.tr("enterOtpLabel")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     isError = !state.errorText.isNullOrBlank(),
@@ -105,7 +107,7 @@ fun MobileOtpDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = if (cooldown > 0) "Resend OTP in ${cooldown}s" else "Resend OTP",
+                        text = if (cooldown > 0) "${strings.tr("resendOtpBtn")} (${cooldown}s)" else strings.tr("resendOtpBtn"),
                         color = if (cooldown == 0 && !state.isBusy) CyberCyan else TextSecondary
                     )
                 }
@@ -120,13 +122,13 @@ fun MobileOtpDialog(
                 if (state.isBusy) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.Black, strokeWidth = 2.dp)
                 } else {
-                    Text("Verify & Continue", fontWeight = FontWeight.Bold)
+                    Text(strings.tr("verifyAndContinueBtn"), fontWeight = FontWeight.Bold)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onContinueUnverified, enabled = !state.isBusy) {
-                Text("Verify Later", color = TextSecondary)
+                Text(strings.tr("verifyLaterBtn"), color = TextSecondary)
             }
         },
         containerColor = DarkSurface

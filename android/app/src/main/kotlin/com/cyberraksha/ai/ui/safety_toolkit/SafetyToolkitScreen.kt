@@ -183,7 +183,7 @@ fun SafetyToolkitScreen(
                 title = { Text(strings.safetyToolkitTitle, color = TextPrimary, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = CyberCyan)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.tr("backDesc"), tint = CyberCyan)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkMidnight)

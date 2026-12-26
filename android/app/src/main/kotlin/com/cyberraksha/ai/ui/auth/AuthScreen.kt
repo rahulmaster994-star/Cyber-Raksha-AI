@@ -105,7 +105,7 @@ fun AuthScreen(
                         ),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Register", fontWeight = FontWeight.Bold)
+                        Text(com.cyberraksha.ai.core.LocalAppStrings.current.tr("registerTab"), fontWeight = FontWeight.Bold)
                     }
                     Button(
                         onClick = { isRegisterTab = false; errorMessage = null; successMessage = null },
@@ -116,7 +116,7 @@ fun AuthScreen(
                         ),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Login", fontWeight = FontWeight.Bold)
+                        Text(com.cyberraksha.ai.core.LocalAppStrings.current.tr("loginTab"), fontWeight = FontWeight.Bold)
                     }
                 }
 

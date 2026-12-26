@@ -98,8 +98,14 @@ data class AppStrings(
     val unblockBtn: String = "Unblock",
     val notSpamBtn: String = "Not Spam",
     // Honest fallback note (1)
-    val fallbackNote: String = "Any untranslated secondary label falls back to English."
+    val fallbackNote: String = "Any untranslated secondary label falls back to English.",
+    // Extended UI key map (OTP, dialogs, auth, settings, alerts, accessibility)
+    val extra: Map<String, String> = emptyMap()
 ) {
+    /** Resolves an extended key with safe English fallback (never blank, never raw key). */
+    fun tr(key: String, fallback: String = AppStringsExtra.english(key)): String =
+        extra[key]?.takeIf { it.isNotBlank() } ?: AppStringsExtra.english(key).ifBlank { fallback }
+
     companion object {
         val ALL_KEYS = listOf(
             "navHome", "navShields", "navCheck", "navAlerts", "navFamily",
@@ -112,8 +118,9 @@ data class AppStrings(
             "blockBtn", "unblockBtn", "notSpamBtn"
         )
 
-        fun forCode(code: String?): AppStrings = AppStringsCatalog.forLanguage(AppLanguage.fromCode(code))
-        fun forLanguage(lang: AppLanguage): AppStrings = AppStringsCatalog.forLanguage(lang)
+        fun forCode(code: String?): AppStrings = forLanguage(AppLanguage.fromCode(code))
+        fun forLanguage(lang: AppLanguage): AppStrings =
+            AppStringsCatalog.forLanguage(lang).copy(extra = AppStringsExtra.forLanguage(lang))
 
         fun coverageStats(lang: AppLanguage): Pair<Int, Int> {
             val en = AppStrings(language = AppLanguage.ENGLISH)
@@ -138,6 +145,13 @@ data class AppStrings(
                 s.blockBtn to en.blockBtn, s.unblockBtn to en.unblockBtn, s.notSpamBtn to en.notSpamBtn
             )
             return pairs.count { it.first != it.second } to pairs.size
+        }
+
+        fun extraCoverageStats(lang: AppLanguage): Pair<Int, Int> {
+            val map = AppStringsExtra.forLanguage(lang)
+            val total = AppStringsExtra.ALL_EXTRA_KEYS.size
+            val present = AppStringsExtra.ALL_EXTRA_KEYS.count { !map[it].isNullOrBlank() }
+            return present to total
         }
     }
 }

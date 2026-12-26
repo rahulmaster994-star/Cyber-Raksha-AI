@@ -41,12 +41,12 @@ fun ThreatHistoryScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = CyberCyan)
+                        Icon(Icons.Default.ArrowBack, contentDescription = com.cyberraksha.ai.core.LocalAppStrings.current.tr("backDesc"), tint = CyberCyan)
                     }
                 },
                 actions = {
                     IconButton(onClick = { viewModel.loadThreatHistory() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = CyberCyan)
+                        Icon(Icons.Default.Refresh, contentDescription = com.cyberraksha.ai.core.LocalAppStrings.current.tr("refreshBtn"), tint = CyberCyan)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkMidnight)

@@ -60,4 +60,37 @@ class LanguageSupportTest {
         assertEquals(AppLanguage.ENGLISH, fallback.language)
         assertFalse(fallback.goldenRule.isBlank())
     }
+
+    @Test
+    fun `extended 25 UI keys are 100 percent complete across all 24 languages with no blanks`() {
+        val en = AppStrings.forLanguage(AppLanguage.ENGLISH)
+        AppLanguage.entries.forEach { lang ->
+            val (present, total) = AppStrings.extraCoverageStats(lang)
+            assertEquals("Expected 100% extra keys for ${lang.code}", total, present)
+            println("EXTRA_COVERAGE ${lang.code}: $present/$total (100%)")
+            com.cyberraksha.ai.core.AppStringsExtra.ALL_EXTRA_KEYS.forEach { key ->
+                val value = AppStrings.forLanguage(lang).tr(key)
+                assertTrue("Blank extra key '$key' for ${lang.code}", value.isNotBlank())
+            }
+        }
+        // Fallback test for deliberately missing key
+        assertEquals("Safe Fallback", en.tr("non_existent_key_xyz", "Safe Fallback"))
+    }
+
+    @Test
+    fun `switching to Hindi Kannada and Urdu RTL changes OTP Settings and Alerts strings`() {
+        val en = AppStrings.forLanguage(AppLanguage.ENGLISH)
+        listOf(AppLanguage.HINDI, AppLanguage.KANNADA, AppLanguage.URDU).forEach { lang ->
+            val s = AppStrings.forLanguage(lang)
+            assertNotEquals("otpComingSoonTitle stayed English for ${lang.code}", en.tr("otpComingSoonTitle"), s.tr("otpComingSoonTitle"))
+            assertNotEquals("otpComingSoonBody stayed English for ${lang.code}", en.tr("otpComingSoonBody"), s.tr("otpComingSoonBody"))
+            assertNotEquals("verifyMobileBtn stayed English for ${lang.code}", en.tr("verifyMobileBtn"), s.tr("verifyMobileBtn"))
+            assertNotEquals("signOutBtn stayed English for ${lang.code}", en.tr("signOutBtn"), s.tr("signOutBtn"))
+            assertNotEquals("deleteAccountBtn stayed English for ${lang.code}", en.tr("deleteAccountBtn"), s.tr("deleteAccountBtn"))
+            assertNotEquals("backDesc stayed English for ${lang.code}", en.tr("backDesc"), s.tr("backDesc"))
+        }
+        assertTrue(AppLanguage.URDU.isRtl)
+        assertFalse(AppLanguage.HINDI.isRtl)
+        assertFalse(AppLanguage.KANNADA.isRtl)
+    }
 }

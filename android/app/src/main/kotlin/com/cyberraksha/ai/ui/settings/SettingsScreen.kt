@@ -59,7 +59,7 @@ fun SettingsScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = appStrings.tr("backDesc"),
                             tint = CyberCyan
                         )
                     }
@@ -573,7 +573,7 @@ fun SettingsScreen(
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Verify mobile", color = CyberCyan, fontWeight = FontWeight.SemiBold)
+                            Text(appStrings.tr("verifyMobileBtn"), color = CyberCyan, fontWeight = FontWeight.SemiBold)
                         }
                     }
 
@@ -592,7 +592,7 @@ fun SettingsScreen(
                             },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Sign Out", color = TextPrimary)
+                            Text(appStrings.tr("signOutBtn"), color = TextPrimary)
                         }
 
                         Button(
@@ -600,7 +600,7 @@ fun SettingsScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = SeverityCritical.copy(alpha = 0.2f), contentColor = SeverityCritical),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Delete Account")
+                            Text(appStrings.tr("deleteAccountBtn"))
                         }
                     }
                 }
@@ -709,7 +709,7 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Cancel", color = TextSecondary)
+                    Text(appStrings.tr("cancelBtn"), color = TextSecondary)
                 }
             }
         )

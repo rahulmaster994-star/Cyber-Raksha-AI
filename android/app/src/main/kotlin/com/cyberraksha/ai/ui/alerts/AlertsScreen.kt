@@ -53,7 +53,7 @@ fun AlertsScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = strings.tr("backDesc"),
                             tint = CyberCyan
                         )
                     }
@@ -62,14 +62,14 @@ fun AlertsScreen(
                     IconButton(onClick = { viewModel.markAllRead() }) {
                         Icon(
                             imageVector = Icons.Default.DoneAll,
-                            contentDescription = "Mark all read",
+                            contentDescription = strings.tr("markAllReadDesc"),
                             tint = CyberCyan
                         )
                     }
                     IconButton(onClick = { viewModel.clearAll() }) {
                         Icon(
                             imageVector = Icons.Default.DeleteSweep,
-                            contentDescription = "Clear all",
+                            contentDescription = strings.tr("clearAllDesc"),
                             tint = TextSecondary
                         )
                     }
@@ -175,7 +175,7 @@ private fun FilterBar(
                     FilterChip(
                         selected = unreadOnly,
                         onClick = onToggleUnread,
-                        label = { Text("Unread Only", fontSize = 12.sp) },
+                        label = { Text(com.cyberraksha.ai.core.LocalAppStrings.current.tr("unreadOnlyLabel"), fontSize = 12.sp) },
                         leadingIcon = if (unreadOnly) {
                             {
                                 Icon(
@@ -294,7 +294,7 @@ private fun AlertCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Dismiss",
+                            contentDescription = com.cyberraksha.ai.core.LocalAppStrings.current.tr("dismissDesc"),
                             tint = TextSecondary,
                             modifier = Modifier.size(16.dp)
                         )
