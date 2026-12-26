@@ -111,8 +111,17 @@ interface CyberRakshaApiService {
         @Body request: SecurityEventApiRequest
     ): Response<SecurityEventApiResponse>
 
-    @GET("api/v1/threat-intel/indicators")
-    suspend fun getThreatIndicators(): Response<List<ThreatIndicatorDto>>
+    @GET("api/v1/intel/indicators")
+    suspend fun getThreatIndicators(
+        @Query("limit") limit: Int = 500
+    ): Response<List<ThreatIndicatorDto>>
+
+    @GET("api/v1/mobile/spam-numbers")
+    suspend fun getSpamNumbers(
+        @Query("device_id") deviceId: String,
+        @Query("skip") skip: Int = 0,
+        @Query("limit") limit: Int = 1000
+    ): Response<SpamNumbersResponseDto>
 
     // ── Authentication & User Account ─────────────────────────────────────
 

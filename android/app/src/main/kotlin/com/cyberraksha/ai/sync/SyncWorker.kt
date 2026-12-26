@@ -23,6 +23,7 @@ class SyncWorker(
             val prefs   = AppPreferences(applicationContext)
             val baseUrl = prefs.backendUrl.firstOrNull() ?: AppPreferences.DEFAULT_BACKEND_URL
             val deviceId = prefs.deviceId.firstOrNull() ?: "DEVICE-${android.os.Build.MODEL}"
+            NetworkModule.setDeviceToken(prefs.deviceToken.firstOrNull())
             val api     = NetworkModule.createApiService(baseUrl)
             val db      = Room.databaseBuilder(
                 applicationContext,
@@ -76,10 +77,48 @@ class SyncWorker(
                         .filter { it.isNotEmpty() && it.contains(".") }
                     if (domains.isNotEmpty()) {
                         CyberRakshaDnsVpnService.addBlockedDomains(domains)
+                        com.cyberraksha.ai.core.ThreatListStore.saveDomains(applicationContext, domains)
                     }
                 }
             } catch (_: Exception) {
                 // Non-fatal threat intel pull error; continue
+            }
+
+            // 4. Pull spam-call numbers (replace-with-expiry + tombstones).
+            // FTC-sourced numbers are HIGH warn-only; authority CRITICAL may block.
+            try {
+                val nowMs = System.currentTimeMillis()
+                val entries = mutableListOf<com.cyberraksha.ai.core.SyncedSpamNumber>()
+                var tombstones = emptyList<String>()
+                var skip = 0
+                var total = Int.MAX_VALUE
+                var firstPageOk = false
+                while (skip < total && skip < 5000) {
+                    val res = api.getSpamNumbers(deviceId = deviceId, skip = skip, limit = 1000)
+                    if (!res.isSuccessful) break
+                    val body = res.body() ?: break
+                    firstPageOk = true
+                    total = body.total
+                    if (skip == 0) tombstones = body.tombstones.map { it.phoneNumber }
+                    entries += body.numbers.map { dto ->
+                        com.cyberraksha.ai.core.SyncedSpamNumber(
+                            number = dto.phoneNumber,
+                            riskLevel = dto.riskLevel,
+                            expiresAtMs = com.cyberraksha.ai.core.SpamNumberListLogic
+                                .parseExpiryMs(dto.expiresAt, nowMs),
+                            source = dto.source
+                        )
+                    }
+                    if (body.count == 0) break
+                    skip += body.count
+                }
+                if (firstPageOk) {
+                    com.cyberraksha.ai.core.ThreatListStore.replaceScamNumbers(
+                        applicationContext, entries, tombstones
+                    )
+                }
+            } catch (_: Exception) {
+                // Non-fatal spam-number sync error; cached list keeps its expiry
             }
 
             db.close()

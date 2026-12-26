@@ -75,16 +75,17 @@ class CyberRakshaCallScreeningService : CallScreeningService() {
                 return@launch
             }
 
-            // Fast offline check 1: Local blocklist + synced scam numbers list
-            val normalizedIncoming = CallBlocklistStore.normalizeNumber(rawHandle)
-            val syncedScamNumbers = com.cyberraksha.ai.core.ThreatListStore.getScamNumbers(applicationContext)
-                .map { CallBlocklistStore.normalizeNumber(it) }
-                .toSet()
-            val locallyBlocked = CallBlocklistStore.isBlocked(applicationContext, rawHandle) ||
-                (normalizedIncoming.isNotBlank() && syncedScamNumbers.contains(normalizedIncoming))
+            // Fast offline check 1: user's own blocklist (allowlist already won above).
+            // Synced spam numbers are handled separately below: HIGH = warn only
+            // (e.g. unverified FTC complaints), CRITICAL authority = may block.
+            val locallyBlocked = CallBlocklistStore.isBlocked(applicationContext, rawHandle)
+            val syncedEntry = com.cyberraksha.ai.core.ThreatListStore
+                .getSyncedEntry(applicationContext, rawHandle)
             val guardianPhone = prefs.guardianPhone.firstOrNull()
             val cached = CallBlocklistStore.getCachedReputation(applicationContext, rawHandle)
             val traiPrefix = CallBlocklistStore.classifyTraiPrefix(rawHandle)
+            val isTraiService = traiPrefix == TraiPrefixType.SERVICE_1600_BFSI_GOVT ||
+                traiPrefix == TraiPrefixType.SERVICE_1601_OTHER
 
             if (locallyBlocked) {
                 if (blockingEnabled) {
@@ -110,28 +111,69 @@ class CyberRakshaCallScreeningService : CallScreeningService() {
                 return@launch
             }
 
-            // Fast offline check 2: TRAI 140 (telemarketing) warning & 160 (service/transactional) info
-            if (traiPrefix == TraiPrefixType.TELEMARKETING_140) {
+            // Fast offline check 2: TRAI series are neutral labels.
+            // 140xx promotional: label only, never auto-block/tag spam on prefix
+            // (the user's DND choice governs). 1600xx/1601xx service: info only,
+            // never blocked/filtered on prefix.
+            if (traiPrefix == TraiPrefixType.PROMOTIONAL_140) {
                 NotificationHelper.showNotification(
                     context = applicationContext,
                     title = com.cyberraksha.ai.core.CurrentStrings.trf("f_telemarketing_call_140_series_cedc35"),
                     message = com.cyberraksha.ai.core.CurrentStrings.trf("f_caller_0_ntrai_registered_promotional_telemarket_fa2eae", rawHandle),
-                    severity = "HIGH",
-                    notificationId = rawHandle.hashCode()
-                )
-            } else if (traiPrefix == TraiPrefixType.SERVICE_160) {
-                NotificationHelper.showNotification(
-                    context = applicationContext,
-                    title = com.cyberraksha.ai.core.CurrentStrings.trf("f_service_call_trai_160_series_baf365"),
-                    message = com.cyberraksha.ai.core.CurrentStrings.trf("f_caller_0_trai_160_series_is_allocated_for_author_5f97b6", rawHandle),
                     severity = "LOW",
                     notificationId = rawHandle.hashCode()
                 )
+            } else if (isTraiService) {
+                NotificationHelper.showNotification(
+                    context = applicationContext,
+                    title = com.cyberraksha.ai.core.CurrentStrings.trf("f_service_call_trai_160_series_baf365"),
+                    message = if (traiPrefix == TraiPrefixType.SERVICE_1600_BFSI_GOVT)
+                        com.cyberraksha.ai.core.CurrentStrings.trf("f_caller_0_trai_160_series_is_allocated_for_author_5f97b6", rawHandle)
+                    else rawHandle,
+                    severity = "LOW",
+                    notificationId = rawHandle.hashCode()
+                )
+                allowCall(callDetails)
+                return@launch
+            }
+
+            // Fast offline check 2a: synced spam-number list (expiry already pruned).
+            if (syncedEntry != null) {
+                if (syncedEntry.riskLevel.equals("CRITICAL", ignoreCase = true)) {
+                    if (blockingEnabled) {
+                        respondToCall(callDetails, CallResponse.Builder()
+                            .setDisallowCall(true).setRejectCall(true)
+                            .setSkipCallLog(false).setSkipNotification(false).build())
+                    } else {
+                        allowCall(callDetails)
+                    }
+                    NotificationHelper.showExplainableAlert(
+                        context = applicationContext,
+                        title = if (blockingEnabled) com.cyberraksha.ai.core.CurrentStrings.trf("f_blocked_scam_call_offline_list_3ab45f") else com.cyberraksha.ai.core.CurrentStrings.trf("f_scam_call_warning_offline_list_94ea47"),
+                        whyFlagged = com.cyberraksha.ai.core.CurrentStrings.trf("f_caller_0_matched_your_local_blocklist_or_synced_d334d6", rawHandle),
+                        doNotAction = com.cyberraksha.ai.core.CurrentStrings.trf("f_do_not_call_back_or_share_otp_pin_or_banking_det_324905"),
+                        severity = "CRITICAL",
+                        notificationId = rawHandle.hashCode(),
+                        guardianPhone = guardianPhone
+                    )
+                    return@launch
+                } else {
+                    // HIGH (incl. unverified FTC complaints): warn, let it ring.
+                    allowCall(callDetails)
+                    NotificationHelper.showNotification(
+                        context = applicationContext,
+                        title = com.cyberraksha.ai.core.CurrentStrings.trf("f_suspicious_caller_warning_2d60a1"),
+                        message = com.cyberraksha.ai.core.CurrentStrings.trf("f_caller_0_nreason_1_nadvice_exercise_caution_do_n_9128cf", rawHandle, syncedEntry.source),
+                        severity = "HIGH",
+                        notificationId = rawHandle.hashCode()
+                    )
+                    return@launch
+                }
             }
 
             // Fast offline check 2b: Remote-access apps installed while suspicious call arrives -> loud warning
             val installedRemoteTools = com.cyberraksha.ai.engine.RemoteAccessDetector.detectInstalled(applicationContext)
-            if (installedRemoteTools.isNotEmpty() && (traiPrefix == TraiPrefixType.TELEMARKETING_140 || cached != null)) {
+            if (installedRemoteTools.isNotEmpty() && (traiPrefix == TraiPrefixType.PROMOTIONAL_140 || cached != null)) {
                 NotificationHelper.showExplainableAlert(
                     context = applicationContext,
                     title = com.cyberraksha.ai.core.CurrentStrings.trf("f_remote_access_app_warning_5b06e7"),

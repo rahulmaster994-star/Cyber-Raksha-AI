@@ -459,6 +459,36 @@ def dispute_number(payload: DisputeNumberRequest, request: Request, db: Session 
 
 
 @router.get(
+    "/spam-numbers",
+    status_code=status.HTTP_200_OK,
+    summary="Sync Active Spam-Call Numbers (device-verified)",
+    description="Returns active, unexpired HIGH+ spam-call numbers with expiry and tombstones for expired/disputed removals. FTC-sourced numbers are unverified complaints capped at HIGH (warn, never auto-block)."
+)
+def get_spam_numbers(
+    device_id: str = Query(..., description="Registered device identifier"),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(1000, ge=1, le=5000),
+    updated_since: Optional[str] = Query(None, description="ISO timestamp; limits tombstones to removals after this time"),
+    request: Request = None,
+    db: Session = Depends(get_db)
+):
+    _verify_device(db, device_id, request)
+    _check_rate_limit(device_id, 30, "spam-numbers")
+    from app.services.spam_number_feed_service import list_spam_numbers
+    since = None
+    if updated_since:
+        try:
+            since = datetime.fromisoformat(updated_since.replace("Z", "+00:00"))
+            if since.tzinfo is None:
+                since = since.replace(tzinfo=timezone.utc)
+        except ValueError:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="updated_since must be an ISO timestamp.")
+    result = list_spam_numbers(db, limit=limit, offset=skip, updated_since=since)
+    result["device_id"] = device_id
+    return result
+
+
+@router.get(
     "/latest-release",
     status_code=status.HTTP_200_OK,
     summary="Get Latest Active APK Release",

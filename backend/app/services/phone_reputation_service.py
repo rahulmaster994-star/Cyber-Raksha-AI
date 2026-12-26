@@ -64,6 +64,24 @@ class PhoneReputationService:
             .first()
         )
 
+        if record and cls._is_expired_or_inactive(record, now):
+            # Expired/deactivated feed records (incl. dispute tombstones) never warn/block.
+            return {
+                "phone_number": raw_number,
+                "normalized_number": normalized,
+                "risk_level": "UNKNOWN",
+                "fraud_category": None,
+                "report_count": 0,
+                "confidence_score": 0.0,
+                "source": record.source,
+                "is_verified_authority": False,
+                "classification_reason": "Previous feed record for this number has expired or been deactivated.",
+                "dispute_count": record.dispute_count,
+                "notes": None,
+                "recommended_action": "Unverified caller. Never share OTPs, PINs, or transfer money under pressure.",
+                "checked_at": now
+            }
+
         if record:
             # Apply temporal reputation decay for community-sourced entries
             cls._apply_reputation_decay(record, now)
@@ -153,6 +171,14 @@ class PhoneReputationService:
                 record.distinct_reporting_devices = json.dumps(list(distinct_devices))
 
             record.last_reported_at = now
+            record.last_seen_at = now
+            record.updated_at = now
+            if not is_auth and record.source == "FTC_DNC_REPORTED_CALLS":
+                pass  # feed record enriched by community report; keep feed expiry
+            elif record.dispute_count < 2:
+                record.is_active = True
+                if record.expires_at is not None and cls._is_expired_or_inactive(record, now):
+                    record.expires_at = None  # fresh community report supersedes expired feed entry
             if fraud_category:
                 record.fraud_category = cat
             if notes:
@@ -219,6 +245,8 @@ class PhoneReputationService:
         if record.dispute_count >= 2:
             if not record.is_verified_authority:
                 record.risk_level = "LOW"
+                record.is_active = False  # tombstone: removed from mobile spam-number sync
+                record.updated_at = datetime.now(timezone.utc)
                 record.confidence_score = max(0.20, record.confidence_score - 0.35)
                 record.classification_reason = f"Classification suppressed due to {record.dispute_count} user false-positive disputes."
             else:
@@ -234,6 +262,17 @@ class PhoneReputationService:
             "current_risk_level": record.risk_level,
             "dispute_count": record.dispute_count
         }
+
+    @staticmethod
+    def _is_expired_or_inactive(record: PhoneReputation, now: datetime) -> bool:
+        if getattr(record, "is_active", True) is False:
+            return True
+        expires = getattr(record, "expires_at", None)
+        if expires is None:
+            return False
+        if expires.tzinfo is None and now.tzinfo is not None:
+            expires = expires.replace(tzinfo=timezone.utc)
+        return expires <= now
 
     @staticmethod
     def _evaluate_hardened_classification(record: PhoneReputation, distinct_count: int):

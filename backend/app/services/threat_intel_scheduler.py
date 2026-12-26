@@ -126,10 +126,22 @@ class ThreatIntelScheduler:
                 # 2. Stale indicators retirement
                 retired_count = retire_stale_indicators(max_age_days=settings.THREAT_INDICATOR_TTL_DAYS)
 
+                # 2b. Spam-call numbers (FTC DNC CSVs, daily due-check inside).
+                # Production only: dev/tests use the admin trigger explicitly.
+                spam_result = {"status": "SKIPPED_NON_PRODUCTION"}
+                if settings.APP_ENV == "production":
+                    try:
+                        from app.services.spam_number_feed_service import ingest_if_due
+                        spam_result = ingest_if_due(db)
+                    except Exception as spam_err:
+                        spam_result = {"status": "ERROR", "error": str(spam_err)}
+                        logger.warning(f"Spam-number feed ingestion warning: {spam_err}")
+
                 cycle_result = {
                     "timestamp": self._last_run,
                     "feed_update": feed_res,
                     "retired_stale_indicators": retired_count,
+                    "spam_number_feed": spam_result,
                     "status": "SUCCESS" if feed_res.get("status") in ["SUCCESS", "OFFLINE_FALLBACK"] else "FAILED"
                 }
 
@@ -202,8 +214,13 @@ class ThreatIntelScheduler:
     async def _scheduler_loop(self):
         """Asynchronous background worker loop."""
         try:
+            first_cycle = True
             while self._running:
-                sleep_seconds = self._interval_minutes * 60
+                # First cycle shortly after startup (seeds feeds on deploy),
+                # then on the configured interval. Spam ingestion itself is
+                # due-checked to at most once per ~20 hours.
+                sleep_seconds = 90 if first_cycle else self._interval_minutes * 60
+                first_cycle = False
                 await asyncio.sleep(sleep_seconds)
                 if not self._running:
                     break

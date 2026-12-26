@@ -60,6 +60,21 @@ def trigger_feed_update(
     return ThreatIntelService.trigger_feed_update(db)
 
 
+@router.post(
+    "/spam-numbers/ingest",
+    status_code=status.HTTP_200_OK,
+    summary="Trigger Spam-Call Number Feed Ingestion (admin)",
+    description="Fetches recent FTC Do Not Call Reported Calls daily CSVs, aggregates originating numbers, and upserts threshold-qualified numbers capped at HIGH with 90-day expiry."
+)
+def trigger_spam_number_ingest(
+    force: bool = False,
+    _admin: AdminAuthContext = Depends(require_admin_access),
+    db: Session = Depends(get_db)
+):
+    from app.services.spam_number_feed_service import ingest_ftc_dnc
+    return ingest_ftc_dnc(db, force=force)
+
+
 @router.get(
     "/indicators",
     response_model=List[ThreatIndicatorSchema],

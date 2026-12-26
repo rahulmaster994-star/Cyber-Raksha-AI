@@ -28,6 +28,13 @@ class PhoneReputation(Base):
     is_verified_authority = Column(Boolean, default=False, nullable=False)  # True only if corroborated by authoritative intelligence
     classification_reason = Column(Text, nullable=True)  # Explicit rationale for risk level
     dispute_count = Column(Integer, default=0, nullable=False)  # User false-positive flags
+    # Spam-number feed lifecycle (FTC DNC reported calls etc.): feed records expire
+    # and can be deactivated (dispute/tombstone) without deleting history.
+    expires_at = Column(DateTime, nullable=True, index=True)
+    is_active = Column(Boolean, default=True, nullable=False, index=True)
+    source_reference = Column(String(512), nullable=True)  # Feed file/URL the record came from
+    last_seen_at = Column(DateTime, nullable=True)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     last_reported_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     last_decay_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)

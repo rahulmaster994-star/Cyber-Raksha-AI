@@ -3,9 +3,16 @@ package com.cyberraksha.ai.ui.call_protection
 import android.content.Context
 import org.json.JSONObject
 
+/**
+ * TRAI numbering series are NEUTRAL labels, never spam verdicts by themselves:
+ * 140xx = promotional (user DND choice governs; do not auto-block/tag spam),
+ * 1600xx = BFSI/government service, 1601xx = other-sector service
+ * (service series must never be blocked/filtered on prefix alone).
+ */
 enum class TraiPrefixType {
-    TELEMARKETING_140,
-    SERVICE_160,
+    PROMOTIONAL_140,
+    SERVICE_1600_BFSI_GOVT,
+    SERVICE_1601_OTHER,
     NONE
 }
 
@@ -41,8 +48,9 @@ object CallBlocklistStore {
     fun classifyTraiPrefix(raw: String): TraiPrefixType {
         val norm = normalizeNumber(raw)
         return when {
-            norm.length >= 10 && norm.startsWith("140") -> TraiPrefixType.TELEMARKETING_140
-            norm.length >= 10 && norm.startsWith("160") -> TraiPrefixType.SERVICE_160
+            norm.length >= 10 && norm.startsWith("140") -> TraiPrefixType.PROMOTIONAL_140
+            norm.length >= 10 && norm.startsWith("1600") -> TraiPrefixType.SERVICE_1600_BFSI_GOVT
+            norm.length >= 10 && norm.startsWith("1601") -> TraiPrefixType.SERVICE_1601_OTHER
             else -> TraiPrefixType.NONE
         }
     }
@@ -99,10 +107,17 @@ object CallBlocklistStore {
         val allow = getNotSpamNumbers(context).toMutableSet()
         blocked.remove(norm)
         allow.add(norm)
+        // Drop cached reputation too, so a stale CRITICAL cannot re-block.
+        val rawJson = prefs(context).getString(KEY_CACHE, "{}") ?: "{}"
+        val root = runCatching { JSONObject(rawJson) }.getOrElse { JSONObject() }
+        root.remove(norm)
         prefs(context).edit()
             .putStringSet(KEY_BLOCKED, blocked)
             .putStringSet(KEY_NOT_SPAM, allow)
+            .putString(KEY_CACHE, root.toString())
             .apply()
+        // Allowlist wins over synced spam-number lists immediately.
+        com.cyberraksha.ai.core.ThreatListStore.removeScamNumber(context, rawNumber)
     }
 
     fun cacheReputation(

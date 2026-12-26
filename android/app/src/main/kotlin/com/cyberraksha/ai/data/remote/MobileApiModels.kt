@@ -195,3 +195,34 @@ data class SecurityEventApiResponse(
 )
 
 
+
+// ── Spam-call number sync DTOs ────────────────────────────────────────────────
+
+data class SpamNumberDto(
+    @SerializedName("phone_number")     val phoneNumber: String,
+    @SerializedName("risk_level")       val riskLevel: String,
+    @SerializedName("category")         val category: String?,
+    @SerializedName("source")           val source: String,
+    @SerializedName("confidence_score") val confidenceScore: Float = 0f,
+    @SerializedName("report_count")     val reportCount: Int = 0,
+    @SerializedName("expires_at")       val expiresAt: String?,
+    @SerializedName("updated_at")       val updatedAt: String?
+)
+
+data class SpamTombstoneDto(
+    @SerializedName("phone_number") val phoneNumber: String,
+    @SerializedName("reason")       val reason: String?,
+    @SerializedName("updated_at")   val updatedAt: String?
+)
+
+data class SpamNumbersResponseDto(
+    @SerializedName("device_id")    val deviceId: String?,
+    @SerializedName("total")        val total: Int,
+    @SerializedName("count")        val count: Int,
+    @SerializedName("offset")       val offset: Int,
+    @SerializedName("limit")        val limit: Int,
+    @SerializedName("generated_at") val generatedAt: String?,
+    @SerializedName("attribution")  val attribution: String?,
+    @SerializedName("numbers")      val numbers: List<SpamNumberDto> = emptyList(),
+    @SerializedName("tombstones")   val tombstones: List<SpamTombstoneDto> = emptyList()
+)

@@ -77,6 +77,11 @@ def init_db() -> None:
                     "ALTER TABLE cybercrime_complaints ADD COLUMN IF NOT EXISTS assigned_admin VARCHAR(100)",
                     "ALTER TABLE cybercrime_complaints ADD COLUMN IF NOT EXISTS resolution_details TEXT",
                     "ALTER TABLE analysis_history ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id) ON DELETE SET NULL",
+                    "ALTER TABLE phone_reputations ADD COLUMN IF NOT EXISTS expires_at TIMESTAMP WITH TIME ZONE",
+                    "ALTER TABLE phone_reputations ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE NOT NULL",
+                    "ALTER TABLE phone_reputations ADD COLUMN IF NOT EXISTS source_reference VARCHAR(512)",
+                    "ALTER TABLE phone_reputations ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMP WITH TIME ZONE",
+                    "ALTER TABLE phone_reputations ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE",
                 ]
                 for stmt in pg_migrations:
                     conn.execute(text(stmt))
@@ -170,6 +175,16 @@ def init_db() -> None:
                     conn.execute(text("ALTER TABLE phone_reputations ADD COLUMN dispute_count INTEGER DEFAULT 0"))
                 if "last_decay_at" not in rep_cols:
                     conn.execute(text("ALTER TABLE phone_reputations ADD COLUMN last_decay_at DATETIME"))
+                # Spam-number feed lifecycle columns
+                for col_name, col_def in [
+                    ("expires_at", "DATETIME"),
+                    ("is_active", "BOOLEAN DEFAULT 1"),
+                    ("source_reference", "VARCHAR(512)"),
+                    ("last_seen_at", "DATETIME"),
+                    ("updated_at", "DATETIME"),
+                ]:
+                    if col_name not in rep_cols:
+                        conn.execute(text(f"ALTER TABLE phone_reputations ADD COLUMN {col_name} {col_def}"))
 
             # Security Events migration (Phase B3 Unified Threat Event Model)
             ev_info = conn.execute(text("PRAGMA table_info(security_events)")).fetchall()

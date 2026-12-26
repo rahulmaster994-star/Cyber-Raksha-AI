@@ -39,9 +39,9 @@ class PhaseAProtectionTest {
 
     @Test
     fun `TRAI 140 and 160 prefix classification`() {
-        assertEquals(TraiPrefixType.TELEMARKETING_140, CallBlocklistStore.classifyTraiPrefix("1409876543"))
-        assertEquals(TraiPrefixType.TELEMARKETING_140, CallBlocklistStore.classifyTraiPrefix("+911409876543"))
-        assertEquals(TraiPrefixType.SERVICE_160, CallBlocklistStore.classifyTraiPrefix("1600123456"))
+        assertEquals(TraiPrefixType.PROMOTIONAL_140, CallBlocklistStore.classifyTraiPrefix("1409876543"))
+        assertEquals(TraiPrefixType.PROMOTIONAL_140, CallBlocklistStore.classifyTraiPrefix("+911409876543"))
+        assertEquals(TraiPrefixType.SERVICE_1600_BFSI_GOVT, CallBlocklistStore.classifyTraiPrefix("1600123456"))
         assertEquals(TraiPrefixType.NONE, CallBlocklistStore.classifyTraiPrefix("+919876543210"))
     }
 

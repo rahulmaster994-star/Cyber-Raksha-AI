@@ -40,6 +40,16 @@ class Settings(BaseSettings):
     THREAT_INTEL_SYNC_INTERVAL_MINUTES: int = 60
     THREAT_INDICATOR_TTL_DAYS: int = 30
 
+    # Spam-call number feed (lawful public sources only; see SPAM_NUMBER_SOURCES.md).
+    # FTC Do Not Call Reported Calls daily CSVs are US-government public-domain,
+    # unverified consumer complaints: warn-only (HIGH cap), never auto-block.
+    SPAM_NUMBER_FEED_ENABLED: bool = True
+    FTC_DNC_CSV_URL: str = "https://ftc.gov/sites/default/files/DNC_Complaint_Numbers_{date}.csv"
+    FTC_DNC_MIN_REPORTS: int = 5
+    FTC_DNC_WINDOW_DAYS: int = 7
+    FTC_DNC_EXPIRY_DAYS: int = 90
+    SPAM_NUMBER_SYNC_MAX_LIMIT: int = 5000
+
     # Phase B2.1 & B3 Cryptographic Secrets
     # Pepper key for HMAC-based SMS threat hashing (immune to rainbow table attacks)
     SMS_PEPPER_KEY: str = os.getenv("CYBER_RAKSHA_SMS_PEPPER", "CYBER_RAKSHA_MOBILE_SMS_PEPPER_V2_1")

@@ -24,6 +24,10 @@ services:
         value: "http://localhost:5173,https://cyberraksha.vercel.app,https://frontend-lilac-nu-50.vercel.app,https://frontend-rahulmaster994-star.vercel.app"
       - key: ALLOWED_ORIGINS
         value: "http://localhost:5173,https://cyberraksha.vercel.app,https://frontend-lilac-nu-50.vercel.app,https://frontend-rahulmaster994-star.vercel.app"
+      - key: SPAM_NUMBER_FEED_ENABLED
+        value: "True"
+      - key: FTC_DNC_MIN_REPORTS
+        value: "5"
       - key: PYTHONPATH
         value: ".:./backend"
       - key: ADMIN_SECRET_KEY
