@@ -53,13 +53,12 @@ fun AuthScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var successMessage by remember { mutableStateOf<String?>(null) }
 
-    // OTP Verification Dialog state
-    var showOtpDialog by remember { mutableStateOf(false) }
-    var otpInput by remember { mutableStateOf("") }
+    // OTP Verification Dialog state (driven by OtpFlowLogic)
+    var otpState by remember { mutableStateOf(OtpUiState()) }
     var activeToken by remember { mutableStateOf<String?>(null) }
-    var otpDialogMessage by remember {
-        mutableStateOf("We have sent a 6-digit cryptographic verification code to your Indian mobile number.")
-    }
+    var activeMobile by remember { mutableStateOf<String?>(null) }
+    var activeUsername by remember { mutableStateOf("") }
+    var activeEmail by remember { mutableStateOf("") }
 
     val coroutineScope = rememberCoroutineScope()
     val backendUrl by prefs.backendUrl.collectAsState(initial = AppPreferences.DEFAULT_BACKEND_URL)
@@ -297,8 +296,11 @@ fun AuthScreen(
                                         runCatching { api.bindDeviceToUser("Bearer ${tokenData.accessToken}", devId) }
                                     }
 
-                                    // If mobile provided, prompt OTP dialog
+                                    // If mobile provided, trigger honest OTP send -> coming-soon if not delivered
                                     if (!tokenData.mobileNumber.isNullOrBlank()) {
+                                        activeMobile = tokenData.mobileNumber
+                                        activeUsername = fullName.ifBlank { tokenData.username }
+                                        activeEmail = tokenData.email
                                         val otpResp = runCatching {
                                             api.sendMobileOtp(
                                                 bearerToken = "Bearer ${tokenData.accessToken}",
@@ -307,13 +309,16 @@ fun AuthScreen(
                                         }.getOrNull()
                                         val bodyMap = otpResp?.body()
                                         val delivered = bodyMap?.get("telecom_delivered") as? Boolean ?: false
-                                        val detail = bodyMap?.get("delivery_detail")?.toString()
-                                        otpDialogMessage = if (delivered) {
-                                            "We have sent a 6-digit cryptographic verification code to your Indian mobile number."
-                                        } else {
-                                            detail ?: "SMS gateway is not configured on the server yet. Tap 'Verify Later' to continue into the app—your account is already registered."
-                                        }
-                                        showOtpDialog = true
+                                        val masked = bodyMap?.get("masked_mobile")?.toString()
+                                        val expiry = (bodyMap?.get("expiry_minutes") as? Number)?.toInt() ?: 10
+                                        val cooldown = (bodyMap?.get("resend_cooldown_seconds") as? Number)?.toInt() ?: 30
+                                        otpState = OtpFlowLogic.onSendResult(
+                                            success = otpResp?.isSuccessful == true,
+                                            telecomDelivered = delivered,
+                                            maskedMobile = masked,
+                                            expiryMinutes = expiry,
+                                            resendCooldownSeconds = cooldown
+                                        )
                                     } else {
                                         onAuthSuccess()
                                     }
@@ -374,67 +379,75 @@ fun AuthScreen(
         }
     }
 
-    // OTP Verification Dialog
-    if (showOtpDialog) {
-        AlertDialog(
-            onDismissRequest = { /* Require completion or skip */ },
-            title = { Text("Verify Mobile Number", color = CyberCyan) },
-            text = {
-                Column {
-                    Text(
-                        otpDialogMessage,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+    // Shared Truthful OTP Dialog (coming-soon if telecom_delivered=false; stays open on error)
+    MobileOtpDialog(
+        state = otpState,
+        onVerifyCode = { code ->
+            otpState = otpState.copy(isBusy = true, errorText = null)
+            coroutineScope.launch {
+                try {
+                    val api = NetworkModule.getApiService(backendUrl)
+                    val resp = api.verifyMobileOtp(
+                        bearerToken = "Bearer ${activeToken ?: ""}",
+                        request = MobileOtpVerifyRequestDto(code)
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    OutlinedTextField(
-                        value = otpInput,
-                        onValueChange = { if (it.length <= 6) otpInput = it },
-                        label = { Text("Enter 6-Digit OTP") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                    if (resp.isSuccessful) {
+                        prefs.saveUserProfile(
+                            name = activeUsername,
+                            email = activeEmail,
+                            mobile = activeMobile,
+                            isMobileVerified = true
+                        )
+                        otpState = OtpFlowLogic.onVerifySuccess(otpState)
+                        onAuthSuccess()
+                    } else {
+                        val detail = OtpFlowLogic.parseFastApiDetail(
+                            resp.errorBody()?.string(),
+                            "Invalid or expired OTP. Please try again."
+                        )
+                        otpState = OtpFlowLogic.onVerifyFailure(otpState, detail)
+                    }
+                } catch (e: Exception) {
+                    otpState = OtpFlowLogic.onVerifyFailure(
+                        otpState,
+                        "Network error while verifying OTP. Please check your connection and try again."
                     )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        if (otpInput.length != 6) return@Button
-                        coroutineScope.launch {
-                            try {
-                                val api = NetworkModule.getApiService(backendUrl)
-                                val resp = api.verifyMobileOtp(
-                                    bearerToken = "Bearer ${activeToken ?: ""}",
-                                    request = MobileOtpVerifyRequestDto(otpInput)
-                                )
-                                if (resp.isSuccessful) {
-                                    showOtpDialog = false
-                                    onAuthSuccess()
-                                } else {
-                                    errorMessage = "Invalid OTP entered. Please try again."
-                                    showOtpDialog = false
-                                    onAuthSuccess() // Allow user to continue and verify later
-                                }
-                            } catch (e: Exception) {
-                                showOtpDialog = false
-                                onAuthSuccess()
-                            }
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = CyberCyan, contentColor = Color.Black)
-                ) {
-                    Text("Verify & Start Protection")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showOtpDialog = false
-                    onAuthSuccess()
-                }) {
-                    Text("Verify Later", color = TextSecondary)
                 }
             }
-        )
-    }
+        },
+        onResend = {
+            val mob = activeMobile ?: return@MobileOtpDialog
+            otpState = otpState.copy(isBusy = true, errorText = null)
+            coroutineScope.launch {
+                val api = NetworkModule.getApiService(backendUrl)
+                val otpResp = runCatching {
+                    api.sendMobileOtp(
+                        bearerToken = "Bearer ${activeToken ?: ""}",
+                        request = MobileOtpRequestDto(mob)
+                    )
+                }.getOrNull()
+                if (otpResp?.isSuccessful == true) {
+                    val bodyMap = otpResp.body()
+                    val delivered = bodyMap?.get("telecom_delivered") as? Boolean ?: false
+                    otpState = OtpFlowLogic.onSendResult(
+                        success = true,
+                        telecomDelivered = delivered,
+                        maskedMobile = bodyMap?.get("masked_mobile")?.toString(),
+                        expiryMinutes = (bodyMap?.get("expiry_minutes") as? Number)?.toInt() ?: 10,
+                        resendCooldownSeconds = (bodyMap?.get("resend_cooldown_seconds") as? Number)?.toInt() ?: 30
+                    )
+                } else {
+                    val detail = OtpFlowLogic.parseFastApiDetail(
+                        otpResp?.errorBody()?.string(),
+                        "Could not resend OTP right now. Please try again."
+                    )
+                    otpState = OtpFlowLogic.onVerifyFailure(otpState, detail)
+                }
+            }
+        },
+        onContinueUnverified = {
+            otpState = OtpUiState()
+            onAuthSuccess()
+        }
+    )
 }

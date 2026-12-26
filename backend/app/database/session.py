@@ -65,6 +65,12 @@ def init_db() -> None:
             with engine.connect() as conn:
                 pg_migrations = [
                     "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login TIMESTAMP WITH TIME ZONE",
+                    "ALTER TABLE users ALTER COLUMN mobile_otp TYPE VARCHAR(128)",
+                    "ALTER TABLE users ADD COLUMN IF NOT EXISTS mobile_otp_last_sent_at TIMESTAMP WITH TIME ZONE",
+                    "ALTER TABLE users ADD COLUMN IF NOT EXISTS mobile_otp_send_date VARCHAR(10)",
+                    "ALTER TABLE users ADD COLUMN IF NOT EXISTS mobile_otp_daily_sends INTEGER DEFAULT 0 NOT NULL",
+                    # Clear any legacy plaintext OTPs so they can never verify after hash-at-rest upgrade
+                    "UPDATE users SET mobile_otp = NULL, mobile_otp_expires_at = NULL, mobile_otp_attempts = 0 WHERE mobile_otp IS NOT NULL AND LENGTH(mobile_otp) < 64",
                     "ALTER TABLE devices ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id) ON DELETE SET NULL",
                     "ALTER TABLE devices ADD COLUMN IF NOT EXISTS manufacturer VARCHAR(100)",
                     "ALTER TABLE devices ADD COLUMN IF NOT EXISTS android_version VARCHAR(50)",
@@ -103,9 +109,12 @@ def init_db() -> None:
                     ("is_email_verified", "BOOLEAN DEFAULT 0"),
                     ("email_verification_token", "VARCHAR(255)"),
                     ("email_token_expires_at", "DATETIME"),
-                    ("mobile_otp", "VARCHAR(10)"),
+                    ("mobile_otp", "VARCHAR(128)"),
                     ("mobile_otp_expires_at", "DATETIME"),
                     ("mobile_otp_attempts", "INTEGER DEFAULT 0"),
+                    ("mobile_otp_last_sent_at", "DATETIME"),
+                    ("mobile_otp_send_date", "VARCHAR(10)"),
+                    ("mobile_otp_daily_sends", "INTEGER DEFAULT 0"),
                     ("consent_given", "BOOLEAN DEFAULT 0"),
                     ("consent_timestamp", "DATETIME"),
                     ("last_login", "DATETIME"),
@@ -113,6 +122,8 @@ def init_db() -> None:
                 for col_name, col_def in new_user_cols:
                     if col_name not in user_cols:
                         conn.execute(text(f"ALTER TABLE users ADD COLUMN {col_name} {col_def}"))
+                # Clear legacy plaintext OTPs so they cannot verify after hash-at-rest upgrade
+                conn.execute(text("UPDATE users SET mobile_otp = NULL, mobile_otp_expires_at = NULL, mobile_otp_attempts = 0 WHERE mobile_otp IS NOT NULL AND LENGTH(mobile_otp) < 64"))
             # Notifications migration
             table_info = conn.execute(text("PRAGMA table_info(notifications)")).fetchall()
             existing_cols = {col[1] for col in table_info}

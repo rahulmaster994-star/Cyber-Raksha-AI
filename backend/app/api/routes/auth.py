@@ -226,14 +226,18 @@ def send_mobile_otp(
     """Generates and delivers a 6-digit cryptographic OTP to verify the user's Indian mobile number."""
     result = otp_service.request_otp(db, current_user, req.mobile_number)
     if not result["success"]:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=result["message"])
+        code = status.HTTP_429_TOO_MANY_REQUESTS if result.get("rate_limited") else status.HTTP_400_BAD_REQUEST
+        raise HTTPException(status_code=code, detail=result["message"])
     return {
         "status": "SUCCESS",
         "message": result["message"],
         "masked_mobile": result["masked_mobile"],
         "telecom_delivered": result["telecom_delivered"],
         "delivery_channel": result["delivery_channel"],
-        "delivery_detail": result["delivery_detail"]
+        "delivery_detail": result["delivery_detail"],
+        "expiry_minutes": result.get("expiry_minutes", 10),
+        "attempts_allowed": result.get("attempts_allowed", 3),
+        "resend_cooldown_seconds": result.get("resend_cooldown_seconds", 30),
     }
 
 

@@ -39,6 +39,9 @@ fun SettingsScreen(
     val userMobile by prefs.userMobile.collectAsState(initial = null)
     val isMobileVerified by prefs.isMobileVerified.collectAsState(initial = false)
     val userToken by prefs.userToken.collectAsState(initial = null)
+    var otpState by remember { mutableStateOf(com.cyberraksha.ai.ui.auth.OtpUiState()) }
+    var otpMobileInput by remember(userMobile) { mutableStateOf(userMobile ?: "") }
+    var otpActionError by remember { mutableStateOf<String?>(null) }
     val whatsappEnabled by prefs.whatsappProtectionEnabled.collectAsState(initial = true)
     val telegramEnabled by prefs.telegramProtectionEnabled.collectAsState(initial = true)
     val gmailEnabled by prefs.gmailProtectionEnabled.collectAsState(initial = false)
@@ -518,6 +521,62 @@ fun SettingsScreen(
                     InfoRow("Mobile (+91)", userMobile ?: "Not linked")
                     InfoRow("Mobile Status", if (isMobileVerified) "Verified (Protected)" else "Pending OTP Verification")
 
+                    if (!isMobileVerified && !userToken.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        if (userMobile.isNullOrBlank()) {
+                            OutlinedTextField(
+                                value = otpMobileInput,
+                                onValueChange = { otpMobileInput = it; otpActionError = null },
+                                label = { Text("Enter Indian Mobile (+91)") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
+                        otpActionError?.let { err ->
+                            Text(err, color = SeverityCritical, style = MaterialTheme.typography.bodySmall)
+                            Spacer(modifier = Modifier.height(4.dp))
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val target = (if (userMobile.isNullOrBlank()) otpMobileInput else userMobile).orEmpty().trim()
+                                if (!com.cyberraksha.ai.ui.auth.OtpFlowLogic.isValidIndianMobile(target)) {
+                                    otpActionError = "Enter a valid 10-digit Indian mobile number."
+                                    return@OutlinedButton
+                                }
+                                otpActionError = null
+                                coroutineScope.launch {
+                                    val api = com.cyberraksha.ai.data.remote.NetworkModule.getApiService(state.backendUrl)
+                                    val resp = runCatching {
+                                        api.sendMobileOtp(
+                                            bearerToken = "Bearer $userToken",
+                                            request = com.cyberraksha.ai.data.remote.MobileOtpRequestDto(target)
+                                        )
+                                    }.getOrNull()
+                                    if (resp?.isSuccessful == true) {
+                                        val bodyMap = resp.body()
+                                        val delivered = bodyMap?.get("telecom_delivered") as? Boolean ?: false
+                                        otpState = com.cyberraksha.ai.ui.auth.OtpFlowLogic.onSendResult(
+                                            success = true,
+                                            telecomDelivered = delivered,
+                                            maskedMobile = bodyMap?.get("masked_mobile")?.toString(),
+                                            expiryMinutes = (bodyMap?.get("expiry_minutes") as? Number)?.toInt() ?: 10,
+                                            resendCooldownSeconds = (bodyMap?.get("resend_cooldown_seconds") as? Number)?.toInt() ?: 30
+                                        )
+                                    } else {
+                                        otpActionError = com.cyberraksha.ai.ui.auth.OtpFlowLogic.parseFastApiDetail(
+                                            resp?.errorBody()?.string(),
+                                            "SMS verification is coming soon. Please try again later."
+                                        )
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Verify mobile", color = CyberCyan, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Row(
@@ -548,6 +607,76 @@ fun SettingsScreen(
             }
         }
     }
+
+    com.cyberraksha.ai.ui.auth.MobileOtpDialog(
+        state = otpState,
+        onVerifyCode = { code ->
+            otpState = otpState.copy(isBusy = true, errorText = null)
+            coroutineScope.launch {
+                try {
+                    val api = com.cyberraksha.ai.data.remote.NetworkModule.getApiService(state.backendUrl)
+                    val resp = api.verifyMobileOtp(
+                        bearerToken = "Bearer ${userToken ?: ""}",
+                        request = com.cyberraksha.ai.data.remote.MobileOtpVerifyRequestDto(code)
+                    )
+                    if (resp.isSuccessful) {
+                        val targetMob = if (userMobile.isNullOrBlank()) otpMobileInput.trim() else userMobile
+                        prefs.saveUserProfile(
+                            name = userName ?: "Citizen",
+                            email = userEmail ?: "",
+                            mobile = targetMob,
+                            isMobileVerified = true
+                        )
+                        otpState = com.cyberraksha.ai.ui.auth.OtpFlowLogic.onVerifySuccess(otpState)
+                    } else {
+                        val detail = com.cyberraksha.ai.ui.auth.OtpFlowLogic.parseFastApiDetail(
+                            resp.errorBody()?.string(),
+                            "Invalid or expired OTP. Please try again."
+                        )
+                        otpState = com.cyberraksha.ai.ui.auth.OtpFlowLogic.onVerifyFailure(otpState, detail)
+                    }
+                } catch (_: Exception) {
+                    otpState = com.cyberraksha.ai.ui.auth.OtpFlowLogic.onVerifyFailure(
+                        otpState,
+                        "Network error while verifying OTP. Please retry."
+                    )
+                }
+            }
+        },
+        onResend = {
+            val target = (if (userMobile.isNullOrBlank()) otpMobileInput else userMobile).orEmpty().trim()
+            if (target.isBlank()) return@MobileOtpDialog
+            otpState = otpState.copy(isBusy = true, errorText = null)
+            coroutineScope.launch {
+                val api = com.cyberraksha.ai.data.remote.NetworkModule.getApiService(state.backendUrl)
+                val resp = runCatching {
+                    api.sendMobileOtp(
+                        bearerToken = "Bearer ${userToken ?: ""}",
+                        request = com.cyberraksha.ai.data.remote.MobileOtpRequestDto(target)
+                    )
+                }.getOrNull()
+                if (resp?.isSuccessful == true) {
+                    val bodyMap = resp.body()
+                    otpState = com.cyberraksha.ai.ui.auth.OtpFlowLogic.onSendResult(
+                        success = true,
+                        telecomDelivered = bodyMap?.get("telecom_delivered") as? Boolean ?: false,
+                        maskedMobile = bodyMap?.get("masked_mobile")?.toString(),
+                        expiryMinutes = (bodyMap?.get("expiry_minutes") as? Number)?.toInt() ?: 10,
+                        resendCooldownSeconds = (bodyMap?.get("resend_cooldown_seconds") as? Number)?.toInt() ?: 30
+                    )
+                } else {
+                    val detail = com.cyberraksha.ai.ui.auth.OtpFlowLogic.parseFastApiDetail(
+                        resp?.errorBody()?.string(),
+                        "Could not resend OTP right now."
+                    )
+                    otpState = com.cyberraksha.ai.ui.auth.OtpFlowLogic.onVerifyFailure(otpState, detail)
+                }
+            }
+        },
+        onContinueUnverified = {
+            otpState = com.cyberraksha.ai.ui.auth.OtpUiState()
+        }
+    )
 
     if (showDeleteDialog) {
         AlertDialog(

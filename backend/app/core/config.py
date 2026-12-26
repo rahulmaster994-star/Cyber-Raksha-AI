@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str = os.getenv("CYBER_RAKSHA_JWT_SECRET", "cyber-raksha-jwt-secret-key-2026-production")
     OTP_EXPIRY_MINUTES: int = 10
     OTP_MAX_ATTEMPTS: int = 3
+    OTP_RESEND_COOLDOWN_SECONDS: int = 30
+    OTP_DAILY_MAX_SENDS: int = 5
 
     # SMTP Configuration for Email Notifications
     SMTP_HOST: str = os.getenv("SMTP_HOST", "")

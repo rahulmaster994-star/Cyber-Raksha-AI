@@ -4,6 +4,8 @@ Supports secure 6-digit cryptographic OTP generation, expiry, rate limiting, and
 Integrates Fast2SMS and Twilio telecom gateways with truthful delivery status reporting.
 """
 import re
+import hmac
+import hashlib
 import logging
 from datetime import datetime, timezone, timedelta
 from typing import Tuple, Optional, Dict, Any
@@ -14,6 +16,13 @@ from app.core.config import settings
 from app.core.auth_utils import generate_otp
 
 logger = logging.getLogger("cyber_raksha.otp")
+
+
+def hash_otp(user_id: int, normalized_mobile: str, otp: str) -> str:
+    """Computes a salted HMAC-SHA256 hex digest of an OTP (never stored in plaintext)."""
+    secret = (settings.JWT_SECRET_KEY or "cyber-raksha-otp-fallback").encode("utf-8")
+    msg = f"cyber_raksha_otp_v1:{user_id}:{normalized_mobile}:{otp.strip()}".encode("utf-8")
+    return hmac.new(secret, msg, hashlib.sha256).hexdigest()
 
 
 def normalize_indian_mobile(mobile: str) -> Optional[str]:
@@ -70,11 +79,11 @@ class OtpService:
                         logger.info(f"Fast2SMS dispatched OTP successfully to {mask_mobile_number(normalized_mobile)}")
                         return True, "FAST2SMS_DELIVERED", "SMS dispatched over telecom network via Fast2SMS gateway."
                     else:
-                        logger.warning(f"Fast2SMS API returned status {resp.status_code}: {resp.text}")
-                        return False, "FAST2SMS_FAILED", f"Fast2SMS gateway returned error: {resp.status_code}"
+                        logger.warning(f"FAST2SMS_FAILED status={resp.status_code} target={mask_mobile_number(normalized_mobile)}")
+                        return False, "FAST2SMS_FAILED", f"SMS gateway returned status {resp.status_code}. Please try again later."
             except Exception as e:
-                logger.error(f"Fast2SMS dispatch error: {e}")
-                return False, "FAST2SMS_ERROR", str(e)
+                logger.error(f"FAST2SMS_ERROR target={mask_mobile_number(normalized_mobile)} type={type(e).__name__}")
+                return False, "FAST2SMS_ERROR", "Unable to reach SMS gateway right now. Please try again later."
 
         # 2. Twilio Integration (Global Gateway)
         if settings.TWILIO_ACCOUNT_SID and settings.TWILIO_AUTH_TOKEN and settings.TWILIO_FROM_NUMBER:
@@ -131,20 +140,59 @@ class OtpService:
             }
 
         now = datetime.now(timezone.utc)
+        today_str = now.strftime("%Y-%m-%d")
+
+        # Cooldown check (prevent rapid resend flooding)
+        if user.mobile_otp_last_sent_at is not None:
+            last_sent = user.mobile_otp_last_sent_at
+            if last_sent.tzinfo is None:
+                last_sent = last_sent.replace(tzinfo=timezone.utc)
+            elapsed = (now - last_sent).total_seconds()
+            if elapsed < settings.OTP_RESEND_COOLDOWN_SECONDS:
+                wait_s = max(1, int(settings.OTP_RESEND_COOLDOWN_SECONDS - elapsed))
+                return {
+                    "success": False,
+                    "rate_limited": True,
+                    "message": f"Please wait {wait_s} second(s) before requesting another OTP.",
+                    "masked_mobile": mask_mobile_number(normalized),
+                    "delivery_channel": "RATE_LIMITED",
+                    "retry_after_seconds": wait_s,
+                }
+
+        # Daily send cap check
+        daily_sends = user.mobile_otp_daily_sends or 0
+        if user.mobile_otp_send_date != today_str:
+            daily_sends = 0
+        if daily_sends >= settings.OTP_DAILY_MAX_SENDS:
+            return {
+                "success": False,
+                "rate_limited": True,
+                "message": "Daily OTP limit reached. Please try again tomorrow.",
+                "masked_mobile": mask_mobile_number(normalized),
+                "delivery_channel": "RATE_LIMITED",
+            }
+
         otp = generate_otp(6)
         expires_at = now + timedelta(minutes=settings.OTP_EXPIRY_MINUTES)
 
+        # Changing mobile resets verified state
+        if user.mobile_number != normalized:
+            user.is_mobile_verified = False
+
         user.mobile_number = normalized
-        user.mobile_otp = otp
+        user.mobile_otp = hash_otp(user.id, normalized, otp)
         user.mobile_otp_expires_at = expires_at
         user.mobile_otp_attempts = 0
+        user.mobile_otp_last_sent_at = now
+        user.mobile_otp_send_date = today_str
+        user.mobile_otp_daily_sends = daily_sends + 1
         db.commit()
 
-        # Attempt telecom dispatch
+        # Attempt telecom dispatch (never log or return plaintext OTP)
         is_sent, channel, channel_detail = self._dispatch_telecom_sms(normalized, otp)
 
         self.mock_sms_gateway_log.append({
-            "mobile": normalized,
+            "mobile": mask_mobile_number(normalized),
             "channel": channel,
             "timestamp": now.isoformat(),
             "expires_at": expires_at.isoformat()
@@ -152,26 +200,42 @@ class OtpService:
 
         return {
             "success": True,
-            "message": "Verification OTP has been generated by the backend server.",
+            "message": (
+                "Verification code sent via SMS."
+                if is_sent
+                else "SMS verification is coming soon. Your number is saved; you can verify later from Settings."
+            ),
             "masked_mobile": mask_mobile_number(normalized),
             "telecom_delivered": is_sent,
             "delivery_channel": channel,
-            "delivery_detail": channel_detail
+            "delivery_detail": channel_detail,
+            "expiry_minutes": settings.OTP_EXPIRY_MINUTES,
+            "attempts_allowed": settings.OTP_MAX_ATTEMPTS,
+            "resend_cooldown_seconds": settings.OTP_RESEND_COOLDOWN_SECONDS,
         }
 
     def verify_otp(self, db: Session, user: User, entered_otp: str) -> Tuple[bool, str]:
         """
-        Verifies entered OTP against stored hash/code.
-        Enforces maximum attempt threshold and expiry.
+        Verifies entered OTP against stored HMAC-SHA256 hash using constant-time comparison.
+        Enforces max attempts (invalidates on lock), expiry, and rejects legacy plaintext codes.
         """
-        if not user.mobile_otp or not user.mobile_otp_expires_at:
+        if not user.mobile_otp or not user.mobile_otp_expires_at or not user.mobile_number:
             return False, "No active OTP verification request found. Please request a new OTP."
+
+        # Reject any legacy plaintext OTP row (digest is always 64 hex chars)
+        if len(user.mobile_otp) != 64:
+            user.mobile_otp = None
+            user.mobile_otp_expires_at = None
+            user.mobile_otp_attempts = 0
+            db.commit()
+            return False, "Please request a fresh OTP to continue verification."
 
         now = datetime.now(timezone.utc)
         # Check attempts
         if user.mobile_otp_attempts >= settings.OTP_MAX_ATTEMPTS:
             user.mobile_otp = None
             user.mobile_otp_expires_at = None
+            user.mobile_otp_attempts = 0
             db.commit()
             return False, "Maximum verification attempts exceeded. Please request a new OTP."
 
@@ -183,17 +247,25 @@ class OtpService:
         if now > expires_at:
             user.mobile_otp = None
             user.mobile_otp_expires_at = None
+            user.mobile_otp_attempts = 0
             db.commit()
             return False, "The OTP has expired. Please request a fresh OTP."
 
-        # Check code
-        if user.mobile_otp.strip() != entered_otp.strip():
+        # Constant-time comparison against salted HMAC-SHA256 digest
+        candidate_hash = hash_otp(user.id, user.mobile_number, entered_otp or "")
+        if not hmac.compare_digest(user.mobile_otp, candidate_hash):
             user.mobile_otp_attempts += 1
             remaining = settings.OTP_MAX_ATTEMPTS - user.mobile_otp_attempts
+            if remaining <= 0:
+                user.mobile_otp = None
+                user.mobile_otp_expires_at = None
+                user.mobile_otp_attempts = 0
+                db.commit()
+                return False, "Incorrect OTP. Maximum attempts reached — OTP invalidated. Please request a new OTP."
             db.commit()
             return False, f"Incorrect OTP. {remaining} attempt(s) remaining."
 
-        # Success: mark verified
+        # Success: mark verified and clear hash/expiry/attempts
         user.is_mobile_verified = True
         user.mobile_otp = None
         user.mobile_otp_expires_at = None
