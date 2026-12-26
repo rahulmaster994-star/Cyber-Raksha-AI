@@ -8,6 +8,7 @@ interface NavbarProps {
   setCurrentTab: (tab: string) => void;
   health: HealthCheckData | null;
   isOnline: boolean;
+  isHealthLoading?: boolean;
   onRefresh: () => void;
   isRefreshing: boolean;
 }
@@ -17,6 +18,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   setCurrentTab,
   health,
   isOnline,
+  isHealthLoading = false,
   onRefresh,
   isRefreshing,
 }) => {
@@ -94,7 +96,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </span>
               </div>
               <span className="text-[10px] text-cyan-400 font-mono tracking-widest uppercase block">
-                Stage 10: Release Candidate (v1.0.0-rc.1)
+                Cyber Raksha v1.0 — Live Protection
               </span>
             </div>
           </div>
@@ -249,19 +251,21 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Backend Pill */}
             <div
               className={`hidden sm:flex items-center space-x-2 px-2.5 py-1 rounded-full text-xs font-mono border ${
-                isOnline
-                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                  : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
+                isHealthLoading
+                  ? 'bg-slate-800/70 text-slate-300 border-slate-600/40'
+                  : isOnline
+                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                    : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
               }`}
               title="FastAPI Backend Connectivity"
             >
               <span
                 className={`pulse-indicator ${
-                  isOnline ? 'bg-emerald-400' : 'bg-rose-400'
+                  isHealthLoading ? 'bg-cyan-400/70' : isOnline ? 'bg-emerald-400' : 'bg-rose-400'
                 }`}
               />
               <Server className="w-3.5 h-3.5" />
-              <span>{isOnline ? 'API: ONLINE' : 'API: OFFLINE'}</span>
+              <span>{isHealthLoading ? 'API: CHECKING…' : isOnline ? 'API: ONLINE' : 'API: OFFLINE'}</span>
               {isOnline && health?.database_latency_ms !== undefined && (
                 <span className="text-[10px] text-gray-400">
                   ({health.database_latency_ms}ms)
@@ -272,14 +276,16 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* DB Pill */}
             <div
               className={`hidden sm:flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-xs font-mono border ${
-                health?.database_connected
-                  ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30'
-                  : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
+                isHealthLoading
+                  ? 'bg-slate-800/70 text-slate-300 border-slate-600/40'
+                  : health?.database_connected
+                    ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30'
+                    : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
               }`}
               title="SQLAlchemy Database Connectivity"
             >
               <Database className="w-3.5 h-3.5" />
-              <span>{health?.database_connected ? 'DB: ACTIVE' : 'DB: OFFLINE'}</span>
+              <span>{isHealthLoading ? 'DB: SYNCING…' : health?.database_connected ? 'DB: ACTIVE' : 'DB: OFFLINE'}</span>
             </div>
 
             {/* Live Refresh Trigger */}

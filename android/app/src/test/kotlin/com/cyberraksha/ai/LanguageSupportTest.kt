@@ -53,7 +53,7 @@ class LanguageSupportTest {
                 assertNotEquals("goldenRule still English for ${lang.code}", en.goldenRule, s.goldenRule)
                 assertNotEquals("alertThreatTitle still English for ${lang.code}", en.alertThreatTitle, s.alertThreatTitle)
                 assertNotEquals("call1930 still English for ${lang.code}", en.call1930, s.call1930)
-                assertTrue("Expected >= 55% key coverage for ${lang.code}, got $pct%", pct >= 55)
+                assertTrue("Expected >= 80% key coverage for ${lang.code}, got $pct%", pct >= 80)
             }
         }
         val fallback = AppStrings.forCode("xx-unknown")

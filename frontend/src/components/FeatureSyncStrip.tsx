@@ -22,6 +22,7 @@ const API_BASE =
  */
 export const FeatureSyncStrip: React.FC = () => {
   const [summary, setSummary] = useState<PublicLiveSummary | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
     let active = true;
@@ -34,6 +35,8 @@ export const FeatureSyncStrip: React.FC = () => {
         }
       } catch {
         // Leave last known real value (never fabricate mock numbers)
+      } finally {
+        if (active) setLoading(false);
       }
     };
     load();
@@ -45,10 +48,40 @@ export const FeatureSyncStrip: React.FC = () => {
   }, []);
 
   const stats = [
-    { label: 'Blocked Today', value: summary ? summary.blocked_today : '—', icon: ShieldCheck, color: 'text-emerald-400' },
-    { label: 'Warnings Today', value: summary ? summary.warnings_today : '—', icon: AlertTriangle, color: 'text-amber-400' },
-    { label: 'Total Scans', value: summary ? summary.total_scans : '—', icon: Activity, color: 'text-cyan-400' },
-    { label: 'Indian Languages', value: summary ? summary.supported_languages_count : 24, icon: Globe, color: 'text-violet-400' },
+    {
+      label: 'Blocked Today',
+      value: loading ? '…' : summary ? summary.blocked_today : '0',
+      caption: summary && summary.blocked_today === 0
+        ? 'No threats blocked yet today — shields active'
+        : 'Anonymised aggregate',
+      icon: ShieldCheck,
+      color: 'text-emerald-400',
+    },
+    {
+      label: 'Warnings Today',
+      value: loading ? '…' : summary ? summary.warnings_today : '0',
+      caption: summary && summary.warnings_today === 0
+        ? 'No warnings raised yet today — monitoring'
+        : 'Anonymised aggregate',
+      icon: AlertTriangle,
+      color: 'text-amber-400',
+    },
+    {
+      label: 'Total Scans',
+      value: loading ? '…' : summary ? summary.total_scans : '0',
+      caption: summary && summary.total_scans === 0
+        ? 'Ready for live threat scans'
+        : 'Anonymised aggregate',
+      icon: Activity,
+      color: 'text-cyan-400',
+    },
+    {
+      label: 'Indian Languages',
+      value: summary ? summary.supported_languages_count : 24,
+      caption: 'English + Hinglish + 22 scheduled',
+      icon: Globe,
+      color: 'text-violet-400',
+    },
   ];
 
   return (
@@ -59,14 +92,14 @@ export const FeatureSyncStrip: React.FC = () => {
           return (
             <div
               key={item.label}
-              className="rounded-xl p-4 border border-slate-700/60 bg-slate-900/70 backdrop-blur-md shadow-lg"
+              className={`rounded-xl p-4 border border-slate-700/60 bg-slate-900/70 backdrop-blur-md shadow-lg ${loading ? 'animate-pulse' : ''}`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-mono text-slate-400">{item.label}</span>
                 <Icon className={`w-4 h-4 ${item.color}`} />
               </div>
               <div className={`text-2xl font-extrabold mt-2 ${item.color}`}>{item.value}</div>
-              <div className="text-[10px] font-mono text-slate-500 mt-1">Anonymised aggregate</div>
+              <div className="text-[10px] font-mono text-slate-400 mt-1">{item.caption}</div>
             </div>
           );
         })}

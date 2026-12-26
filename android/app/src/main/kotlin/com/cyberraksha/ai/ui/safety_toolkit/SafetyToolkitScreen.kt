@@ -37,7 +37,14 @@ fun SafetyToolkitScreen(
     val strings = com.cyberraksha.ai.core.LocalAppStrings.current
     val scope = rememberCoroutineScope()
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("UPI/QR", "OCR", "Apps/APK", "Email", "Settings", "SIM-Swap")
+    val tabs = listOf(
+        strings.tabUpiQr,
+        strings.tabOcr,
+        strings.tabAppsApk,
+        strings.tabEmail,
+        strings.tabSettings,
+        strings.tabSimSwap
+    )
 
     // UPI state
     var upiInput by remember { mutableStateOf("") }

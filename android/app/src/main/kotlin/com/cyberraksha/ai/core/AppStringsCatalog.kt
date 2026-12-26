@@ -191,6 +191,8 @@ object AppStringsCatalog {
             settingsTitle = "ସେଟିଂସ୍", languageTitle = "ଆପ୍ ଭାଷା", searchLanguage = "ଭାଷା ଖୋଜନ୍ତୁ", closeBtn = "ବନ୍ଦ କରନ୍ତୁ",
             callShieldTitle = "କଲ୍ ସୁରକ୍ଷା", safetyToolkitTitle = "ସୁରକ୍ଷା ଟୁଲକିଟ୍", keypadShieldTitle = "ପରିବାର ସୁରକ୍ଷା",
             onboardingActionWarning = "ପଦକ୍ଷେପ ଆବଶ୍ୟକ: କିଛି ମୁଖ୍ୟ ଅନୁମତି ଦିଆଯାଇନାହିଁ।",
+            lightThemeLabel = "ଲାଇଟ୍ ଥିମ୍", reducedMotionLabel = "କମ୍ ଆନିମେସନ୍", elderlyModeLabel = "ବୟସ୍କ ମୋଡ୍", soundsLabel = "ଟଚ୍ ଶବ୍ଦ",
+            tabSettings = "ସେଟିଂସ୍",
             blockBtn = "ବ୍ଲକ୍", unblockBtn = "ଅନବ୍ଲକ୍", notSpamBtn = "ସ୍ପାମ୍ ନୁହେଁ"
         )
 
@@ -207,6 +209,8 @@ object AppStringsCatalog {
             settingsTitle = "ਸੈਟਿੰਗਾਂ", languageTitle = "ਐਪ ਦੀ ਭਾਸ਼ਾ", searchLanguage = "ਭਾਸ਼ਾ ਲੱਭੋ", closeBtn = "ਬੰਦ ਕਰੋ",
             callShieldTitle = "ਕਾਲ ਸੁਰੱਖਿਆ", safetyToolkitTitle = "ਸੁਰੱਖਿਆ ਟੂਲਕਿੱਟ", keypadShieldTitle = "ਪਰਿਵਾਰ ਸੁਰੱਖਿਆ",
             onboardingActionWarning = "ਕਾਰਵਾਈ ਲੋੜੀਂਦੀ: ਕੁਝ ਮੁੱਖ ਸੁਰੱਖਿਆ ਇਜਾਜ਼ਤਾਂ ਬਾਕੀ ਹਨ।",
+            lightThemeLabel = "ਲਾਈਟ ਥੀਮ", reducedMotionLabel = "ਘੱਟ ਐਨੀਮੇਸ਼ਨ", elderlyModeLabel = "ਬਜ਼ੁਰਗ ਮੋਡ", soundsLabel = "ਟੈਪ ਆਵਾਜ਼",
+            tabSettings = "ਸੈਟਿੰਗਾਂ",
             blockBtn = "ਬਲਾਕ", unblockBtn = "ਅਨਬਲਾਕ", notSpamBtn = "ਸਪੈਮ ਨਹੀਂ"
         )
 
@@ -222,6 +226,9 @@ object AppStringsCatalog {
             actionNeeded = "ব্যৱস্থা প্ৰয়োজন", atRisk = "বিপদত", protectionPaused = "বন্ধ আছে",
             settingsTitle = "ছেটিংছ", languageTitle = "এপৰ ভাষা", searchLanguage = "ভাষা বিচাৰক", closeBtn = "বন্ধ কৰক",
             callShieldTitle = "কল সুৰক্ষা", safetyToolkitTitle = "সুৰক্ষা টুলকিট", keypadShieldTitle = "পৰিয়াল সুৰক্ষা",
+            onboardingActionWarning = "ব্যৱস্থা প্ৰয়োজন: কিছুমান মূল সুৰক্ষা অনুমতি বাকী আছে।",
+            lightThemeLabel = "লাইট থিম", reducedMotionLabel = "কম এনিমেচন", elderlyModeLabel = "জ্যেষ্ঠ মোড", soundsLabel = "টেপ ধ্বনি",
+            tabSettings = "ছেটিংছ",
             blockBtn = "ব্লক", unblockBtn = "আনব্লক", notSpamBtn = "স্পেম নহয়"
         )
 
@@ -236,6 +243,10 @@ object AppStringsCatalog {
             shieldsActive = "सुरक्षा सक्रिय", partialCoverage = "आंशिक सुरक्षा",
             actionNeeded = "कार्रवाई आवश्यक", atRisk = "खतरा मे", protectionPaused = "रुकल अछि",
             settingsTitle = "सेटिंग्स", languageTitle = "ऐप भाषा", searchLanguage = "भाषा खोजू", closeBtn = "बन्द करू",
+            callShieldTitle = "कॉल सुरक्षा", safetyToolkitTitle = "सुरक्षा टूलकिट", keypadShieldTitle = "परिवार सुरक्षा",
+            onboardingActionWarning = "कार्रवाई आवश्यक: किछु मुख्य सुरक्षा अनुमति बाकी अछि।",
+            lightThemeLabel = "लाइट थीम", reducedMotionLabel = "कम एनीमेशन", elderlyModeLabel = "बुजुर्ग मोड", soundsLabel = "टच ध्वनि",
+            tabSettings = "सेटिंग्स",
             blockBtn = "ब्लॉक", unblockBtn = "अनब्लॉक", notSpamBtn = "स्पैम नहि"
         )
 
@@ -250,6 +261,10 @@ object AppStringsCatalog {
             shieldsActive = "रक्षा सक्रिया", partialCoverage = "आंशिकरक्षा",
             actionNeeded = "क्रिया आवश्यकी", atRisk = "संकटे", protectionPaused = "स्थगितम्",
             settingsTitle = "विन्यासः", languageTitle = "अनुप्रयोगभाषा", searchLanguage = "भाषां अन्विष्यतु", closeBtn = "पिदधातु",
+            callShieldTitle = "दूरवाणी रक्षा", safetyToolkitTitle = "रक्षा साधनानि", keypadShieldTitle = "कुटुम्ब रक्षा",
+            onboardingActionWarning = "क्रिया आवश्यकी: काश्चन मुख्य रक्षा अनुमतयः अप्राप्ताः।",
+            lightThemeLabel = "प्रकाशः", reducedMotionLabel = "न्यून गतिः", elderlyModeLabel = "वृद्ध मोड", soundsLabel = "स्पर्श ध्वनिः",
+            tabSettings = "विन्यासः",
             blockBtn = "अवरुद्ध्यतु", unblockBtn = "मोचयतु", notSpamBtn = "न स्पैम"
         )
 
@@ -264,6 +279,10 @@ object AppStringsCatalog {
             shieldsActive = "सुरक्षा सक्रिय", partialCoverage = "आंशिक सुरक्षा",
             actionNeeded = "कार्य आवश्यक", atRisk = "खतरामा", protectionPaused = "रोकिएको",
             settingsTitle = "सेटिङ", languageTitle = "एपको भाषा", searchLanguage = "भाषा खोज्नुहोस्", closeBtn = "बन्द",
+            callShieldTitle = "कल सुरक्षा", safetyToolkitTitle = "सुरक्षा टुलकिट", keypadShieldTitle = "परिवार सुरक्षा",
+            onboardingActionWarning = "कार्य आवश्यक: केही मुख्य सुरक्षा अनुमतिहरू बाँकी छन्।",
+            lightThemeLabel = "लाइट थिम", reducedMotionLabel = "कम एनिमेसन", elderlyModeLabel = "ज्येष्ठ मोड", soundsLabel = "स्पर्श ध्वनि",
+            tabSettings = "सेटिङ",
             blockBtn = "ब्लक", unblockBtn = "अनब्लक", notSpamBtn = "स्प्याम होइन"
         )
 
@@ -278,6 +297,10 @@ object AppStringsCatalog {
             shieldsActive = "सुरक्षा सुरू", partialCoverage = "आंशिक सुरक्षा",
             actionNeeded = "कृती गरजेची", atRisk = "धोक्यांत", protectionPaused = "थांबयिल्लें",
             settingsTitle = "सेटिंग्ज", languageTitle = "अॅप भास", searchLanguage = "भास सोदात", closeBtn = "बंद",
+            callShieldTitle = "कॉल सुरक्षा", safetyToolkitTitle = "सुरक्षा टूलकिट", keypadShieldTitle = "कुटुंब सुरक्षा",
+            onboardingActionWarning = "कृती गरजेची: कांय मुख्य सुरक्षा परवानग्यो उरल्यात.",
+            lightThemeLabel = "लाईट थीम", reducedMotionLabel = "कमी अ‍ॅनिमेशन", elderlyModeLabel = "ज्येष्ठ मोड", soundsLabel = "टच आवाज",
+            tabSettings = "सेटिंग्ज",
             blockBtn = "ब्लॉक", unblockBtn = "अनब्लॉक", notSpamBtn = "स्पॅम न्हय"
         )
 
@@ -292,6 +315,10 @@ object AppStringsCatalog {
             shieldsActive = "حفاظت فعال", partialCoverage = "جزوي حفاظت",
             actionNeeded = "ڪارروائي ضروري", atRisk = "خطري ۾", protectionPaused = "رڪيل",
             settingsTitle = "سيٽنگز", languageTitle = "ايپ جي ٻولي", searchLanguage = "ٻولي ڳوليو", closeBtn = "بند ڪريو",
+            callShieldTitle = "ڪال حفاظت", safetyToolkitTitle = "حفاظت ٽول کٽ", keypadShieldTitle = "خانداني حفاظت",
+            onboardingActionWarning = "ڪارروائي ضروري: ڪجهه اهم حفاظتي اجازتون باقي آهن.",
+            lightThemeLabel = "لائٽ ٿيم", reducedMotionLabel = "گھٽ اينيميشن", elderlyModeLabel = "وڏي عمر موڊ", soundsLabel = "ٽچ آواز",
+            tabSettings = "سيٽنگز",
             blockBtn = "بلاڪ", unblockBtn = "ان بلاڪ", notSpamBtn = "اسپام نه"
         )
 
@@ -306,6 +333,10 @@ object AppStringsCatalog {
             shieldsActive = "सुरक्षा चालू", partialCoverage = "आंशिक सुरक्षा",
             actionNeeded = "कदम जरूरी", atRisk = "खतरे च", protectionPaused = "रोकेआ",
             settingsTitle = "सेटिंग", languageTitle = "ऐप भाषा", searchLanguage = "भाषा टोल्लो", closeBtn = "बंद",
+            callShieldTitle = "कॉल सुरक्षा", safetyToolkitTitle = "सुरक्षा टूलकिट", keypadShieldTitle = "परिवार सुरक्षा",
+            onboardingActionWarning = "कदम जरूरी: किश मुख्य सुरक्षा इजाजतां बाकी न।",
+            lightThemeLabel = "लाइट थीम", reducedMotionLabel = "घट्ट एनीमेशन", elderlyModeLabel = "बजुर्ग मोड", soundsLabel = "टच अवाज",
+            tabSettings = "सेटिंग",
             blockBtn = "ब्लॉक", unblockBtn = "अनब्लॉक", notSpamBtn = "स्पैम नेईं"
         )
 
@@ -320,6 +351,10 @@ object AppStringsCatalog {
             shieldsActive = "ꯉꯥꯛꯊꯣꯛ ꯆꯠꯂꯤ", partialCoverage = "ꯁꯔꯨꯛ ꯈꯔꯥ",
             actionNeeded = "ꯊꯕꯛ ꯃꯊꯧ ꯇꯥꯏ", atRisk = "ꯈꯨꯗꯣꯡꯊꯤꯕꯥ", protectionPaused = "ꯂꯦꯞꯄꯥ",
             settingsTitle = "ꯁꯦꯇꯤꯡ", languageTitle = "ꯂꯣꯟ", searchLanguage = "ꯂꯣꯟ ꯊꯤ", closeBtn = "ꯊꯤꯡ",
+            callShieldTitle = "ꯀꯣꯜ ꯉꯥꯛꯊꯣꯛ", safetyToolkitTitle = "ꯉꯥꯛꯊꯣꯛ ꯇꯨꯜꯀꯤꯠ", keypadShieldTitle = "ꯏꯃꯨꯡ ꯉꯥꯛꯊꯣꯛ",
+            onboardingActionWarning = "ꯊꯕꯛ ꯃꯊꯧ ꯇꯥꯏ: ꯃꯔꯨꯑꯣꯏꯕꯥ ꯑꯌꯥꯕꯥ ꯈꯔꯥ ꯋꯥꯠꯂꯤ꯫",
+            lightThemeLabel = "ꯂꯥꯏꯠ ꯊꯤꯝ", reducedMotionLabel = "ꯑꯦꯅꯤꯃꯦꯁꯟ ꯍꯟꯊꯍꯟ", elderlyModeLabel = "ꯑꯍꯜ ꯃꯣꯗ", soundsLabel = "ꯈꯣꯟꯖꯦꯜ",
+            tabSettings = "ꯁꯦꯇꯤꯡ",
             blockBtn = "ꯕ꯭ꯂꯣꯛ", unblockBtn = "ꯑꯟꯕ꯭ꯂꯣꯛ", notSpamBtn = "ꯁ꯭ꯄꯦꯝ ꯅꯠꯇꯦ"
         )
 
@@ -334,6 +369,10 @@ object AppStringsCatalog {
             shieldsActive = "रैखा सोलिगासिनो", partialCoverage = "खावसे रैखा",
             actionNeeded = "हाबा गोनां", atRisk = "खैफोदाव", protectionPaused = "बन्द",
             settingsTitle = "सेटिं", languageTitle = "राव", searchLanguage = "राव नागिर", closeBtn = "बन्द",
+            callShieldTitle = "कल रैखा", safetyToolkitTitle = "रैखा टुलकिट", keypadShieldTitle = "नखर रैखा",
+            onboardingActionWarning = "हाबा गोनां: खायसे गाहाय रैखा गनायथि मोनाखै।",
+            lightThemeLabel = "लाइट थिम", reducedMotionLabel = "खम एनिमेसन", elderlyModeLabel = "बोराइ मड", soundsLabel = "टच सोदोब",
+            tabSettings = "सेटिं",
             blockBtn = "ब्लक", unblockBtn = "आनब्लक", notSpamBtn = "स्पैम नङा"
         )
 
@@ -348,6 +387,10 @@ object AppStringsCatalog {
             shieldsActive = "ᱨᱩᱠᱷᱤᱭᱟᱹ ᱪᱟᱹᱞᱩ", partialCoverage = "ᱟᱫᱷᱟ ᱨᱩᱠᱷᱤᱭᱟᱹ",
             actionNeeded = "ᱠᱟᱹᱢᱤ ᱞᱟᱹᱠᱛᱤ", atRisk = "ᱵᱚᱛᱚᱨ ᱨᱮ", protectionPaused = "ᱛᱤᱸᱜᱩ",
             settingsTitle = "ᱥᱮᱴᱤᱝ", languageTitle = "ᱯᱟᱹᱨᱥᱤ", searchLanguage = "ᱯᱟᱹᱨᱥᱤ ᱥᱮᱸᱫᱽᱨᱟ", closeBtn = "ᱵᱚᱸᱫᱽ",
+            callShieldTitle = "ᱠᱚᱞ ᱨᱩᱠᱷᱤᱭᱟᱹ", safetyToolkitTitle = "ᱨᱩᱠᱷᱤᱭᱟᱹ ᱴᱩᱞᱠᱤᱴ", keypadShieldTitle = "ᱜᱷᱟᱨᱚᱸᱡᱽ ᱨᱩᱠᱷᱤᱭᱟᱹ",
+            onboardingActionWarning = "ᱠᱟᱹᱢᱤ ᱞᱟᱹᱠᱛᱤ: ᱛᱤᱱᱟᱹᱜ ᱜᱟᱱ ᱢᱩᱬ ᱨᱩᱠᱷᱤᱭᱟᱹ ᱟᱸᱜᱚᱪ ᱵᱟᱹᱠᱤ ᱜᱮᱭᱟ।",
+            lightThemeLabel = "ᱞᱟᱭᱤᱴ ᱛᱷᱤᱢ", reducedMotionLabel = "ᱠᱚᱢ ᱮᱱᱤᱢᱮᱥᱚᱱ", elderlyModeLabel = "ᱦᱟᱲᱟᱢ ᱢᱳᱰ", soundsLabel = "ᱥᱟᱰᱮ",
+            tabSettings = "ᱥᱮᱴᱤᱝ",
             blockBtn = "ᱵᱽᱞᱚᱠ", unblockBtn = "ᱟᱱᱵᱽᱞᱚᱠ", notSpamBtn = "ᱥᱯᱮᱢ ᱵᱟᱝ"
         )
 
@@ -362,6 +405,10 @@ object AppStringsCatalog {
             shieldsActive = "حفاظت فعال", partialCoverage = "جزوی حفاظت",
             actionNeeded = "کارروائی ضروری", atRisk = "خطرَس منٛز", protectionPaused = "رُکومُت",
             settingsTitle = "سیٹنگز", languageTitle = "ایپ زَبان", searchLanguage = "زَبان ژھانڈِو", closeBtn = "بند",
+            callShieldTitle = "کال حفاظت", safetyToolkitTitle = "حفاظت ٹول کٹ", keypadShieldTitle = "خاندان حفاظت",
+            onboardingActionWarning = "کارروائی ضروری: کینٛہہ اہم حفاظتی اجازتہٕ چھِ باقی۔",
+            lightThemeLabel = "لائٹ تھیم", reducedMotionLabel = "کم اینیمیشن", elderlyModeLabel = "بزرگ موڈ", soundsLabel = "آواز",
+            tabSettings = "سیٹنگز",
             blockBtn = "بلاک", unblockBtn = "ان بلاک", notSpamBtn = "اسپام نَہ"
         )
     }

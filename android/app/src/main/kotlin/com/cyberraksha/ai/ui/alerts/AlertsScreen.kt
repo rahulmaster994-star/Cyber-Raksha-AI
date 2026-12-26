@@ -43,10 +43,12 @@ fun AlertsScreen(
     val viewModel = remember { AlertsViewModel(prefs, db.notificationDao()) }
     val state by viewModel.uiState.collectAsState()
 
+    val strings = com.cyberraksha.ai.core.LocalAppStrings.current
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Security Alerts", fontWeight = FontWeight.Bold, color = TextPrimary) },
+                title = { Text(strings.navAlerts, fontWeight = FontWeight.Bold, color = TextPrimary) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(

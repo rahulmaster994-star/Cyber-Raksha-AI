@@ -256,7 +256,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               CYBER RAKSHA AI — Intelligent Digital Fraud Protection
             </h1>
             <span className="text-xs px-2.5 py-0.5 rounded-full font-mono font-semibold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
-              v1.0.0-rc.1
+              v1.0
             </span>
           </div>
           <p className="text-gray-400 text-xs sm:text-sm mt-1">
@@ -585,7 +585,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               Integrated Protection Modules & Capabilities (12 Core Systems)
             </h2>
           </div>
-          <span className="text-[11px] font-mono text-cyan-400">Production Release Candidate</span>
+          <span className="text-[11px] font-mono text-cyan-400">Live Protection</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">

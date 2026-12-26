@@ -8,12 +8,14 @@ interface LandingPageProps {
   onGetStarted: () => void;
   onExploreModules: () => void;
   isBackendOnline: boolean;
+  isHealthLoading?: boolean;
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onGetStarted,
   onExploreModules,
   isBackendOnline,
+  isHealthLoading = false,
 }) => {
   return (
     <div className="relative overflow-hidden py-10 lg:py-16">
@@ -25,7 +27,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="lg:col-span-7 space-y-6">
             <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-[#00F0FF]/10 border border-[#00F0FF]/30 text-[#00F0FF] text-xs font-mono font-medium">
               <span className="pulse-indicator bg-[#00F0FF]" />
-              <span>STAGE 10: RELEASE CANDIDATE (v1.0.0-rc.1)</span>
+              <span>CYBER RAKSHA v1.0 — LIVE PROTECTION</span>
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight">
@@ -39,20 +41,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               An intelligent, verified cybersecurity platform engineered to detect, analyse, explain, and prevent digital threats using artificial intelligence, machine learning, and real-time threat intelligence.
             </p>
 
-            {/* Stage 10 Real Status Banner */}
+            {/* Live Protection Status Banner */}
             <div className="p-4 rounded-xl bg-slate-900/80 border border-[#1E2E5C] flex items-start space-x-3">
               <div className="p-2 rounded-lg bg-[#00F0FF]/10 text-[#00F0FF] shrink-0 mt-0.5">
                 <Activity className="w-5 h-5" />
               </div>
               <div className="text-sm">
-                <div className="font-semibold text-white flex items-center space-x-2">
-                  <span>Current Stage: Production Release Candidate (v1.0.0-rc.1)</span>
-                  <span className={`text-[11px] px-2 py-0.5 rounded ${isBackendOnline ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'}`}>
-                    {isBackendOnline ? 'Backend Online' : 'Backend Disconnected'}
+                <div className="font-semibold text-white flex flex-wrap items-center gap-2">
+                  <span>Real-Time Protection Status</span>
+                  <span
+                    className={`text-[11px] px-2 py-0.5 rounded ${
+                      isHealthLoading
+                        ? 'bg-slate-700/50 text-cyan-200 border border-cyan-500/20'
+                        : isBackendOnline
+                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                          : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                    }`}
+                  >
+                    {isHealthLoading ? 'Connecting…' : isBackendOnline ? 'Protection Online' : 'Backend Unavailable'}
                   </span>
                 </div>
                 <p className="text-gray-400 text-xs mt-1">
-                  All 10 development stages complete: Supervised ML phishing classifier, communication fraud NLP, voice clone detection, real-time URLhaus threat intelligence, proactive prevention playbooks, Manifest V3 Chromium extension, Android/PWA companion, and system observability.
+                  Integrated defense across phishing URL classification, SMS/call fraud NLP, voice impersonation checks, DNS web filtering, real-time threat intelligence, and 24 Indian languages.
                 </p>
               </div>
             </div>
@@ -90,8 +100,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               {/* Lazy-loaded Three.js Procedural 3D Shield */}
               <Suspense
                 fallback={
-                  <div className="w-full h-[340px] flex items-center justify-center text-xs font-mono text-cyan-300">
-                    Loading 3D Shield...
+                  <div className="w-full h-[340px] rounded-2xl border border-[#00F0FF]/20 bg-gradient-to-b from-[#0A1026]/90 to-[#140E2E]/90 flex flex-col items-center justify-center gap-3 animate-pulse">
+                    <Shield className="w-12 h-12 text-[#00F0FF]/60" />
+                    <span className="text-xs font-mono text-cyan-300/80">Initializing 3D Shield…</span>
                   </div>
                 }
               >
@@ -100,7 +111,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
               <div className="absolute bottom-3 inset-x-4 flex justify-between items-center text-[11px] font-mono text-gray-400 border-t border-slate-800/80 pt-2 z-10">
                 <span>CANVAS: WebGL Active</span>
-                <span>STAGE: Wireframe Architecture</span>
+                <span>SHIELD: Procedural 3D</span>
               </div>
             </div>
           </div>

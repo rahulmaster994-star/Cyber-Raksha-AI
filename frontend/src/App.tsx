@@ -38,6 +38,7 @@ export const App: React.FC = () => {
   const [systemInfo, setSystemInfo] = useState<SystemInfoData | null>(null);
   const [modulesData, setModulesData] = useState<SecurityModulesResponse | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(false);
+  const [isHealthLoading, setIsHealthLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [isLoadingModules, setIsLoadingModules] = useState<boolean>(false);
@@ -48,8 +49,12 @@ export const App: React.FC = () => {
     if (!isInitial) setIsRefreshing(true);
 
     try {
-      // 1. Fetch Health
-      const healthRes = await apiService.getHealth();
+      // 1. Fetch Health (with one retry on initial load to avoid cold-start offline flash)
+      let healthRes = await apiService.getHealth();
+      if (!healthRes.data && isInitial) {
+        await new Promise((r) => setTimeout(r, 1500));
+        healthRes = await apiService.getHealth();
+      }
       if (healthRes.data) {
         setHealth(healthRes.data);
         setIsOnline(true);
@@ -58,6 +63,7 @@ export const App: React.FC = () => {
         setIsOnline(false);
         setError(healthRes.error);
       }
+      if (isInitial) setIsHealthLoading(false);
 
       // 2. Fetch System Info
       const infoRes = await apiService.getSystemInfo();
@@ -77,6 +83,7 @@ export const App: React.FC = () => {
       setIsOnline(false);
       setError(err instanceof Error ? err.message : 'Unknown communication error');
     } finally {
+      if (isInitial) setIsHealthLoading(false);
       setIsRefreshing(false);
     }
   }, []);
@@ -148,6 +155,7 @@ export const App: React.FC = () => {
           setCurrentTab={(tab) => setCurrentTab(tab as any)}
           health={health}
           isOnline={isOnline}
+          isHealthLoading={isHealthLoading}
           onRefresh={() => fetchState(false)}
           isRefreshing={isRefreshing}
         />
@@ -160,6 +168,7 @@ export const App: React.FC = () => {
             onGetStarted={() => setCurrentTab('phishing')}
             onExploreModules={() => setCurrentTab('modules')}
             isBackendOnline={isOnline}
+            isHealthLoading={isHealthLoading}
           />
         )}
 

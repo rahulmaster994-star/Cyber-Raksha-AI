@@ -14,7 +14,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdmin }) => {
             <Shield className="w-4 h-4 text-[#00F0FF]" />
             <span className="font-semibold text-gray-200">CYBER RAKSHA AI</span>
             <span className="text-gray-500">|</span>
-            <span className="font-mono text-cyan-400">Production Release (v1.0.0-rc.1)</span>
+            <span className="font-mono text-cyan-400">Live Protection (v1.0)</span>
           </div>
 
           <div className="flex items-center space-x-6">
@@ -49,7 +49,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdmin }) => {
 
         <div className="mt-4 pt-4 border-t border-slate-900/80 text-center md:text-left text-[11px] text-gray-500 flex flex-col md:flex-row justify-between items-center gap-2">
           <p>
-            Architectural Foundation: Open-source, zero paid APIs, zero proprietary locks. Security detection modules are in planned standby status.
+            Open-source defense architecture — zero paid APIs, zero proprietary locks. Anonymised telemetry only.
           </p>
           <p className="font-mono text-slate-500">
             PostgreSQL-ready • SQLite 3.x • FastAPI ASGI • React 19

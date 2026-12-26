@@ -46,10 +46,12 @@ fun SettingsScreen(
     val instagramEnabled by prefs.instagramProtectionEnabled.collectAsState(initial = false)
     val callBlockingEnabled by prefs.callBlockingEnabled.collectAsState(initial = true)
 
+    val appStrings = com.cyberraksha.ai.core.LocalAppStrings.current
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Settings", fontWeight = FontWeight.Bold, color = TextPrimary) },
+                title = { Text(appStrings.settingsTitle, fontWeight = FontWeight.Bold, color = TextPrimary) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -374,7 +376,6 @@ fun SettingsScreen(
                     val reducedMotionOn by prefs.reducedMotionEnabled.collectAsState(initial = false)
                     val elderlyModeOn by prefs.elderlyModeEnabled.collectAsState(initial = false)
                     val soundsOn by prefs.interactionSoundsEnabled.collectAsState(initial = false)
-                    val appStrings = com.cyberraksha.ai.core.LocalAppStrings.current
 
                     HorizontalDivider(color = DarkOutline)
                     Spacer(modifier = Modifier.height(10.dp))
