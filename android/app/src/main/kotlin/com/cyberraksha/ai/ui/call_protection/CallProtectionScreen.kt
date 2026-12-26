@@ -73,10 +73,13 @@ fun CallProtectionScreen(
         },
         containerColor = DarkBackground
     ) { padding ->
+        com.cyberraksha.ai.ui.components.CinematicMeshBackground(
+            featureTheme = FeatureTheme.CALLS,
+            modifier = Modifier.fillMaxSize().padding(padding)
+        ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -146,6 +149,7 @@ fun CallProtectionScreen(
             }
 
             item { Spacer(modifier = Modifier.height(24.dp)) }
+        }
         }
     }
 

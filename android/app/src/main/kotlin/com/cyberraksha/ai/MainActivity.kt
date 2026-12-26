@@ -122,12 +122,93 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIncomingShareIntent(intent: Intent?) {
-        if (intent?.action != Intent.ACTION_SEND || intent.type != "text/plain") return
-        val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim() ?: return
-        if (sharedText.isBlank()) return
+        if (intent?.action != Intent.ACTION_SEND) return
+        val mime = intent.type ?: return
 
+        if (mime == "text/plain") {
+            val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim() ?: return
+            if (sharedText.isBlank()) return
+            analyzeAndRecordSharedText(sharedText, sourceLabel = "SHARED_SCAN")
+            return
+        }
+
+        if (mime.startsWith("image/")) {
+            val imageUri: android.net.Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(Intent.EXTRA_STREAM)
+            } ?: return
+
+            Toast.makeText(applicationContext, "Scanning shared image for QR / scam text…", Toast.LENGTH_SHORT).show()
+            com.cyberraksha.ai.engine.MediaScannerHelper.scanImageForQr(
+                context = applicationContext,
+                imageUri = imageUri,
+                onResult = { qrPayload ->
+                    if (!qrPayload.isNullOrBlank()) {
+                        val upiResult = com.cyberraksha.ai.engine.UpiQrChecker.analyze(qrPayload)
+                        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                            val prefs = AppPreferences(applicationContext)
+                            val guardian = prefs.guardianPhone.firstOrNull()
+                            val db = Room.databaseBuilder(
+                                applicationContext,
+                                AppDatabase::class.java,
+                                "cyber_raksha_db"
+                            ).fallbackToDestructiveMigration().build()
+                            db.threatIncidentDao().insertIncident(
+                                ThreatIncidentEntity(
+                                    incidentType = "SHARED_QR_SCAN",
+                                    indicator = qrPayload.take(60),
+                                    category = if (upiResult.isCollectRequest) "UPI_COLLECT_QR" else "UPI_QR",
+                                    severity = upiResult.riskLevel,
+                                    riskScore = upiResult.riskScore,
+                                    description = upiResult.reasons.firstOrNull() ?: "Shared QR scanned"
+                                )
+                            )
+                            db.close()
+                            NotificationHelper.showExplainableAlert(
+                                context = applicationContext,
+                                title = "Shared QR: ${upiResult.riskLevel} (${upiResult.riskScore.toInt()}/100)",
+                                whyFlagged = upiResult.reasons.firstOrNull() ?: "QR code analyzed from shared image.",
+                                doNotAction = upiResult.doNotAction,
+                                severity = upiResult.riskLevel,
+                                notificationId = qrPayload.hashCode(),
+                                guardianPhone = guardian
+                            )
+                        }
+                    } else {
+                        scanSharedImageViaOcr(imageUri)
+                    }
+                },
+                onError = {
+                    scanSharedImageViaOcr(imageUri)
+                }
+            )
+        }
+    }
+
+    private fun scanSharedImageViaOcr(imageUri: android.net.Uri) {
+        com.cyberraksha.ai.engine.MediaScannerHelper.scanImageForText(
+            context = applicationContext,
+            imageUri = imageUri,
+            onResult = { text ->
+                if (text.isNotBlank()) {
+                    analyzeAndRecordSharedText(text.trim(), sourceLabel = "SHARED_OCR_SCAN")
+                } else {
+                    Toast.makeText(applicationContext, "No QR or readable text found in shared image.", Toast.LENGTH_SHORT).show()
+                }
+            },
+            onError = { err ->
+                Toast.makeText(applicationContext, "Shared image scan failed: $err", Toast.LENGTH_SHORT).show()
+            }
+        )
+    }
+
+    private fun analyzeAndRecordSharedText(sharedText: String, sourceLabel: String) {
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val assessment = UnifiedRiskEngine.evaluate(sharedText)
+            val prefs = AppPreferences(applicationContext)
+            val guardian = prefs.guardianPhone.firstOrNull()
             val db = Room.databaseBuilder(
                 applicationContext,
                 AppDatabase::class.java,
@@ -136,7 +217,7 @@ class MainActivity : ComponentActivity() {
 
             val incId = db.threatIncidentDao().insertIncident(
                 ThreatIncidentEntity(
-                    incidentType = "SHARED_SCAN",
+                    incidentType = sourceLabel,
                     indicator = assessment.extractedUrls.firstOrNull() ?: sharedText.take(40),
                     category = assessment.category,
                     severity = assessment.severity,
@@ -146,17 +227,18 @@ class MainActivity : ComponentActivity() {
             )
 
             if (assessment.severity == "CRITICAL" || assessment.severity == "HIGH") {
-                NotificationHelper.showNotification(
+                NotificationHelper.showExplainableAlert(
                     context = applicationContext,
-                    title = "🚨 Malicious Content Detected (${assessment.category})",
-                    message = assessment.recommendedAction,
+                    title = "Warning: ${assessment.category} (${assessment.riskScore.toInt()}/100)",
+                    whyFlagged = assessment.reasons.firstOrNull() ?: "Suspicious shared content detected.",
+                    doNotAction = assessment.recommendedAction,
                     severity = assessment.severity,
-                    notificationId = sharedText.hashCode()
+                    notificationId = sharedText.hashCode(),
+                    guardianPhone = guardian
                 )
             }
 
             try {
-                val prefs = com.cyberraksha.ai.core.AppPreferences(applicationContext)
                 val deviceId = prefs.deviceId.firstOrNull() ?: "android-device"
                 val api = NetworkModule.getApiService()
                 api.reportSecurityEvent(
@@ -168,7 +250,7 @@ class MainActivity : ComponentActivity() {
                         threatIndicator = assessment.extractedUrls.firstOrNull() ?: sharedText.take(50),
                         riskScore = assessment.riskScore,
                         detectionReason = assessment.category,
-                        description = "Scanned shared content: ${assessment.category}"
+                        description = "Scanned shared content ($sourceLabel): ${assessment.category}"
                     )
                 )
                 db.threatIncidentDao().markAsSynced(listOf(incId))

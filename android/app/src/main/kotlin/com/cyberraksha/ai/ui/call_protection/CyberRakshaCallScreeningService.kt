@@ -75,8 +75,14 @@ class CyberRakshaCallScreeningService : CallScreeningService() {
                 return@launch
             }
 
-            // Fast offline check 1: Local blocklist
-            val locallyBlocked = CallBlocklistStore.isBlocked(applicationContext, rawHandle)
+            // Fast offline check 1: Local blocklist + synced scam numbers list
+            val normalizedIncoming = CallBlocklistStore.normalizeNumber(rawHandle)
+            val syncedScamNumbers = com.cyberraksha.ai.core.ThreatListStore.getScamNumbers(applicationContext)
+                .map { CallBlocklistStore.normalizeNumber(it) }
+                .toSet()
+            val locallyBlocked = CallBlocklistStore.isBlocked(applicationContext, rawHandle) ||
+                (normalizedIncoming.isNotBlank() && syncedScamNumbers.contains(normalizedIncoming))
+            val guardianPhone = prefs.guardianPhone.firstOrNull()
             val cached = CallBlocklistStore.getCachedReputation(applicationContext, rawHandle)
             val traiPrefix = CallBlocklistStore.classifyTraiPrefix(rawHandle)
 
@@ -92,12 +98,14 @@ class CyberRakshaCallScreeningService : CallScreeningService() {
                 } else {
                     allowCall(callDetails)
                 }
-                NotificationHelper.showNotification(
+                NotificationHelper.showExplainableAlert(
                     context = applicationContext,
-                    title = if (blockingEnabled) "Blocked Scam Call (Local List)" else "Blocked List Call Warning",
-                    message = "Caller: $rawHandle\nMatched your local blocklist / confirmed offline cache.",
+                    title = if (blockingEnabled) "Blocked Scam Call (Offline List)" else "Scam Call Warning (Offline List)",
+                    whyFlagged = "Caller $rawHandle matched your local blocklist or synced scam-number threat list.",
+                    doNotAction = "Do not call back or share OTP, PIN, or banking details.",
                     severity = "CRITICAL",
-                    notificationId = rawHandle.hashCode()
+                    notificationId = rawHandle.hashCode(),
+                    guardianPhone = guardianPhone
                 )
                 return@launch
             }

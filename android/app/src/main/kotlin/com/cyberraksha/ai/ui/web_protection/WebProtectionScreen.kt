@@ -62,7 +62,10 @@ fun WebProtectionScreen(
         },
         containerColor = DarkBackground
     ) { padding ->
-        CyberBackgroundBox(modifier = Modifier.padding(padding)) {
+        CinematicMeshBackground(
+            featureTheme = FeatureTheme.WEB,
+            modifier = Modifier.padding(padding)
+        ) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()

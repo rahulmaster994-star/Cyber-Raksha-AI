@@ -515,12 +515,15 @@ class CyberRakshaDnsVpnService : VpnService() {
                 )
             )
 
-            NotificationHelper.showNotification(
+            val guardianPhone = AppPreferences(context).guardianPhone.firstOrNull()
+            NotificationHelper.showExplainableAlert(
                 context = context,
                 title = "🚨 Malicious Website Blocked",
-                message = "Cyber Raksha prevented your browser from connecting to dangerous domain: $domain",
+                whyFlagged = "Cyber Raksha DNS Shield sinkholed dangerous domain: $domain",
+                doNotAction = "Do not re-open this link or enter banking/OTP credentials.",
                 severity = "CRITICAL",
-                notificationId = domain.hashCode()
+                notificationId = domain.hashCode(),
+                guardianPhone = guardianPhone
             )
 
             try {

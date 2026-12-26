@@ -155,6 +155,38 @@ object ApkRiskChecker {
         }.getOrNull()
     }
 
+    /**
+     * Inspects a downloaded .apk file selected via the Android document picker.
+     * Copies the URI to a temporary file inside cacheDir, parses its manifest/signing info
+     * using getPackageArchiveInfo, and deletes the temporary copy in a finally block.
+     */
+    fun inspectApkFile(context: Context, uri: android.net.Uri): ApkRiskResult? {
+        val tempFile = java.io.File.createTempFile("cr_apk_scan_", ".apk", context.cacheDir)
+        return try {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                tempFile.outputStream().use { output -> input.copyTo(output) }
+            } ?: return null
+
+            val pm = context.packageManager
+            val flags = PackageManager.GET_PERMISSIONS or
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES
+                else @Suppress("DEPRECATION") PackageManager.GET_SIGNATURES
+            val info: PackageInfo = pm.getPackageArchiveInfo(tempFile.absolutePath, flags) ?: return null
+            info.applicationInfo?.let { appInfo ->
+                appInfo.sourceDir = tempFile.absolutePath
+                appInfo.publicSourceDir = tempFile.absolutePath
+            }
+            val label = info.applicationInfo?.loadLabel(pm)?.toString() ?: info.packageName
+            val perms = info.requestedPermissions?.toList() ?: emptyList()
+            val debugSigned = isDebugCertificate(info)
+            assessMetadata(info.packageName, label, perms, debugSigned)
+        } catch (_: Exception) {
+            null
+        } finally {
+            runCatching { tempFile.delete() }
+        }
+    }
+
     private fun isDebugCertificate(info: PackageInfo): Boolean {
         val sigBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             info.signingInfo?.apkContentsSigners?.firstOrNull()?.toByteArray()

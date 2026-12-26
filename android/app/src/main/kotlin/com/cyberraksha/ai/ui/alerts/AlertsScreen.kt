@@ -77,10 +77,12 @@ fun AlertsScreen(
         },
         containerColor = DarkBackground
     ) { padding ->
+        com.cyberraksha.ai.ui.components.CinematicMeshBackground(
+            featureTheme = FeatureTheme.ALERTS,
+            modifier = Modifier.fillMaxSize().padding(padding)
+        ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+            modifier = Modifier.fillMaxSize()
         ) {
             // Filter Chips
             FilterBar(
@@ -133,6 +135,7 @@ fun AlertsScreen(
                     }
                 }
             }
+        }
         }
     }
 }

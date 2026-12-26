@@ -77,10 +77,12 @@ fun KeypadProtectionScreen(
         },
         containerColor = DarkBackground
     ) { paddingValues ->
+        com.cyberraksha.ai.ui.components.CinematicMeshBackground(
+            featureTheme = FeatureTheme.FAMILY,
+            modifier = Modifier.fillMaxSize().padding(paddingValues)
+        ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
+            modifier = Modifier.fillMaxSize()
         ) {
             // Notice banner: Guardian-Assisted Architecture
             Card(
@@ -162,6 +164,7 @@ fun KeypadProtectionScreen(
                     6 -> HelplineTab(viewModel, state)
                 }
             }
+        }
         }
     }
 }

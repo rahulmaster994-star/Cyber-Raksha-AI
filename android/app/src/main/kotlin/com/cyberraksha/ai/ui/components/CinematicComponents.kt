@@ -50,10 +50,23 @@ data class DeviceTilt(val x: Float = 0f, val y: Float = 0f)
 @Composable
 fun rememberDeviceTilt(enabled: Boolean): State<DeviceTilt> {
     val context = LocalContext.current
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     val tiltState = remember { mutableStateOf(DeviceTilt()) }
+    var isResumed by remember { mutableStateOf(true) }
 
-    DisposableEffect(enabled, context) {
-        if (!enabled) {
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            isResumed = event != androidx.lifecycle.Lifecycle.Event.ON_PAUSE &&
+                event != androidx.lifecycle.Lifecycle.Event.ON_STOP
+            if (!isResumed) tiltState.value = DeviceTilt(0f, 0f)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val active = enabled && isResumed
+    DisposableEffect(active, context) {
+        if (!active) {
             tiltState.value = DeviceTilt(0f, 0f)
             return@DisposableEffect onDispose {}
         }
@@ -324,20 +337,23 @@ fun BlueprintScanOverlay(
     isScanning: Boolean,
     accentColor: Color = Color(0xFFFBBF24),
     label: String = "Scanning blueprint...",
+    reducedMotion: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     AnimatedVisibility(
         visible = isScanning,
-        enter = fadeIn(tween(200)),
-        exit = fadeOut(tween(250))
+        enter = fadeIn(tween(if (reducedMotion) 0 else 200)),
+        exit = fadeOut(tween(if (reducedMotion) 0 else 250))
     ) {
         val inf = rememberInfiniteTransition(label = "blueprint")
-        val lineY by inf.animateFloat(
-            initialValue = 0.08f,
-            targetValue = 0.92f,
-            animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Reverse),
-            label = "scanLineY"
-        )
+        val lineY by if (!reducedMotion) {
+            inf.animateFloat(
+                initialValue = 0.08f,
+                targetValue = 0.92f,
+                animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Reverse),
+                label = "scanLineY"
+            )
+        } else remember { mutableFloatStateOf(0.5f) }
         Box(
             modifier = modifier
                 .fillMaxWidth()

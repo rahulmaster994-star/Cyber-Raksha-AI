@@ -158,13 +158,13 @@ fun DashboardScreen(
     val blockedDomainsCount by CyberRakshaDnsVpnService.blockedCountFlow.collectAsState()
     val lastBlockedDomain by CyberRakshaDnsVpnService.lastBlockedDomainFlow.collectAsState()
     val activeShieldsCount = listOf(
-        state.smsProtectionEnabled,
-        state.callProtectionEnabled,
-        state.webProtectionEnabled,
-        state.whatsappProtectionEnabled,
-        state.autonomousProtectionEnabled
+        state.smsProtectionEnabled && state.realProtectionStatus.smsPermissionGranted,
+        state.callProtectionEnabled && state.realProtectionStatus.callScreeningRoleHeld,
+        state.webProtectionEnabled && state.realProtectionStatus.vpnServiceRunning,
+        state.realProtectionStatus.notificationListenerEnabled
     ).count { it }
-    val realProtectionScore = (activeShieldsCount * 100) / 5
+    // Truthful real OS-state score: never 100% unless all 4 real OS shields are active
+    val realProtectionScore = (activeShieldsCount * 100) / 4
 
     Scaffold(
         topBar = {

@@ -178,25 +178,26 @@ class CyberRakshaSmsReceiver : BroadcastReceiver() {
                 )
                 incidentSaved = true
 
-                // Build Alert Title
+                // Truthful Alert Titles (SMS is warn-only — never claim "Blocked")
                 val notificationTitle = when (assessment.category) {
-                    "GOV_IMPERSONATION" -> "🚨 Digital Arrest / Police Scam Blocked"
-                    "OTP_THEFT"          -> "⚠️ Critical OTP Theft Attempt Detected"
-                    "UPI_FRAUD"          -> "🚨 UPI Payment Fraud SMS Intercepted"
-                    "BANKING_FRAUD"      -> "⚠️ Fake Bank KYC / Suspension Alert"
-                    "DELIVERY_SCAM"      -> "📦 Delivery Phishing SMS Detected"
-                    "LOAN_SCAM"          -> "⚠️ Unauthorized Loan Scam Detected"
-                    else                 -> "⚠️ High-Risk Fraud SMS Detected"
+                    "GOV_IMPERSONATION" -> "🚨 Digital Arrest / Police Scam Warning"
+                    "OTP_THEFT"          -> "⚠️ Critical OTP Theft Warning"
+                    "UPI_FRAUD"          -> "🚨 UPI Payment Fraud SMS Warning"
+                    "BANKING_FRAUD"      -> "⚠️ Fake Bank KYC / Suspension Warning"
+                    "DELIVERY_SCAM"      -> "📦 Delivery Phishing SMS Warning"
+                    "LOAN_SCAM", "LOAN_APP_SCAM" -> "⚠️ Unauthorized Loan Scam Warning"
+                    else                 -> "⚠️ High-Risk Fraud SMS Warning"
                 }
 
-                val notificationMessage = "Sender: $sender\n${assessment.recommendedAction}"
-
-                notificationPosted = NotificationHelper.showNotification(
+                val guardianPhone = prefs.guardianPhone.firstOrNull()
+                notificationPosted = NotificationHelper.showExplainableAlert(
                     context = context,
                     title = notificationTitle,
-                    message = notificationMessage,
+                    whyFlagged = "Sender: $sender • ${assessment.reasons.firstOrNull() ?: assessment.category}",
+                    doNotAction = assessment.recommendedAction,
                     severity = assessment.severity,
-                    notificationId = deduplicationKey.hashCode()
+                    notificationId = deduplicationKey.hashCode(),
+                    guardianPhone = guardianPhone
                 )
             }
         } catch (e: Exception) {

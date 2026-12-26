@@ -70,10 +70,23 @@ fun SafetyToolkitScreen(
     val outlookOn by prefs.outlookProtectionEnabled.collectAsState(initial = false)
     val igOn by prefs.instagramProtectionEnabled.collectAsState(initial = false)
     val dnsStrictOn by prefs.dnsStrictBlockEnabled.collectAsState(initial = false)
+    val lightThemeOn by prefs.lightThemeEnabled.collectAsState(initial = false)
+    val reducedMotionOn by prefs.reducedMotionEnabled.collectAsState(initial = false)
     val savedGuardian by prefs.guardianPhone.collectAsState(initial = "")
     val savedCodeWord by prefs.familyCodeWord.collectAsState(initial = "")
     var guardianInput by remember(savedGuardian) { mutableStateOf(savedGuardian ?: "") }
     var codeWordInput by remember(savedCodeWord) { mutableStateOf(savedCodeWord ?: "") }
+    var codeWordVerifyInput by remember { mutableStateOf("") }
+    var codeWordVerifyResult by remember { mutableStateOf<String?>(null) }
+
+    val activeTheme = when (selectedTab) {
+        0 -> FeatureTheme.PAYMENTS
+        1 -> FeatureTheme.WEB
+        2 -> FeatureTheme.CHATS
+        3 -> FeatureTheme.CHATS
+        4 -> FeatureTheme.FAMILY
+        else -> FeatureTheme.ALERTS
+    }
 
     // Launchers: Gallery QR, Camera QR, Gallery OCR
     val qrGalleryLauncher = rememberLauncherForActivityResult(
@@ -142,6 +155,21 @@ fun SafetyToolkitScreen(
         }
     }
 
+    val apkFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val res = ApkRiskChecker.inspectApkFile(context, uri)
+            if (res == null) {
+                apkError = "Could not parse selected APK file. Ensure it is a valid Android .apk archive."
+                apkResult = null
+            } else {
+                apkResult = res
+                apkError = null
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -156,7 +184,12 @@ fun SafetyToolkitScreen(
         },
         containerColor = DarkBackground
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        com.cyberraksha.ai.ui.components.CinematicMeshBackground(
+            featureTheme = activeTheme,
+            lightTheme = lightThemeOn,
+            modifier = Modifier.fillMaxSize().padding(padding)
+        ) {
+        Column(Modifier.fillMaxSize()) {
             ScrollableTabRow(selectedTabIndex = selectedTab, containerColor = DarkSurface) {
                 tabs.forEachIndexed { idx, title ->
                     Tab(
@@ -211,7 +244,8 @@ fun SafetyToolkitScreen(
                             com.cyberraksha.ai.ui.components.BlueprintScanOverlay(
                                 isScanning = status.startsWith("Scanning"),
                                 accentColor = com.cyberraksha.ai.ui.theme.FeatureTheme.PAYMENTS.primary,
-                                label = status
+                                label = status,
+                                reducedMotion = reducedMotionOn
                             )
                             if (!status.startsWith("Scanning")) {
                                 Text(status, color = CyberCyan, style = MaterialTheme.typography.bodySmall)
@@ -238,7 +272,8 @@ fun SafetyToolkitScreen(
                             com.cyberraksha.ai.ui.components.BlueprintScanOverlay(
                                 isScanning = status.startsWith("Running"),
                                 accentColor = com.cyberraksha.ai.ui.theme.FeatureTheme.WEB.primary,
-                                label = status
+                                label = status,
+                                reducedMotion = reducedMotionOn
                             )
                             if (!status.startsWith("Running")) {
                                 Text(status, color = CyberCyan, style = MaterialTheme.typography.bodySmall)
@@ -277,6 +312,12 @@ fun SafetyToolkitScreen(
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("Scan Installed Apps Now") }
+                        OutlinedButton(
+                            onClick = {
+                                apkFileLauncher.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*"))
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Pick Downloaded .apk File to Scan") }
                         if (remoteApps.isNotEmpty()) {
                             Card(colors = CardDefaults.cardColors(containerColor = SeverityCritical.copy(alpha = 0.15f))) {
                                 Column(Modifier.padding(12.dp)) {
@@ -363,6 +404,40 @@ fun SafetyToolkitScreen(
                         Button(onClick = { scope.launch { prefs.saveFamilyCodeWord(codeWordInput) } }, modifier = Modifier.fillMaxWidth()) {
                             Text("Save Family Code Word")
                         }
+                        OutlinedTextField(
+                            value = codeWordVerifyInput,
+                            onValueChange = { codeWordVerifyInput = it; codeWordVerifyResult = null },
+                            label = { Text("Verify caller's spoken code word") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                val saved = savedCodeWord?.trim().orEmpty()
+                                val entered = codeWordVerifyInput.trim()
+                                codeWordVerifyResult = when {
+                                    saved.isBlank() -> "NO_SAVED: Save a family code word first before verifying."
+                                    entered.isBlank() -> "MISMATCH: Enter the spoken code word to verify."
+                                    saved.equals(entered, ignoreCase = true) -> "VERIFIED: Code word matches your saved family secret."
+                                    else -> "MISMATCH: Code word does NOT match! Hang up immediately and call your family member back on their saved number."
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Verify Code Word") }
+                        codeWordVerifyResult?.let { vr ->
+                            val isMatch = vr.startsWith("VERIFIED:")
+                            Card(
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (isMatch) SeverityLow.copy(alpha = 0.15f) else SeverityCritical.copy(alpha = 0.15f)
+                                )
+                            ) {
+                                Text(
+                                    text = vr.substringAfter(": "),
+                                    color = if (isMatch) SeverityLow else SeverityCritical,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
+                        }
                         Text(
                             "Callback verification: If someone claims an emergency or cloned voice, hang up, call back on the known saved number, and ask for your Family Code Word.",
                             color = TextSecondary,
@@ -414,6 +489,7 @@ fun SafetyToolkitScreen(
                     }
                 }
             }
+        }
         }
     }
 }

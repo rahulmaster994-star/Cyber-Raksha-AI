@@ -80,10 +80,13 @@ fun SmsProtectionScreen(
         },
         containerColor = DarkBackground
     ) { padding ->
+        com.cyberraksha.ai.ui.components.CinematicMeshBackground(
+            featureTheme = FeatureTheme.SMS,
+            modifier = Modifier.fillMaxSize().padding(padding)
+        ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -166,6 +169,7 @@ fun SmsProtectionScreen(
             }
 
             item { Spacer(modifier = Modifier.height(24.dp)) }
+        }
         }
     }
 }

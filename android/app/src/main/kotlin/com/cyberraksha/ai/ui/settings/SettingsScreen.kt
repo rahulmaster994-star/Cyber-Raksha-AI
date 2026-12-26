@@ -41,6 +41,9 @@ fun SettingsScreen(
     val userToken by prefs.userToken.collectAsState(initial = null)
     val whatsappEnabled by prefs.whatsappProtectionEnabled.collectAsState(initial = true)
     val telegramEnabled by prefs.telegramProtectionEnabled.collectAsState(initial = true)
+    val gmailEnabled by prefs.gmailProtectionEnabled.collectAsState(initial = false)
+    val outlookEnabled by prefs.outlookProtectionEnabled.collectAsState(initial = false)
+    val instagramEnabled by prefs.instagramProtectionEnabled.collectAsState(initial = false)
     val callBlockingEnabled by prefs.callBlockingEnabled.collectAsState(initial = true)
 
     Scaffold(
@@ -285,6 +288,63 @@ fun SettingsScreen(
                         Switch(
                             checked = telegramEnabled,
                             onCheckedChange = { coroutineScope.launch { prefs.setTelegramProtectionEnabled(it) } },
+                            colors = SwitchDefaults.colors(checkedThumbColor = CyberCyan)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Gmail Protection Toggle (opt-in)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Gmail Message Shield (opt-in)", fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text("Inspect incoming email previews for phishing links", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        }
+                        Switch(
+                            checked = gmailEnabled,
+                            onCheckedChange = { coroutineScope.launch { prefs.setGmailProtectionEnabled(it) } },
+                            colors = SwitchDefaults.colors(checkedThumbColor = CyberCyan)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Outlook Protection Toggle (opt-in)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Outlook Message Shield (opt-in)", fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text("Inspect incoming email previews for spoofing alerts", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        }
+                        Switch(
+                            checked = outlookEnabled,
+                            onCheckedChange = { coroutineScope.launch { prefs.setOutlookProtectionEnabled(it) } },
+                            colors = SwitchDefaults.colors(checkedThumbColor = CyberCyan)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Instagram Protection Toggle (opt-in)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Instagram DM Shield (opt-in)", fontWeight = FontWeight.Medium, color = TextPrimary)
+                            Text("Inspect incoming DM previews for scam links", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        }
+                        Switch(
+                            checked = instagramEnabled,
+                            onCheckedChange = { coroutineScope.launch { prefs.setInstagramProtectionEnabled(it) } },
                             colors = SwitchDefaults.colors(checkedThumbColor = CyberCyan)
                         )
                     }
